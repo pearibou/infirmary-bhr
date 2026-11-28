@@ -2,6 +2,8 @@
 
 ## 0.31.14 — 2026-11-25
 
+- Requested a fresh GitHub Pages deployment on November 28 after the original run stalled.
+
 - Hide the medication alert mark at zero and allow refill tracking to open above alerts. Hide chart-linked notes from the desktop and desktop folders.
 
 ## 0.31.13 — 2026-11-25
