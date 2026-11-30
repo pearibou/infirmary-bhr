@@ -257,6 +257,15 @@ with sync_playwright() as p:
     matching_refills=[row for sid_ in grids for row in entry_rows(sid_) if 'INLINE-SYNTHETIC-RX' in row]
     assert len(matching_meds)==len(matching_refills)==1
     assert matching_refills[0][1]==matching_meds[0][0] and matching_refills[0][6]=='0'
+    before_edit=matching_meds[0].copy()
+    page.locator('.med-entry').filter(has_text='Synthetic inline medication').get_by_role('button',name='Edit…',exact=True).click()
+    page.locator('#med-refill-tab').click()
+    inline.get_by_label('Rx number',exact=True).fill('EDIT-SYNTHETIC-RX')
+    page.locator('#med-form-save').click()
+    page.wait_for_function("!document.querySelector('#medication-form-dialog').open && !document.querySelector('#med-add').disabled")
+    edited_refills=[row for sid_ in grids for row in entry_rows(sid_) if 'EDIT-SYNTHETIC-RX' in row]
+    assert len(edited_refills)==1 and edited_refills[0][1]==before_edit[0]
+    assert [row for sid_ in grids for row in entry_rows(sid_) if row[0]==before_edit[0]]==[before_edit]
     page.locator('#medications-dialog [data-close]').click();page.locator('.person strong').filter(has_text='Synthetic John').click();page.locator('.chart-navigation').get_by_role('button',name='Medications',exact=True).click();page.wait_for_function("!document.querySelector('#med-refills').disabled && !document.querySelector('#med-controls').hidden")
     page.locator('#med-refills').click();page.wait_for_function("!document.querySelector('#refill-refresh').disabled");page.get_by_role('button',name='+ Record refill',exact=True).click();refill_form.get_by_label('Rx number',exact=True).fill('SYNTHETIC UNSAVED PRIVATE RX');page.locator('#refill-form-dialog .window-control').click();page.locator('#refills-dialog [data-close]').click();page.locator('#medications-dialog [data-close]').click()
     page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")

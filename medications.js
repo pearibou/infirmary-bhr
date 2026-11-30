@@ -104,7 +104,6 @@ function openForm(entry=null){
  if(formDirty&&formState){showWindow(formDialog);return;}
  $('#medication-form').reset();
  formState={personId:currentPerson,ctx:context,before:entry,id:entry?.id||crypto.randomUUID(),refillId:crypto.randomUUID(),created:new Date()};
- $('#med-entry-tabs').hidden=Boolean(entry);
  $('#med-form-save').textContent='Save medication';
  $('#med-form-cancel').textContent='Cancel';
  showEntryPane(false);formDisabled(false);formDirty=false;
@@ -134,7 +133,7 @@ function saveForm(){
  const refillFields=Object.fromEntries(REFILL_EDITABLE.map(key=>[key,form.elements[key].value.trim()]));
  let refill;
  try{
-  if(!state.before&&REFILL_EDITABLE.some(key=>refillFields[key])){
+  if(REFILL_EDITABLE.some(key=>refillFields[key])){
    refill=newRefill(refillFields,entry,actor,state.refillId,state.created);
   }
  }catch(error){
@@ -146,10 +145,16 @@ function saveForm(){
   const person=personById(state.personId);
   if(!person)throw new Error('This person was removed from the directory.');
   if(!state.saved){
-   if(state.before)await updateMedication(state.ctx,state.before,entry);
-   else state.saved=await addMedication(state.ctx,entry);
-   alive(stamp);
-   audit(state.before?'updated':'created',entry.id,state.personId);
+   const refillOnly=Boolean(refill&&state.before&&EDITABLE_MED_FIELDS.every(key=>entry[key]===state.before[key]));
+   if(refillOnly)state.saved=state.before;
+   else{
+    if(state.before){
+     await updateMedication(state.ctx,state.before,entry);
+     state.saved=entry;
+    }else state.saved=await addMedication(state.ctx,entry);
+    alive(stamp);
+    audit(state.before?'updated':'created',entry.id,state.personId);
+   }
   }
   if(!state.before)tab='Active';
   if(refill){
@@ -166,7 +171,7 @@ function saveForm(){
     showEntryPane(true);
     $('#med-form-save').textContent='Retry refill';
     $('#med-form-cancel').textContent='Close';
-    throw new Error('Medication saved. Refill details could not be confirmed. Retry here or check Refills later. '+error.message);
+    throw new Error((state.before?'Refill details could not be confirmed.':'Medication saved. Refill details could not be confirmed.')+' Retry here or check Refills later. '+error.message);
    }
   }
   formDirty=false;formDialog.close();
