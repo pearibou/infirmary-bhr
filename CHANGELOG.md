@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.15 — 2026-11-30
+
+- Save new refill records entered from Edit Medication.
+
 ## 0.31.14 — 2026-11-25
 
 - Requested a fresh GitHub Pages deployment on November 28 after the original run stalled.
