@@ -12,6 +12,17 @@ with sync_playwright() as p:
     seed['people'][2]['birthDate']={'month':'1','day':'1','year':'1955'}
     page.add_init_script("if(!localStorage.getItem('infirmary.directory.v1'))localStorage.setItem('infirmary.directory.v1',"+json.dumps(json.dumps(seed))+");")
     page.route('https://www.googleapis.com/drive/v3/files/synthetic-portrait?*',lambda route:route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes()))
+    source=context.new_page()
+    source.set_content('<p>Synthetic code status supporting page one</p><p style="break-before:page">Synthetic supporting page two</p>')
+    supporting_pdf=source.pdf(format='Letter')
+    source.close()
+    def folder_list(route):
+        if 'bhrResidentFolder' in route.request.url:route.fulfill(json={'files':[]})
+        else:route.fallback()
+    def folder_create(route):
+        if route.request.method=='POST' and 'bhrResidentFolder' in (route.request.post_data or ''):
+            route.fulfill(json={'id':'synthetic-resident-folder',**route.request.post_data_json})
+        else:route.fallback()
     directory=[seed]
     page.route('https://www.googleapis.com/drive/v3/files/root?*',lambda route:route.fulfill(json={'id':'root','name':'Infirmary-BHR','appProperties':{'bhrWorkspace':'1'},'mimeType':'application/vnd.google-apps.folder','capabilities':{'canAddChildren':True}}))
     page.route('https://www.googleapis.com/drive/v3/files?*',lambda route:route.fulfill(json={'files':[] if 'Medication Lists' in route.request.url or 'BHR_event_log' in route.request.url or 'bhrDesktop' in route.request.url else [{'id':'__test-bootstrap'}]}))
@@ -20,18 +31,34 @@ with sync_playwright() as p:
         directory[0]=route.request.post_data_json;route.fulfill(json={'id':'__test-bootstrap'})
     page.route('https://www.googleapis.com/upload/drive/v3/files/__test-bootstrap?*',write)
     page.goto('http://127.0.0.1:8000');unlock_test_drive(page)
+    page.route('https://www.googleapis.com/drive/v3/files?*',folder_list)
+    page.route('https://www.googleapis.com/drive/v3/files?*',folder_create)
+    page.route('https://www.googleapis.com/drive/v3/files/synthetic-resident-folder?*',lambda route:route.fulfill(json={'id':'synthetic-resident-folder','mimeType':'application/vnd.google-apps.folder','capabilities':{'canAddChildren':True}}))
+    def upload_start(route):
+        assert route.request.post_data_json['parents']==['synthetic-resident-folder']
+        route.fulfill(status=200,headers={'Location':'https://www.googleapis.com/upload/drive/v3/files/synthetic-status-upload','Access-Control-Expose-Headers':'Location'})
+    page.route('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable*',upload_start)
+    page.route('https://www.googleapis.com/upload/drive/v3/files/synthetic-status-upload',lambda route:route.fulfill(json={'id':'synthetic-code-status'}))
+    page.route('https://www.googleapis.com/drive/v3/files/synthetic-code-status?*',lambda route:route.fulfill(content_type='application/pdf',body=supporting_pdf))
     open_bhr(page);assert page.locator('.person.selected strong').inner_text()=='Synthetic Alpha'
     page.locator('#detail .record-pencil').click();assert page.locator('#person-basic-fields [name=dem-sex]').is_visible();page.get_by_label('Sex',exact=True).fill('Custom entry');page.locator('#person-additional-tab').click()
     assert page.locator('#person-additional-fields').is_visible() and page.locator('#person-basic-fields').is_hidden()
     page.get_by_label('Primary care provider',exact=True).fill('Synthetic PCP');page.get_by_label('Patient e-mail address',exact=True).fill('synthetic@example.invalid');page.get_by_label('Primary language',exact=True).fill('Synthetic language');page.get_by_label('Religion',exact=True).fill('Synthetic religion');page.get_by_label('Originally from',exact=True).fill('Synthetic origin');page.get_by_label('Patient address',exact=True).fill('Synthetic private address\nSecond line');page.get_by_label('Home phone number',exact=True).fill('555 0100');page.get_by_label('Cell phone number',exact=True).fill('555 0101');page.get_by_label('Preferred pharmacy',exact=True).fill('Synthetic pharmacy');page.get_by_label('Pharmacy address',exact=True).fill('Synthetic pharmacy address\nSecond pharmacy line');page.get_by_label('Pharmacy phone number',exact=True).fill('555 0103');page.get_by_label('Pharmacy fax number',exact=True).fill('555 0104')
     assert page.locator('#dem-sex-options option').evaluate_all('(items)=>items.map(item=>item.value)')==['Male','Female']
+    page.get_by_label('Code status',exact=True).fill('Synthetic custom status')
+    with page.expect_file_chooser() as attachment:
+        page.locator('#code-status-attach').click()
+    attachment.value.set_files({'name':'synthetic-orders.pdf','mimeType':'application/pdf','buffer':supporting_pdf})
+    assert page.locator('#code-status-file-name').inner_text()=='synthetic-orders.pdf'
     page.get_by_label('Social Security Number',exact=True).fill('000-00-0000')
     page.get_by_label('Race/ethnicity',exact=True).fill('Synthetic ethnicity');page.get_by_label('Nationality',exact=True).fill('Synthetic nationality')
     page.locator('#dem-add-contacts').click();contact=page.locator('#dem-contacts fieldset').first;contact.get_by_label('Name',exact=True).fill('Synthetic contact');contact.get_by_label('Relationship to patient').fill('Sibling');contact.get_by_label('Phone number',exact=True).fill('555 0102');contact.get_by_label('Emergency contact',exact=True).check()
     page.locator('#dem-add-contacts').click();page.locator('#dem-contacts fieldset').last.get_by_label('Name',exact=True).fill('Synthetic second contact')
     page.locator('#dem-add-policies').click();policy=page.locator('#dem-policies fieldset');policy.get_by_label('Insurance company',exact=True).fill('Synthetic insurer');policy.get_by_label('Policy / member number',exact=True).fill('Synthetic policy number')
-    page.locator('#person-submit').click();page.wait_for_function("!document.querySelector('#person-dialog').open")
+    page.locator('#person-submit').click();page.wait_for_function("!document.querySelector('#person-dialog').open || (!document.querySelector('#person-submit').disabled && document.querySelector('#person-error').textContent)")
+    assert not page.locator("#person-dialog").is_visible(),page.locator("#person-error").inner_text()
     saved=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people.find(p=>p.id==='a').demographics")
+    assert saved['codeStatus']=='Synthetic custom status' and saved['codeStatusDocument']['fileId']=='synthetic-code-status'
     assert saved['sex']=='Custom entry' and saved['ssn']=='000-00-0000'
     assert page.locator('#detail .age').inner_text()=='71 y.o. Custom entry.'
     assert '000-00-0000' not in page.locator('#detail').inner_text()
@@ -49,14 +76,17 @@ with sync_playwright() as p:
     page.evaluate("()=>{window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>{window.printCalls++};}")
     page.wait_for_timeout(100);assert pending;pending.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
     page.wait_for_function('window.printCalls===1');frame=page.frame_locator('#bhr-print-frame');assert frame.locator('h1').inner_text()=='Brother Health Records';assert 'Synthetic policy number' in frame.locator('body').inner_text()
-    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Home phone number:','Cell phone number:','E-mail address:','Primary care provider:']
+    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Code status:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Home phone number:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
     assert '000-00-0000' in frame.locator('body').inner_text()
     assert frame.locator('thead tr').count()==1 and frame.locator('.fields dd').filter(has_text='Synthetic private address').count()==1
     assert page.locator('body > img[src*="abbey-letterhead"]').count()==0
     assert frame.locator('.profile-photo').count()==1
+    canvases=frame.locator('.code-status-print-page canvas')
+    assert canvases.count()==2
+    assert canvases.evaluate_all("(pages)=>pages.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((value,i)=>i%4===0&&value<64))")
     photo_url=frame.locator('.profile-photo').get_attribute('src')
     page.evaluate("window.revoked=[];const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=url=>{window.revoked.push(url);revoke(url)}")
-    preview=page.context.new_page();preview.set_viewport_size({'width':816,'height':1056});preview.route('**/print-preview-test',lambda route:route.fulfill(body='<!doctype html><html><body></body></html>',content_type='text/html'));preview.goto('http://127.0.0.1:8000/print-preview-test');preview.set_content(page.locator('#bhr-print-frame').evaluate('frame=>frame.contentDocument.documentElement.outerHTML'));preview.locator('header img').evaluate('image=>image.decode()');preview.locator('.profile-photo').evaluate('image=>image.decode()');preview.screenshot(path='/tmp/bhr-demographics-print.png');preview.pdf(path='/tmp/bhr-demographics-print.pdf',format='Letter',display_header_footer=True);preview.close();assert 'Pages:           1' in subprocess.check_output(['pdfinfo','/tmp/bhr-demographics-print.pdf'],text=True)
+    preview=page.context.new_page();preview.set_viewport_size({'width':816,'height':1056});preview.route('**/print-preview-test',lambda route:route.fulfill(body='<!doctype html><html><body></body></html>',content_type='text/html'));preview.goto('http://127.0.0.1:8000/print-preview-test');preview.set_content(page.locator('#bhr-print-frame').evaluate('frame=>frame.contentDocument.documentElement.outerHTML'));preview.locator('header img').evaluate('image=>image.decode()');preview.locator('.profile-photo').evaluate('image=>image.decode()');preview.screenshot(path='/tmp/bhr-demographics-print.png');preview.pdf(path='/tmp/bhr-demographics-print.pdf',format='Letter',display_header_footer=True);preview.close();assert 'Pages:           3' in subprocess.check_output(['pdfinfo','/tmp/bhr-demographics-print.pdf'],text=True)
     page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))")
     assert page.locator('#bhr-print-frame').count()==0 and photo_url in page.evaluate('window.revoked')
     page.locator('#demographics-dialog [data-close]').click();page.locator('#detail .record-pencil').click();page.locator('#person-additional-tab').click();assert page.get_by_label('Sex',exact=True).input_value()=='Custom entry';assert page.get_by_label('Primary language',exact=True).input_value()=='Synthetic language';page.locator('#person-dialog [data-close]').click()

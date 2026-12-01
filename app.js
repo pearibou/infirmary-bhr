@@ -1,3 +1,4 @@
+import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.7';
 import {icdLookupSession} from './icd-lookup.js?v=1';
 import {initRundown,rundownSession} from './rundown.js?v=0.31.1';
@@ -11,7 +12,7 @@ import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.1';
 import {trashDesktopBatch} from './documents.js?v=0.31.14';
-import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.9';
+import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.16';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.3';
 import {changeFolderLink} from './model.js?v=0.31.1';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
@@ -19,8 +20,8 @@ import {initCalendar,calendarSession} from './calendar.js?v=0.31.12';
 import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
-import {printDocument} from './printing.js?v=0.31.1';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.1';
+import {printDocument} from './printing.js?v=0.31.16';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.16';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.14';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -31,7 +32,7 @@ import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.
 import {validatePhoto} from './photos.js?v=0.31.1';
 import './windows.js?v=0.31.1';
 import {emptyDirectory,validateDirectory,personName,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
-import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.9';
+import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.16';
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
 let bulkTargets=[],bulkBusy=false;
@@ -137,7 +138,8 @@ $('#person-form').onsubmit=async event=>{
   event.preventDefault();if(personSaveBusy)return;
   const form=new FormData(event.target),firstName=form.get('firstName').trim(),middleName=form.get('middleName').trim(),lastName=form.get('lastName').trim(),preferredName=form.get('preferredName').trim();
   const birthDate={month:form.get('birthMonth'),day:form.get('birthDay'),year:form.get('birthYear')},deceased=form.get('deceased')==='on',deathDate=deceased?{month:form.get('deathMonth'),day:form.get('deathDay'),year:form.get('deathYear')}:'';
-  let demographics;try{demographics=readAdditional();}catch(error){$('#person-error').textContent=error.message;return;}
+  const statusFile=$('#code-status-file').files[0];
+  let demographics;try{demographics=readAdditional();if(statusFile)validateCodeStatusFile(statusFile);}catch(error){$('#person-error').textContent=error.message;return;}
   const fields={demographics,firstName,middleName,lastName,preferredName,birthDate,deceased,deathDate,info:form.get('info').trim(),allergies:(form.get('allergies')||'').trim(),noKnownAllergies:form.get('noKnownAllergies')==='on'};
   const error=(!firstName&&!lastName&&!preferredName)?'Enter at least one name.':birthDateError(birthDate)||deathDateError(fields);
   $('#person-error').textContent=error;if(error)return;
@@ -148,10 +150,19 @@ $('#person-form').onsubmit=async event=>{
     if(editPersonId&&!person)throw new Error('This record was deleted while you were editing.');
     if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed while you were editing. Reopen it to review the latest details.');
     let photo=person?.photo,managedFolder;let folder;
-    if(file){if(!hasDriveAccess())throw new Error('Connect Google Drive before saving a photo. Your form has been kept.');await validatePhoto(file);managedFolder=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});if(saveEpoch!==sessionEpoch)return;folder=managedFolder.id;$('#person-error').textContent='Uploading photo directly to Drive…';const photoActor=getCurrentUser(),uploaded=await uploadPersonFile(folder,file);if(saveEpoch!==sessionEpoch)return;if(uploaded.id)appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);if(!uploaded.id)throw new Error('Google did not return a photo file ID.');photo={fileId:uploaded.id,folderId:folder};}
+    if(statusFile){
+      $('#person-error').textContent='Uploading code status documentation…';
+      managedFolder=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
+      if(saveEpoch!==sessionEpoch)return;
+      const uploaded=await uploadPersonFile(managedFolder.id,statusFile);
+      if(saveEpoch!==sessionEpoch)return;
+      if(!/^[-\w]+$/.test(uploaded.id||''))throw new Error('Google did not return a valid document file ID.');
+      demographics.codeStatusDocument={fileId:uploaded.id,name:statusFile.name.slice(0,255)};
+    }
+    if(file){if(!hasDriveAccess())throw new Error('Connect Google Drive before saving a photo. Your form has been kept.');await validatePhoto(file);managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});if(saveEpoch!==sessionEpoch)return;folder=managedFolder.id;$('#person-error').textContent='Uploading photo directly to Drive…';const photoActor=getCurrentUser(),uploaded=await uploadPersonFile(folder,file);if(saveEpoch!==sessionEpoch)return;if(uploaded.id)appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);if(!uploaded.id)throw new Error('Google did not return a photo file ID.');photo={fileId:uploaded.id,folderId:folder};}
     const next=structuredClone(data);person=next.people.find(p=>p.id===id);
-    if(editPersonId&&!person)throw new Error('This record was deleted during the upload. The photo remains in Drive.');
-    if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during photo upload. The photo is in Drive; reopen the record before saving details.');
+    if(editPersonId&&!person)throw new Error('This record was deleted during the upload. Uploaded files remain in Drive.');
+    if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during the upload. Uploaded files remain in Drive. Reopen the record before saving details.');
     const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)Object.assign(updated,changeFolderLink(updated,{id:managedFolder.id,name:managedFolder.name},true));
     if(person)next.people[next.people.findIndex(p=>p.id===id)]=updated;else next.people.push(updated);
     if(save(next)){selected=id;$('#search').value='';render();$('#person-dialog').close();event.target.reset();clearPhotoPreview();$('#person-error').textContent='';}

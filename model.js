@@ -1,7 +1,7 @@
 import {validateOrganization,mergeOrganization} from './organization-model.js?v=0.31.1';
 import {validateAlertEvents,mergeAlertEvents} from './refill-alerts-model.js?v=0.31.1';
 import {validateStickyDrawing} from './sticky-drawing.js?v=0.31.1';
-import {validateDemographics} from './demographics-model.js?v=0.31.1';
+import {validateDemographics} from './demographics-model.js?v=0.31.16';
 import {mergeEventLogs,validateEventLog} from './events.js?v=0.31.1';
 export const emptyDirectory = () => ({version:1,people:[]});
 export function validateDirectory(data) {

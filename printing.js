@@ -1,7 +1,7 @@
 import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.1';
 import {organizationBranding} from './organization.js?v=0.31.1';
 // Print documents live only in an ephemeral same-origin frame, never in storage.
-import {readPersonPhoto} from './drive.js?v=0.31.9';
+import {readPersonPhoto} from './drive.js?v=0.31.16';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
 import {personName,personAgeLine} from './model.js?v=0.31.1';
 let frame=null,generation=0,photoUrl=null,restoreTitle=null;
@@ -23,7 +23,7 @@ export function printFilenameTitle(title,person,date=new Date()){
  return [`${month}-${day}-${year}`,identity,clean(title)||'Record'].filter(Boolean).join(' - ');
 }
 
-export async function printDocument({title,person,sections,retrievedAt,subtitle='',layout='standard',onLayout}){
+export async function printDocument({title,person,sections,retrievedAt,subtitle='',layout='standard',onLayout,appendPages}){
  clearPrint();const stamp=generation,branding=await organizationBranding();if(stamp!==generation)throw new Error('Printing cancelled.');frame=document.createElement('iframe');const target=frame;target.id='bhr-print-frame';target.title='Print document';target.setAttribute('aria-hidden','true');target.style.cssText='position:fixed;width:720px;height:960px;left:-10000px;border:0';document.body.append(target);
  const doc=target.contentDocument;doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><title>Infirmary document</title></head><body></body></html>');doc.close();doc.title=printFilenameTitle(title,person);
  const style=el(doc,'style');style.textContent=`
@@ -36,6 +36,7 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  .clinical-print-text{overflow-wrap:anywhere}.clinical-print-text li{margin:3pt 0}p{margin:4pt 0;white-space:pre-wrap;overflow-wrap:anywhere}
  .identity{display:flex;justify-content:space-between;align-items:center;gap:12pt;border-bottom:1px solid #aaa;padding-bottom:6pt;margin-bottom:7pt;break-inside:avoid}
  .identity h2{margin:0 0 5pt}.identity p{margin:3pt 0}.profile-photo{width:66pt;height:66pt;object-fit:cover;flex:none;border:1px solid #aaa}
+ .code-status-print-page{break-before:page;break-inside:avoid;margin:0}.code-status-print-page canvas{display:block;max-width:100%;max-height:240mm;width:auto;height:auto;margin:auto}
  .sections{width:100%;max-width:100%}section{margin-bottom:7pt}
  .demographics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16pt;align-items:start}
  .demographics section{break-inside:avoid}.demographics .full-width{grid-column:1/-1}
@@ -73,5 +74,10 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
   try{const blob=await readPersonPhoto(person.photo.fileId);if(stamp!==generation)return;photoUrl=URL.createObjectURL(blob);const image=el(doc,'img');image.className='profile-photo';image.alt='Profile photo';image.src=photoUrl;await image.decode();if(stamp===generation)identity.append(image);}catch{/* An unavailable optional photo must not prevent printing. */}
  })();
  doc.body.append(el(doc,'p','Printed: '+new Date().toLocaleString()+(retrievedAt?' · Last retrieved: '+new Date(retrievedAt).toLocaleString():'')));doc.body.lastChild.className='stamp';
- try{await Promise.all([logo.decode(),photoReady]);if(stamp!==generation||!target.isConnected)throw new Error('Printing cancelled.');await doc.fonts.ready;if(stamp!==generation)throw new Error('Printing cancelled.');target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearPrint();},{once:true});if(onLayout)onLayout({estimatedPages:Math.max(1,Math.ceil(doc.body.scrollHeight/958))});restoreTitle={original:document.title,suggested:doc.title};document.title=doc.title;target.contentWindow.focus();target.contentWindow.print();}catch(error){if(frame===target)clearPrint();throw error;}
+ try{
+  await Promise.all([logo.decode(),photoReady]);
+  const check=()=>{if(stamp!==generation||!target.isConnected)throw new Error('Printing cancelled.');};
+  check();
+  if(appendPages)await appendPages(doc,check);
+  await doc.fonts.ready;if(stamp!==generation)throw new Error('Printing cancelled.');target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearPrint();},{once:true});if(onLayout)onLayout({estimatedPages:Math.max(1,Math.ceil(doc.body.scrollHeight/958))});restoreTitle={original:document.title,suggested:doc.title};document.title=doc.title;target.contentWindow.focus();target.contentWindow.print();}catch(error){if(frame===target)clearPrint();throw error;}
 }
