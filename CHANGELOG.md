@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.16 — 2026-12-01
+
+- Add code status and supporting documentation to patient information and demographics printing.
+
 ## 0.31.15 — 2026-11-30
 
 - Save new refill records entered from Edit Medication.

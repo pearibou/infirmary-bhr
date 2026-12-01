@@ -109,6 +109,10 @@ export async function loadCurrentUser(){
   if(token!==activeToken)throw new Error('Google connection changed. Reconnect before editing notes.');
   currentUser={id:profile.sub,name:profile.name||profile.email,googleName:profile.name||profile.email,email:profile.email||'',issuer:'https://accounts.google.com'};return currentUser;
 }
+export async function readCodeStatusFile(fileId){
+  const response=await api(`files/${safeDriveId(fileId)}?alt=media&supportsAllDrives=true`);
+  return response.blob();
+}
 export async function readPersonPhoto(fileId){
   if(!hasDriveAccess())throw new Error('Connect Google to view this photo.');
   if(!/^[\w-]+$/.test(fileId))throw new Error('Invalid photo reference.');
