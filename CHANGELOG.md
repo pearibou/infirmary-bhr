@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.17 — 2026-12-01
+
+- Show recorded code status in the person profile and print headers, and remove the additional information heading from printed demographics.
+
 ## 0.31.16 — 2026-12-01
 
 - Add code status and supporting documentation to patient information and demographics printing.

@@ -61,6 +61,7 @@ with sync_playwright() as p:
     assert saved['codeStatus']=='Synthetic custom status' and saved['codeStatusDocument']['fileId']=='synthetic-code-status'
     assert saved['sex']=='Custom entry' and saved['ssn']=='000-00-0000'
     assert page.locator('#detail .age').inner_text()=='71 y.o. Custom entry.'
+    assert page.locator('#detail .age + .code-status').inner_text()=='Code status: Synthetic custom status'
     assert '000-00-0000' not in page.locator('#detail').inner_text()
     assert '000-00-0000' not in page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('infirmary.directory.v1')).eventLog)")
     assert saved['raceEthnicity']=='Synthetic ethnicity' and saved['nationality']=='Synthetic nationality'
@@ -72,11 +73,13 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.body?.textContent.includes('Synthetic private address')")
     identity=page.frame_locator('#bhr-print-frame').locator('.identity p').all_text_contents()
     dob_index=next(i for i,text in enumerate(identity) if text.startswith('Date of birth:'))
-    assert identity[dob_index+1]=='71 y.o. Custom entry'
+    assert identity[dob_index+1:dob_index+4]==['71 y.o. Custom entry','Code status: Synthetic custom status','Allergies: Not recorded']
     page.evaluate("()=>{window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>{window.printCalls++};}")
     page.wait_for_timeout(100);assert pending;pending.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
     page.wait_for_function('window.printCalls===1');frame=page.frame_locator('#bhr-print-frame');assert frame.locator('h1').inner_text()=='Brother Health Records';assert 'Synthetic policy number' in frame.locator('body').inner_text()
-    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Code status:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Home phone number:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
+    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Home phone number:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
+    assert frame.get_by_role('heading',name='Additional information',exact=True).count()==0
+    assert frame.get_by_text('Code status: Synthetic custom status',exact=True).count()==1
     assert '000-00-0000' in frame.locator('body').inner_text()
     assert frame.locator('thead tr').count()==1 and frame.locator('.fields dd').filter(has_text='Synthetic private address').count()==1
     assert page.locator('body > img[src*="abbey-letterhead"]').count()==0
@@ -92,6 +95,7 @@ with sync_playwright() as p:
     page.locator('#demographics-dialog [data-close]').click();page.locator('#detail .record-pencil').click();page.locator('#person-additional-tab').click();assert page.get_by_label('Sex',exact=True).input_value()=='Custom entry';assert page.get_by_label('Primary language',exact=True).input_value()=='Synthetic language';page.locator('#person-dialog [data-close]').click()
     page.set_viewport_size({'width':390,'height':844});page.get_by_role('button',name='Demographics',exact=True).click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.locator('#demographics-dialog [data-close]').click()
     page.locator('.person strong').filter(has_text='Synthetic Zulu').click()
+    assert page.locator('#detail .code-status').count()==0
     page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")
     assert 'Synthetic private address' not in page.locator('body').text_content();assert page.locator('#dem-contacts').inner_text()=='';assert page.get_by_label('Primary language',exact=True).input_value()=='';assert page.get_by_label('Social Security Number',exact=True).input_value()=='';assert page.locator('#bhr-print-frame').count()==0
     page.route('https://www.googleapis.com/drive/v3/files?*staff_profile_*',lambda route:route.fulfill(json={'files':[{'id':'synthetic-staff-profile'}]}))

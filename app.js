@@ -20,8 +20,8 @@ import {initCalendar,calendarSession} from './calendar.js?v=0.31.12';
 import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
-import {printDocument} from './printing.js?v=0.31.16';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.16';
+import {printDocument} from './printing.js?v=0.31.17';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.17';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.14';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -84,6 +84,8 @@ function renderDetail(){
   if(legalName && legalName!==personName(person))facts.append(element('p',legalName,'muted legal-name'));
   if(person.birthDate && Object.values(person.birthDate).some(Boolean)){const b=person.birthDate;facts.append(element('p',`Date of birth: ${b.month||'—'} / ${b.day||'—'} / ${b.year||'—'}`,'muted'));}
   facts.append(element('p',personAgeLine(person),'muted age'));
+  const codeStatus=person.demographics?.codeStatus?.trim();
+  if(codeStatus)facts.append(element('p','Code status: '+codeStatus,'code-status'));
   if(person.noKnownAllergies)facts.append(element('p','No known allergies','allergies'));
   else if(person.allergies?.trim())facts.append(element('p','Allergies: '+person.allergies.trim(),'allergies'));
   if(person.deceased)facts.append(element('p',`Date of death: ${formatDeathDate(person.deathDate)}`,'death-status'));

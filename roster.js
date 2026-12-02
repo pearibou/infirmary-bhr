@@ -1,5 +1,5 @@
 import {personAge} from './model.js?v=0.31.1';
-import {printDocument,clearPrint} from './printing.js?v=0.31.16';
+import {printDocument,clearPrint} from './printing.js?v=0.31.17';
 
 const labels={name:'Surname, First MI',aka:'AKA',dob:'DOB',age:'Age'};
 const collator=new Intl.Collator(undefined,{sensitivity:'base',numeric:true});
