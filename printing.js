@@ -48,11 +48,12 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  `;doc.head.append(style);
  if(layout==='rundown'){const compact=el(doc,'style');compact.textContent='body{font-size:9pt;line-height:1.15}header{gap:7pt;padding-bottom:4pt;margin-bottom:6pt}header img{width:27pt;height:27pt}header h1{font-size:11pt;margin:0}header p{font-size:9pt;margin:2pt 0}h2{font-size:9.5pt;margin:7pt 0 2pt}section{margin-bottom:5pt}p{margin:2pt 0}.clinical-print-text ul,.clinical-print-text ol{margin:2pt 0;padding-left:16pt}.clinical-print-text li{margin:1pt 0}.clinical-print-text [style]{print-color-adjust:exact;-webkit-print-color-adjust:exact}.stamp{font-size:7pt}';doc.head.append(compact);}
  const header=el(doc,'header'),logo=el(doc,'img');logo.src=branding.logo;logo.alt=branding.name+' logo';const heading=el(doc,'div');heading.append(el(doc,'h1',branding.name),el(doc,'p',title));header.append(logo,heading);doc.body.append(header);
+ const codeStatus=person?.demographics?.codeStatus?.trim();
  let identity;
  if(person){
  identity=el(doc,'div');identity.className='identity';const identityText=el(doc,'div');identityText.append(el(doc,'h2',fullPersonName(person)));identity.append(identityText);
  if(personName(person)!==fullPersonName(person))identityText.append(el(doc,'p',personName(person)));
- identityText.append(el(doc,'p','Date of birth: '+personBirthDate(person)));identityText.append(el(doc,'p',printAgeLine(person)));identityText.append(el(doc,'p','Allergies: '+allergiesText(person)));if(person.deceased)identityText.append(el(doc,'p','Deceased'));doc.body.append(identity);
+ identityText.append(el(doc,'p','Date of birth: '+personBirthDate(person)));identityText.append(el(doc,'p',printAgeLine(person)));if(codeStatus)identityText.append(el(doc,'p','Code status: '+codeStatus));identityText.append(el(doc,'p','Allergies: '+allergiesText(person)));if(person.deceased)identityText.append(el(doc,'p','Deceased'));doc.body.append(identity);
  }
  if(subtitle)doc.body.append(el(doc,'p',subtitle));
  const bodySections=el(doc,'div');bodySections.className='sections'+(layout==='demographics'?' demographics':'');doc.body.append(bodySections);
@@ -63,7 +64,7 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
    const table=el(doc,'table'),columns=el(doc,'colgroup'),head=el(doc,'thead'),row=el(doc,'tr');
    for(const [i,column] of section.columns.entries()){const col=el(doc,'col');col.style.width=(section.widths?.[i]||100/section.columns.length)+'%';columns.append(col);const th=el(doc,'th',column);th.scope='col';row.append(th);}
    table.append(columns);
-   if(person&&section.repeatIdentity!==false){const patientRow=el(doc,'tr'),patientCell=el(doc,'th',fullPersonName(person)+' · DOB: '+personBirthDate(person));patientCell.append(el(doc,'div',printAgeLine(person)));patientCell.colSpan=section.columns.length;patientRow.append(patientCell);head.append(patientRow);}
+   if(person&&section.repeatIdentity!==false){const patientRow=el(doc,'tr'),patientCell=el(doc,'th',fullPersonName(person)+' · DOB: '+personBirthDate(person));patientCell.append(el(doc,'div',printAgeLine(person)));if(codeStatus)patientCell.append(el(doc,'div','Code status: '+codeStatus));patientCell.colSpan=section.columns.length;patientRow.append(patientCell);head.append(patientRow);}
    head.append(row);table.append(head);const body=el(doc,'tbody');for(const values of section.rows){const tr=el(doc,'tr');for(const [index,value] of values.entries()){const annotated=value&&typeof value==='object'&&typeof value.text==='string';const cell=el(doc,'td',annotated?value.text:String(value??''));if(annotated&&value.annotation){const note=el(doc,'small',' '+value.annotation);note.style.cssText='font-size:85%;color:#666;font-weight:normal';cell.append(note);}if(section.monospaceColumns?.includes(index))cell.style.fontFamily='Courier New, Courier, monospace';tr.append(cell);}body.append(tr);}table.append(body);wrap.append(table);
   }else if(section.html!==undefined){const rich=el(doc,'div');rich.className='clinical-print-text';rich.innerHTML=cleanNoteHtml(section.html,{highlight:layout==='rundown'});wrap.append(rich);}
   else if(section.fields){const fields=el(doc,'dl');fields.className='fields';for(const [label,value] of section.fields)fields.append(el(doc,'dt',label+':'),el(doc,'dd',value||'Not recorded'));wrap.append(fields);}

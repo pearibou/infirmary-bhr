@@ -1,6 +1,6 @@
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.1';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
-import {printDocument} from './printing.js?v=0.31.16';
+import {printDocument} from './printing.js?v=0.31.17';
 import {registerWindow,showWindow,updateWindowTitle,bringToFront} from './windows.js?v=0.31.1';
 import {clearTrashSelection} from './trash.js?v=0.31.1';
 import {listDesktopFiles,desktopFileMetadata,readDesktopDocument,saveDesktopDocument,createDesktopFolder,changeDesktopFile,ensureResidentFolder,getCurrentUser} from './drive.js?v=0.31.16';
