@@ -51,6 +51,8 @@ with sync_playwright() as p:
     attachment.value.set_files({'name':'synthetic-orders.pdf','mimeType':'application/pdf','buffer':supporting_pdf})
     assert page.locator('#code-status-file-name').inner_text()=='synthetic-orders.pdf'
     page.get_by_label('Secondary Phone',exact=True).fill('555 0199')
+    page.get_by_label('Main Phone type',exact=True).fill('cell')
+    page.get_by_label('Secondary Phone type',exact=True).fill('office')
     ssn=page.get_by_label('Social Security Number',exact=True)
     ssn.press_sequentially('000000000')
     assert ssn.input_value()=='000-00-0000'
@@ -82,6 +84,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(100);assert pending;pending.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
     page.wait_for_function('window.printCalls===1');frame=page.frame_locator('#bhr-print-frame');assert frame.locator('h1').inner_text()=='Brother Health Records';assert 'Synthetic policy number' in frame.locator('body').inner_text()
     assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Main Phone:','Secondary Phone:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
+    assert frame.get_by_text('555 0100 (cell)',exact=True).count()==1
+    assert frame.get_by_text('555 0199 (office)',exact=True).count()==1
     assert frame.get_by_role('heading',name='Additional information',exact=True).count()==0
     assert frame.get_by_text('Code status: Synthetic custom status',exact=True).count()==1
     assert '000-00-0000' in frame.locator('body').inner_text()
@@ -101,7 +105,9 @@ with sync_playwright() as p:
     page.locator('.person strong').filter(has_text='Synthetic Zulu').click()
     assert page.locator('#detail .code-status').count()==0
     page.get_by_role('button',name='Demographics',exact=True).click()
-    assert 'Secondary Phone' not in page.locator('#demographics-content').inner_text()
+    text=page.locator('#demographics-content').inner_text()
+    assert 'Secondary Phone' not in text and 'Cell phone number' not in text
+    assert 'Main Phone' in text and 'Not Recorded' in text
     page.locator('#demographics-dialog [data-close]').click()
     page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")
     assert 'Synthetic private address' not in page.locator('body').text_content();assert page.locator('#dem-contacts').inner_text()=='';assert page.get_by_label('Primary language',exact=True).input_value()=='';assert page.get_by_label('Social Security Number',exact=True).input_value()=='';assert page.locator('#bhr-print-frame').count()==0
