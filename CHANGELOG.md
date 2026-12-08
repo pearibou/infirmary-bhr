@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.19 — 2026-12-08
+
+- Add editable phone types and omit blank cell numbers from demographics.
+
 ## 0.31.18 — 2026-12-08
 
 - Rename Home Phone to Main Phone, add optional Secondary Phone, and format Social Security numbers in demographics.
