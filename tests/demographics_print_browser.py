@@ -43,14 +43,17 @@ with sync_playwright() as p:
     open_bhr(page);assert page.locator('.person.selected strong').inner_text()=='Synthetic Alpha'
     page.locator('#detail .record-pencil').click();assert page.locator('#person-basic-fields [name=dem-sex]').is_visible();page.get_by_label('Sex',exact=True).fill('Custom entry');page.locator('#person-additional-tab').click()
     assert page.locator('#person-additional-fields').is_visible() and page.locator('#person-basic-fields').is_hidden()
-    page.get_by_label('Primary care provider',exact=True).fill('Synthetic PCP');page.get_by_label('Patient e-mail address',exact=True).fill('synthetic@example.invalid');page.get_by_label('Primary language',exact=True).fill('Synthetic language');page.get_by_label('Religion',exact=True).fill('Synthetic religion');page.get_by_label('Originally from',exact=True).fill('Synthetic origin');page.get_by_label('Patient address',exact=True).fill('Synthetic private address\nSecond line');page.get_by_label('Home phone number',exact=True).fill('555 0100');page.get_by_label('Cell phone number',exact=True).fill('555 0101');page.get_by_label('Preferred pharmacy',exact=True).fill('Synthetic pharmacy');page.get_by_label('Pharmacy address',exact=True).fill('Synthetic pharmacy address\nSecond pharmacy line');page.get_by_label('Pharmacy phone number',exact=True).fill('555 0103');page.get_by_label('Pharmacy fax number',exact=True).fill('555 0104')
+    page.get_by_label('Primary care provider',exact=True).fill('Synthetic PCP');page.get_by_label('Patient e-mail address',exact=True).fill('synthetic@example.invalid');page.get_by_label('Primary language',exact=True).fill('Synthetic language');page.get_by_label('Religion',exact=True).fill('Synthetic religion');page.get_by_label('Originally from',exact=True).fill('Synthetic origin');page.get_by_label('Patient address',exact=True).fill('Synthetic private address\nSecond line');page.get_by_label('Main Phone',exact=True).fill('555 0100');page.get_by_label('Cell phone number',exact=True).fill('555 0101');page.get_by_label('Preferred pharmacy',exact=True).fill('Synthetic pharmacy');page.get_by_label('Pharmacy address',exact=True).fill('Synthetic pharmacy address\nSecond pharmacy line');page.get_by_label('Pharmacy phone number',exact=True).fill('555 0103');page.get_by_label('Pharmacy fax number',exact=True).fill('555 0104')
     assert page.locator('#dem-sex-options option').evaluate_all('(items)=>items.map(item=>item.value)')==['Male','Female']
     page.get_by_label('Code status',exact=True).fill('Synthetic custom status')
     with page.expect_file_chooser() as attachment:
         page.locator('#code-status-attach').click()
     attachment.value.set_files({'name':'synthetic-orders.pdf','mimeType':'application/pdf','buffer':supporting_pdf})
     assert page.locator('#code-status-file-name').inner_text()=='synthetic-orders.pdf'
-    page.get_by_label('Social Security Number',exact=True).fill('000-00-0000')
+    page.get_by_label('Secondary Phone',exact=True).fill('555 0199')
+    ssn=page.get_by_label('Social Security Number',exact=True)
+    ssn.press_sequentially('000000000')
+    assert ssn.input_value()=='000-00-0000'
     page.get_by_label('Race/ethnicity',exact=True).fill('Synthetic ethnicity');page.get_by_label('Nationality',exact=True).fill('Synthetic nationality')
     page.locator('#dem-add-contacts').click();contact=page.locator('#dem-contacts fieldset').first;contact.get_by_label('Name',exact=True).fill('Synthetic contact');contact.get_by_label('Relationship to patient').fill('Sibling');contact.get_by_label('Phone number',exact=True).fill('555 0102');contact.get_by_label('Emergency contact',exact=True).check()
     page.locator('#dem-add-contacts').click();page.locator('#dem-contacts fieldset').last.get_by_label('Name',exact=True).fill('Synthetic second contact')
@@ -59,6 +62,7 @@ with sync_playwright() as p:
     assert not page.locator("#person-dialog").is_visible(),page.locator("#person-error").inner_text()
     saved=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people.find(p=>p.id==='a').demographics")
     assert saved['codeStatus']=='Synthetic custom status' and saved['codeStatusDocument']['fileId']=='synthetic-code-status'
+    assert saved['homePhone']=='555 0100' and saved['secondaryPhone']=='555 0199'
     assert saved['sex']=='Custom entry' and saved['ssn']=='000-00-0000'
     assert page.locator('#detail .age').inner_text()=='71 y.o. Custom entry.'
     assert page.locator('#detail .age + .code-status').inner_text()=='Code status: Synthetic custom status'
@@ -77,7 +81,7 @@ with sync_playwright() as p:
     page.evaluate("()=>{window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>{window.printCalls++};}")
     page.wait_for_timeout(100);assert pending;pending.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
     page.wait_for_function('window.printCalls===1');frame=page.frame_locator('#bhr-print-frame');assert frame.locator('h1').inner_text()=='Brother Health Records';assert 'Synthetic policy number' in frame.locator('body').inner_text()
-    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Home phone number:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
+    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Main Phone:','Secondary Phone:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
     assert frame.get_by_role('heading',name='Additional information',exact=True).count()==0
     assert frame.get_by_text('Code status: Synthetic custom status',exact=True).count()==1
     assert '000-00-0000' in frame.locator('body').inner_text()
@@ -96,6 +100,9 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844});page.get_by_role('button',name='Demographics',exact=True).click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.locator('#demographics-dialog [data-close]').click()
     page.locator('.person strong').filter(has_text='Synthetic Zulu').click()
     assert page.locator('#detail .code-status').count()==0
+    page.get_by_role('button',name='Demographics',exact=True).click()
+    assert 'Secondary Phone' not in page.locator('#demographics-content').inner_text()
+    page.locator('#demographics-dialog [data-close]').click()
     page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")
     assert 'Synthetic private address' not in page.locator('body').text_content();assert page.locator('#dem-contacts').inner_text()=='';assert page.get_by_label('Primary language',exact=True).input_value()=='';assert page.get_by_label('Social Security Number',exact=True).input_value()=='';assert page.locator('#bhr-print-frame').count()==0
     page.route('https://www.googleapis.com/drive/v3/files?*staff_profile_*',lambda route:route.fulfill(json={'files':[{'id':'synthetic-staff-profile'}]}))

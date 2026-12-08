@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.18 — 2026-12-08
+
+- Rename Home Phone to Main Phone, add optional Secondary Phone, and format Social Security numbers in demographics.
+
 ## 0.31.17 — 2026-12-01
 
 - Show recorded code status in the person profile and print headers, and remove the additional information heading from printed demographics.
