@@ -1,4 +1,4 @@
-import {getCurrentUser,hasDriveAccess,listFaxCovers,readFaxCover,saveFaxCover} from './drive.js?v=0.31.20';
+import {getCurrentUser,hasDriveAccess,listFaxCovers,readFaxCover,saveFaxCover,trashFaxCover} from './drive.js?v=0.31.24';
 import {organizationBranding,organizationPhone} from './organization.js?v=0.31.21';
 import {printDocument} from './printing.js?v=0.31.21';
 import {showWindow} from './windows.js?v=0.31.1';
@@ -6,14 +6,14 @@ import {FAX_PARTIES,FAX_FIELDS,FAX_NOTICE,faxDateTime,formatFaxDate,faxPartyLabe
 
 const $=id=>document.getElementById(id);
 const make=(tag,text)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;return element;};
-const dialog=$('fax-dialog'),form=$('fax-form');
+const dialog=$('fax-dialog'),form=$('fax-form'),deleteDialog=$('fax-delete-dialog');
 let hooks,active=false,epoch=0,busy=false,dirty=false,selected=null,editing=null,archive=[];
 const status=text=>{$('fax-status').textContent=text;};
 
 function controls(){
- for(const button of dialog.querySelectorAll('button'))button.disabled=busy;
+ for(const button of [...dialog.querySelectorAll('button'),...deleteDialog.querySelectorAll('button')])button.disabled=busy;
  for(const input of form.querySelectorAll('input,textarea'))input.disabled=busy;
- $('fax-edit').hidden=$('fax-copy').hidden=$('fax-print').hidden=!selected||Boolean(editing);
+ $('fax-edit').hidden=$('fax-delete').hidden=$('fax-copy').hidden=$('fax-print').hidden=!selected||Boolean(editing);
  $('fax-save').hidden=$('fax-discard').hidden=!editing;
 }
 async function run(work){
@@ -143,6 +143,31 @@ export function initFax(options){
    editing=null;dirty=false;render();status('Cover sheet saved.');
   });
  };
+ $('fax-delete').onclick=()=>{
+  if(!active||busy||!selected||editing)return;
+  $('fax-delete-subject').textContent=formatFaxDate(selected.fax.dateTime)+' · '+(selected.fax.recipient.name||'Recipient not recorded');
+  $('fax-delete-error').textContent='';
+  deleteDialog.showModal();
+  deleteDialog.querySelector('[data-close]').focus();
+ };
+ $('fax-delete-confirm').onclick=()=>{
+  if(!deleteDialog.open||!selected||editing)return;
+  const file=selected.file;
+  $('fax-delete-error').textContent='';
+  run(async check=>{
+   try{await trashFaxCover(file);check();}
+   catch(error){check();$('fax-delete-error').textContent=error.message;return;}
+   archive=archive.filter(item=>item.id!==file.id);
+   selected=null;deleteDialog.close();render();
+   status('Fax cover sheet moved to Google Drive Trash.');
+  });
+ };
+ deleteDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+ deleteDialog.addEventListener('close',()=>{
+  if(deleteDialog.open)return;
+  $('fax-delete-subject').textContent='';
+  $('fax-delete-error').textContent='';
+ });
  $('fax-print').onclick=()=>run(check=>{check();return printDocument({title:'Fax Cover Sheet',sections:faxSections(selected.fax),layout:'fax'});});
  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  render();
@@ -153,6 +178,7 @@ export function faxSession(ready){
  if(ready)return;
  busy=false;dirty=false;selected=null;editing=null;archive=[];
  hooks.busy(false);
+ if(deleteDialog.open)deleteDialog.close();
  if(dialog.open)dialog.close();
  document.querySelector('#window-dock [data-window="fax-dialog"]')?.remove();
  form.reset();$('fax-logo').removeAttribute('src');$('fax-brand-name').textContent='';$('fax-date-preview').textContent='';status('');render();

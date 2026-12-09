@@ -388,6 +388,21 @@ export async function saveFaxCover(fax,baseline=null){
  const response=await driveFetch(`https://www.googleapis.com/upload/drive/v3/files${baseline?'/'+safeDriveId(baseline.id):''}?uploadType=multipart&fields=${faxFields}`,{method:baseline?'PATCH':'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${boundary}`,...(file?.etag?{'If-Match':file.etag}:{})},body});if(epoch!==storageEpoch)throw new Error('Connection changed.');if(!response.ok)throw new Error(response.status===412?'This fax changed in Drive. Reopen it before editing.':'Fax cover save failed. Your draft has been kept.');return response.json();
 }
 
+export async function trashFaxCover(baseline){
+ const epoch=storageEpoch;
+ const file=await faxCoverMetadata(baseline.id);
+ if(epoch!==storageEpoch)throw new Error('Connection changed.');
+ if(file.modifiedTime!==baseline.modifiedTime||file.appProperties.faxId!==baseline.appProperties?.faxId){
+  throw new Error('This fax cover sheet changed in Drive. Reopen it before deleting.');
+ }
+ await api(`files/${safeDriveId(file.id)}?supportsAllDrives=true`,{
+  method:'PATCH',
+  headers:{'Content-Type':'application/json',...(file.etag?{'If-Match':file.etag}:{})},
+  body:JSON.stringify({trashed:true})
+ });
+ if(epoch!==storageEpoch)throw new Error('Connection changed.');
+}
+
 export async function trashCommunityRundown(baseline){
  requireRundownAccess();const epoch=storageEpoch,file=await communityRundownMetadata(baseline.id);
  if(epoch!==storageEpoch)throw new Error('Connection changed.');
