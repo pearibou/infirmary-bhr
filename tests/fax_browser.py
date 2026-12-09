@@ -35,6 +35,11 @@ with sync_playwright() as p:
             files[id]=(file,fax)
             route.fulfill(json=file)
         elif (id:=url.path.rsplit('/',1)[-1]) in files:
+            if request.method=='PATCH':
+                assert request.post_data_json=={'trashed':True}
+                file,_=files.pop(id)
+                route.fulfill(json={**file,'trashed':True})
+                return
             route.fulfill(json=files[id][1 if params.get('alt')==['media'] else 0])
         else:
             route.fallback()
@@ -95,6 +100,15 @@ with sync_playwright() as p:
     page.locator('#fax-copy').click()
     assert form.locator('[name="recipient.name"]').input_value()=='Synthetic recipient'
     assert form.locator('[name=message]').input_value()=='' and form.locator('[name=pages]').input_value()==''
+    page.locator('#fax-discard').click()
+    page.locator('#fax-delete').click()
+    assert page.locator('#fax-delete-subject').inner_text().endswith('Synthetic recipient')
+    page.locator('#fax-delete-dialog').get_by_role('button',name='Cancel').click()
+    assert len(files)==1
+    page.locator('#fax-delete').click()
+    page.locator('#fax-delete-confirm').click()
+    page.get_by_text('Fax cover sheet moved to Google Drive Trash.',exact=True).wait_for()
+    assert not files and page.locator('#fax-delete').is_hidden()
     assert not errors,errors
     browser.close()
 print('PASS: organization defaults and About, fax editor, Drive archive, one-page print, start from previous')
