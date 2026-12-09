@@ -65,6 +65,18 @@ with sync_playwright() as p:
     assert abs(first['x']-second['x'])<1 and second['y']>first['y']
     left=page.locator('.test-icon').last.bounding_box();assert left['x']<first['x']
     page.locator('.test-icon').evaluate_all('(nodes)=>nodes.forEach(node=>node.remove())')
+    # With a normal load there is no scroll. Overflow adds rows to the page.
+    page.evaluate("""count=>{const grid=document.querySelector('#desktop-icons');for(let i=0;i<count;i++){const icon=document.createElement('button');icon.className='desktop-icon test-icon';grid.append(icon);}}""",20)
+    page.wait_for_function("document.querySelector('.test-icon:last-child').style.gridRow!==''")
+    assert page.evaluate("document.documentElement.scrollHeight<=innerHeight+1")
+    page.evaluate("""()=>{const grid=document.querySelector('#desktop-icons');for(let i=0;i<100;i++){const icon=document.createElement('button');icon.className='desktop-icon test-icon';grid.append(icon);}}""")
+    page.wait_for_function("document.documentElement.scrollHeight>innerHeight")
+    assert page.locator('#desktop-icons').evaluate("el=>el.scrollWidth<=el.clientWidth && getComputedStyle(el).overflowX==='visible'")
+    page.locator('.test-icon').last.scroll_into_view_if_needed()
+    assert page.evaluate('scrollY>0')
+    page.locator('.test-icon').evaluate_all('(nodes)=>nodes.forEach(node=>node.remove())')
+    page.wait_for_function("document.documentElement.scrollHeight<=innerHeight+1")
+
     drag_to_trash(page.locator('.note').first)
     confirm=page.locator('#trash-dialog')
     assert confirm.get_by_text('ARE YOU SURE YOU WANT TO PERMANENTLY DELETE THIS ENTRY?',exact=True).is_visible()

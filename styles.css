@@ -18,7 +18,7 @@
 .person-row{display:flex;align-items:stretch;border-bottom:1px solid #bbb}.person-row .person{min-width:0;flex:1;border-bottom:0}.record-pencil,.note-pencil{padding:4px 9px;min-width:32px;align-self:center;font-size:19px}.person-row .record-pencil{margin-right:7px}.person-header .record-pencil{margin-left:auto}.person-header>div:nth-child(2){min-width:0}.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;display:block}.note-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.note-author{font-size:11px;color:#555}.note-pencil{margin-left:auto}.check-label{display:flex;align-items:center;gap:8px}.check-label input{width:auto;margin:0;box-shadow:none}.death-fields{opacity:.45;border:1px solid #999;background:#ccc}.death-fields.enabled{opacity:1;background:#fff;box-shadow:inset 1px 1px #777}.death-status{font-size:12px;font-weight:bold}.photo-editor{border-top:1px solid #888;margin-top:18px;padding-top:3px}.photo-editor .avatar{width:72px;height:72px}#person-photo{font-size:13px}#note-edit-error{font-size:12px;color:#8a1717}.note details{margin-top:10px}.note small{display:block;margin-top:8px}
 /* Fixed chrome: only the workspace contents scroll, never the bottom status bar. */
 .desktop{padding-right:126px}.window{position:relative;z-index:1;display:grid;grid-template-rows:32px auto minmax(0,1fr) auto;width:100%;height:min(760px,calc(100dvh - var(--desktop-top,38px) - 90px));min-width:min(300px,calc(100vw - 20px));min-height:180px;max-height:calc(100dvh - var(--desktop-top,38px) - 12px);overflow:hidden}.window[hidden]{display:none}.titlebar{position:relative;min-height:0}.workspace{min-height:0;overflow:auto}.directory{min-height:0;overflow:hidden}.people{min-height:0;max-height:none}.detail{min-height:0;overflow:auto}.statusbar{position:relative;min-height:30px;align-items:center;overflow:hidden;background:#ddd}.statusbar #connection{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.statusbar .resize{flex-shrink:0}.window.maximized{position:fixed;top:var(--desktop-top,38px);left:0;width:100vw;height:calc(100dvh - var(--desktop-top,38px));max-width:none;max-height:none;min-width:0;min-height:0;margin:0;resize:none;box-shadow:none}
-#desktop-icons{position:fixed;top:calc(var(--desktop-top,38px) + 12px);right:12px;bottom:64px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--desktop-rows,5),88px);grid-auto-columns:88px;gap:8px;direction:rtl;align-content:start;z-index:0;pointer-events:none}.desktop-icon{direction:ltr;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:88px;height:88px;background:transparent;border:1px solid transparent;box-shadow:none;padding:6px;color:#111}.desktop-icon svg{width:44px;height:44px}.desktop-icon span{padding:2px 5px;background:#ddd;font-size:12px}.desktop-icon:focus-visible{outline:2px dotted #111}.desktop-icon.drop-ready{background:#ddd;border:2px dashed #111}.dragging-entry #desktop-icons{z-index:6}.trash-selected{outline:1px dotted #555;outline-offset:-2px}.note[draggable="true"],.note[draggable="false"]{cursor:default}.delete-warning{font-weight:bold;line-height:1.5}#trash-error{color:#8a1717;font-size:12px}
+#desktop-icons{position:absolute;top:12px;right:12px;left:calc(var(--reference-left,0px) + 12px);display:grid;grid-auto-rows:88px;grid-auto-columns:88px;gap:8px;direction:rtl;justify-content:start;z-index:0;pointer-events:none}.desktop-icon{direction:ltr;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:88px;height:88px;background:transparent;border:1px solid transparent;box-shadow:none;padding:6px;color:#111}.desktop-icon svg{width:44px;height:44px}.desktop-icon span{padding:2px 5px;background:#ddd;font-size:12px}.desktop-icon:focus-visible{outline:2px dotted #111}.desktop-icon.drop-ready{background:#ddd;border:2px dashed #111}.dragging-entry #desktop-icons{z-index:6}.trash-selected{outline:1px dotted #555;outline-offset:-2px}.note[draggable="true"],.note[draggable="false"]{cursor:default}.delete-warning{font-weight:bold;line-height:1.5}#trash-error{color:#8a1717;font-size:12px}
 @media(max-width:700px){.desktop{padding:112px 10px 24px}.workspace{display:block}.directory{max-height:280px}.people{max-height:170px}.detail{overflow:visible}.window{height:calc(100dvh - var(--desktop-top,64px) - 140px);min-height:180px}.window.maximized{height:calc(100dvh - var(--desktop-top,64px))}}
 
 .window:not(.maximized){max-height:min(calc(100dvh - var(--desktop-top,38px) - 8px),var(--window-room-height,100dvh));max-width:min(calc(100vw - 20px),var(--window-room-width,100vw))}
@@ -33,7 +33,7 @@
 @media(max-width:1200px){.menubar .menu-clock{grid-row:2;grid-column:1 / -2;padding-bottom:8px}.menubar #logout-power{grid-row:2;grid-column:-2 / -1;justify-self:end;margin:0 0 5px}}
 @media(max-width:400px){.menubar .menu-clock{grid-row:3}.menubar #logout-power{grid-row:3}}
 
-.abbey-mark{width:28px;height:28px;object-fit:contain;image-rendering:auto;flex-shrink:0}#desktop-icons{bottom:112px}#desktop-trash{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom))}#window-dock{max-width:calc(100vw - 124px)}
+.abbey-mark{width:28px;height:28px;object-fit:contain;image-rendering:auto;flex-shrink:0}#desktop-trash{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom))}#window-dock{max-width:calc(100vw - 124px)}
 @media(max-width:700px){
  .desktop{padding-top:112px}
  .menubar{grid-template-columns:28px minmax(0,1fr) auto auto;gap:0 8px}
@@ -104,7 +104,7 @@
 #person-dialog .allergy-check{margin-top:8px}
 .detail .allergies{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 /* Drive desktop documents; stickies retain their foreground layer. */
-#desktop-icons{max-width:calc(100vw - 24px);overflow-x:auto}
+
 .drive-file{min-width:88px;position:relative}
 .drive-file span{max-width:84px;max-height:34px;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;line-height:14px}
 .drive-file input{width:84px;padding:2px;font-size:12px;min-height:26px;background:#fff}
@@ -340,9 +340,12 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
  .fax-paper{padding:8px}
 }
 
-/* Preserve horizontal icon scrolling without drawing a scrollbar on the desktop. */
-#desktop-icons{scrollbar-width:none}
-#desktop-icons::-webkit-scrollbar{display:none}
+.desktop{position:relative;min-height:max(calc(100dvh - var(--desktop-top,38px)),calc(var(--desktop-icon-height,0px) + 124px))}
+#bhr-icon{grid-area:1 / 1}
+#medications-icon{grid-area:2 / 1}
+#vitals-icon{grid-area:3 / 1}
+#immunizations-icon{grid-area:4 / 1}
+#rundown-icon{grid-area:5 / 1}
 #fax-reader{align-items:stretch;margin-top:8px}
 #fax-reader section:not(.fax-notice){border:1px solid #999;padding:8px}
 #fax-reader section:not(.fax-notice) h3{margin-top:0}

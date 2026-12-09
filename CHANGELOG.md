@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.22 — 2026-12-09
+
+- Fill the desktop icon grid before adding vertical desktop overflow.
+
 ## 0.31.21 — 2026-12-09
 
 - Hide the desktop icon scrollbar, allow multiline organization addresses, and box the fax cover sections. Format phone extensions in parentheses.
