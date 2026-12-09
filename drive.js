@@ -1,4 +1,4 @@
-import {validateFax} from './fax-model.js?v=0.31.20';
+import {validateFax} from './fax-model.js?v=0.31.21';
 import {validateRundown,rundownContent} from './rundown-model.js?v=0.31.1';
 import {validateCalendar,calendarContent} from './calendar-model.js?v=0.31.9';
 import {validateDocument,requireDocumentOwner} from './documents-model.js?v=0.31.1';

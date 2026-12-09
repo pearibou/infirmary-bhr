@@ -39,7 +39,7 @@ export function faxSections(fax){
  }));
  const details=[['Date and Time',formatFaxDate(fax.dateTime)],['Total pages, including cover',fax.pages],['Subject',fax.subject]].filter(([,value])=>value);
  sections.push({fullWidth:true,fields:details});
- if(fax.message)sections.push({title:'Message',fullWidth:true,lines:[fax.message]});
+ sections.push({title:'Message',fullWidth:true,lines:fax.message?[fax.message]:[]});
  sections.push({title:'CONFIDENTIALITY NOTICE',fullWidth:true,notice:true,lines:[FAX_NOTICE]});
  return sections;
 }

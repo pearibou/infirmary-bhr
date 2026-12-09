@@ -1,8 +1,8 @@
 import {getCurrentUser,hasDriveAccess,listFaxCovers,readFaxCover,saveFaxCover} from './drive.js?v=0.31.20';
-import {organizationBranding} from './organization.js?v=0.31.20';
-import {printDocument} from './printing.js?v=0.31.20';
+import {organizationBranding,organizationPhone} from './organization.js?v=0.31.21';
+import {printDocument} from './printing.js?v=0.31.21';
 import {showWindow} from './windows.js?v=0.31.1';
-import {FAX_PARTIES,FAX_FIELDS,FAX_NOTICE,faxDateTime,formatFaxDate,faxPartyLabel,validateFax,faxSections} from './fax-model.js?v=0.31.20';
+import {FAX_PARTIES,FAX_FIELDS,FAX_NOTICE,faxDateTime,formatFaxDate,faxPartyLabel,validateFax,faxSections} from './fax-model.js?v=0.31.21';
 
 const $=id=>document.getElementById(id);
 const make=(tag,text)=>{const element=document.createElement(tag);if(text!==undefined)element.textContent=text;return element;};
@@ -81,7 +81,7 @@ function begin(copy=false){
  const sender={
   name:user?.name||'',organization:organization.name||$('fax-brand-name').textContent,
   address:organization.address||'',fax:organization.fax||'',email:organization.email||'',
-  phone:[organization.phone,organization.phone&&organization.extension&&'ext. '+organization.extension].filter(Boolean).join(' ').slice(0,240)
+  phone:organizationPhone(organization).slice(0,240)
  };
  editing={kind:'bhr-fax-cover',version:1,id:crypto.randomUUID(),dateTime:faxDateTime(),pages:'',subject:'',message:'',
   recipient:copy?structuredClone(selected.fax.recipient):{},sender};
@@ -113,7 +113,8 @@ export function initFax(options){
  for(const [party,title] of Object.entries(FAX_PARTIES)){
   const section=make('section');section.append(make('h3',title));
   for(const key of [...Object.keys(FAX_FIELDS),...(party==='sender'?['address']:[])]){
-   const label=make('label',faxPartyLabel(party,key)),input=make('input');
+   const label=make('label',faxPartyLabel(party,key)),input=make(key==='address'?'textarea':'input');
+   if(key==='address')input.rows=3;
    input.name=party+'.'+key;input.maxLength=240;
    if(['fax','phone'].includes(key))input.type='tel';
    if(key==='email')input.inputMode='email';
