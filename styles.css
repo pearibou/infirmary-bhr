@@ -308,3 +308,34 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 .calendar-archive-row{display:flex;align-items:center;gap:4px}.calendar-archive-row .calendar-archive-item{flex:1;min-width:0}.calendar-archive-delete{flex:none;padding:2px 5px;min-height:0;line-height:1}
 
 #dem-code-document{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#dem-code-document label{margin:0}#dem-code-document button{padding:2px 6px;min-height:0}#code-status-file[hidden]{display:none}
+
+#fax-icon{grid-column:2;grid-row:3}
+#fax-icon img{width:48px;height:48px;image-rendering:pixelated;object-fit:contain}
+#fax-icon span{font-size:11px;white-space:nowrap}
+#about-organization{font:12px/1.4 "Courier New",Courier,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+#fax-dialog{width:min(940px,calc(100vw - 24px));overflow:hidden;padding:14px}
+#fax-dialog[open]{display:flex;flex-direction:column;gap:8px}
+#fax-dialog [hidden]{display:none}
+.fax-tools{display:flex;flex-wrap:wrap;gap:6px}
+.fax-workspace{display:grid;grid-template-columns:minmax(105px,155px) minmax(0,1fr);gap:12px;min-height:0;overflow:hidden}
+.fax-workspace aside,.fax-paper{overflow:auto;min-height:0}
+#fax-archive button{display:block;width:100%;text-align:left;margin-bottom:5px;font-size:11px;overflow-wrap:anywhere}
+.fax-paper{background:#fff;border:1px solid #888;padding:12px}
+.fax-paper header{display:flex;align-items:center;gap:10px;border-bottom:1px solid #777;padding-bottom:8px}
+.fax-paper header img{width:40px;height:40px;object-fit:contain}
+#fax-reader,#fax-editor-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+#fax-reader .fax-wide{grid-column:1/-1}
+.fax-paper label{font-size:12px;margin:5px 0}
+.fax-paper input,.fax-paper textarea{width:100%;padding:4px;font-size:13px}
+.fax-paper input[name=pages]{max-width:90px}
+.fax-paper h3{font-size:13px;margin:8px 0 4px}
+.fax-paper dl{display:grid;grid-template-columns:fit-content(42%) minmax(0,1fr);gap:4px 8px;margin:0}
+.fax-paper dd,.fax-paper p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.fax-notice{font-size:11px;border-top:1px solid #aaa;margin-top:6px}
+.fax-notice h3{font-size:11px}
+#fax-status{margin:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .fax-workspace{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ .fax-workspace aside{max-height:100px}
+ .fax-paper{padding:8px}
+}

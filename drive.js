@@ -1,3 +1,4 @@
+import {validateFax} from './fax-model.js?v=0.31.20';
 import {validateRundown,rundownContent} from './rundown-model.js?v=0.31.1';
 import {validateCalendar,calendarContent} from './calendar-model.js?v=0.31.9';
 import {validateDocument,requireDocumentOwner} from './documents-model.js?v=0.31.1';
@@ -367,6 +368,24 @@ export async function saveCommunityRundown(rundown,baseline=null){
  if(epoch!==storageEpoch)throw new Error('Connection changed.');
  const metadata={name:`Rundown ${rundown.date} — ${rundown.title}.json`,mimeType:'application/json',appProperties:{bhrRundown:'1',rundownId:rundown.id,date:rundown.date},...(!baseline?{parents:[workspaceFolder]}:{})},boundary='bhrrundown_'+crypto.randomUUID(),body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(rundown)}\r\n--${boundary}--`;
  const response=await driveFetch(`https://www.googleapis.com/upload/drive/v3/files${baseline?'/'+safeDriveId(baseline.id):''}?uploadType=multipart&fields=${rundownFields}`,{method:baseline?'PATCH':'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${boundary}`,...(file?.etag?{'If-Match':file.etag}:{})},body});if(epoch!==storageEpoch)throw new Error('Connection changed.');if(!response.ok)throw new Error(response.status===412?'This rundown changed in Drive. Reopen it before editing.':'Rundown save failed. Your draft has been kept.');return response.json();
+}
+
+const faxFields='id,name,mimeType,parents,appProperties,createdTime,modifiedTime,trashed';
+function requireFaxAccess(){if(!hasDriveAccess()||!getCurrentUser())throw new Error('Reconnect Google Drive to identify the fax editor.');if(!workspaceFolder)throw new Error('Sync Infirmary-BHR first.');}
+export async function listFaxCovers(faxId=null){
+ requireFaxAccess();if(faxId)safeDriveId(faxId);
+ const files=[];let pageToken;const q=`'${workspaceFolder}' in parents and trashed = false and appProperties has { key='bhrFaxCover' and value='1' }`+(faxId?` and appProperties has { key='faxId' and value='${faxId}' }`:'');
+ do{const params=new URLSearchParams({q,fields:`files(${faxFields}),nextPageToken`,pageSize:'100',...(pageToken?{pageToken}:{})});const result=await(await api('files?'+params)).json();files.push(...result.files.filter(file=>file.appProperties?.bhrFaxCover==='1'&&(!faxId||file.appProperties.faxId===faxId)));pageToken=result.nextPageToken;}while(pageToken);return files;
+}
+async function faxCoverMetadata(fileId){requireFaxAccess();const response=await api(`files/${safeDriveId(fileId)}?fields=${faxFields}`),file=await response.json();if(file.trashed||file.appProperties?.bhrFaxCover!=='1'||!file.parents?.includes(workspaceFolder))throw new Error('This fax cover sheet is unavailable in Infirmary-BHR.');return {...file,etag:response.headers.get('etag')};}
+export async function readFaxCover(fileId){const epoch=storageEpoch,file=await faxCoverMetadata(fileId);if(epoch!==storageEpoch)throw new Error('Connection changed.');const fax=validateFax(await(await api(`files/${safeDriveId(fileId)}?alt=media`)).json());if(epoch!==storageEpoch)throw new Error('Connection changed.');if(file.appProperties.faxId!==fax.id)throw new Error('Fax cover identity does not match its Drive file.');return {file,fax};}
+export async function saveFaxCover(fax,baseline=null){
+ requireFaxAccess();validateFax(fax);const epoch=storageEpoch;
+ let file;if(baseline){const loaded=await readFaxCover(baseline.id);file=loaded.file;if(file.modifiedTime!==baseline.modifiedTime||file.appProperties.faxId!==fax.id)throw new Error('This fax changed in Drive. Reopen it to review the latest version. Your draft has been kept.');}
+ else{const matches=await listFaxCovers(fax.id);if(matches.length>1)throw new Error('Duplicate fax IDs found in Drive. No file was overwritten.');if(matches.length){const previous=await readFaxCover(matches[0].id);if(JSON.stringify(previous.fax)===JSON.stringify(fax))return previous.file;throw new Error('This fax was already saved with different details. Reopen it before changing it. Your draft has been kept.');}}
+ if(epoch!==storageEpoch)throw new Error('Connection changed.');
+ const metadata={name:`Fax cover ${fax.dateTime.replace(':','-')} — ${(fax.recipient.name||'Recipient not recorded').slice(0,100)}.json`,mimeType:'application/json',appProperties:{bhrFaxCover:'1',faxId:fax.id,date:fax.dateTime},...(!baseline?{parents:[workspaceFolder]}:{})},boundary='bhrfax_'+crypto.randomUUID(),body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(fax)}\r\n--${boundary}--`;
+ const response=await driveFetch(`https://www.googleapis.com/upload/drive/v3/files${baseline?'/'+safeDriveId(baseline.id):''}?uploadType=multipart&fields=${faxFields}`,{method:baseline?'PATCH':'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${boundary}`,...(file?.etag?{'If-Match':file.etag}:{})},body});if(epoch!==storageEpoch)throw new Error('Connection changed.');if(!response.ok)throw new Error(response.status===412?'This fax changed in Drive. Reopen it before editing.':'Fax cover save failed. Your draft has been kept.');return response.json();
 }
 
 export async function trashCommunityRundown(baseline){

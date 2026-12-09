@@ -10,14 +10,14 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8000')
     page.wait_for_function("document.querySelector('#drive-dialog').open")
     original_title=page.title()
-    names=page.evaluate("""async()=>{const {printFilenameTitle:f}=await import('./printing.js?v=0.31.17');const date=new Date(2026,10,5);return [f('Demographics',{lastName:'Smith',firstName:'John-Carrol'},date),f('Medication List',{lastName:'Smith',firstName:'John',middleName:'Carrol James'},date),f('Immunizations — Master list',null,date),f('Notes / Draft',{name:'Legacy Name'},date)];}""")
+    names=page.evaluate("""async()=>{const {printFilenameTitle:f}=await import('./printing.js?v=0.31.20');const date=new Date(2026,10,5);return [f('Demographics',{lastName:'Smith',firstName:'John-Carrol'},date),f('Medication List',{lastName:'Smith',firstName:'John',middleName:'Carrol James'},date),f('Immunizations — Master list',null,date),f('Notes / Draft',{name:'Legacy Name'},date)];}""")
     assert names==['11-05-2026 - Smith, JC - Demographics','11-05-2026 - Smith, JCJ - Medication List','11-05-2026 - Immunizations — Master list','11-05-2026 - Legacy Name - Notes Draft']
     pending=[];release_logo=[False]
     def logo_route(route):
         if release_logo[0]:route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
         else:pending.append(route)
     page.route('**/icons/icon-512.png',logo_route)
-    page.evaluate("""()=>{window.printJob=import('./printing.js?v=0.31.17').then(module=>module.printDocument({title:'Synthetic multi-page medications',person:{name:'Synthetic Patient',firstName:'Synthetic',lastName:'Patient',birthDate:{year:'1950',month:'1',day:'2'},allergies:'Synthetic allergy',demographics:{sex:'Male'}},sections:[{title:'Active medications',columns:['Medication','Dose / Route','Instructions','Indication / Prescriber','Dates'],rows:Array.from({length:80},(_,i)=>['Synthetic medicine '+i,i===0?'<script>window.injected=true</script>':'Synthetic dose','Synthetic instructions that wrap over multiple lines for print pagination.','Synthetic clinician and indication','2026-11-07'])}],retrievedAt:new Date().toISOString()}));}""")
+    page.evaluate("""()=>{window.printJob=import('./printing.js?v=0.31.20').then(module=>module.printDocument({title:'Synthetic multi-page medications',person:{name:'Synthetic Patient',firstName:'Synthetic',lastName:'Patient',birthDate:{year:'1950',month:'1',day:'2'},allergies:'Synthetic allergy',demographics:{sex:'Male'}},sections:[{title:'Active medications',columns:['Medication','Dose / Route','Instructions','Indication / Prescriber','Dates'],rows:Array.from({length:80},(_,i)=>['Synthetic medicine '+i,i===0?'<script>window.injected=true</script>':'Synthetic dose','Synthetic instructions that wrap over multiple lines for print pagination.','Synthetic clinician and indication','2026-11-07'])}],retrievedAt:new Date().toISOString()}));}""")
     page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.querySelectorAll('tbody tr').length===80")
     page.evaluate("window.calls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.calls++")
     page.wait_for_timeout(100);assert pending
@@ -51,9 +51,9 @@ with sync_playwright() as p:
     assert 'Synthetic medicine 79' in text
     page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))");assert page.locator('#bhr-print-frame').count()==0;assert page.title()==original_title
     release_logo[0]=False
-    page.evaluate("""()=>{window.cancelledPrint=import('./printing.js?v=0.31.17').then(module=>module.printDocument({title:'Synthetic cancelled print',person:{name:'Synthetic patient'},sections:[]}).catch(error=>window.printError=error.message));}""")
+    page.evaluate("""()=>{window.cancelledPrint=import('./printing.js?v=0.31.20').then(module=>module.printDocument({title:'Synthetic cancelled print',person:{name:'Synthetic patient'},sections:[]}).catch(error=>window.printError=error.message));}""")
     page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.body?.textContent.includes('Synthetic cancelled print')")
-    page.evaluate("async()=>{const module=await import('./printing.js?v=0.31.17');module.clearPrint();}");assert page.locator('#bhr-print-frame').count()==0;assert page.title()==original_title
+    page.evaluate("async()=>{const module=await import('./printing.js?v=0.31.20');module.clearPrint();}");assert page.locator('#bhr-print-frame').count()==0;assert page.title()==original_title
     for route in pending:route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
     browser.close()
 print('PASS: multi-page PDF with repeated identity/column headers; complete content; escaped HTML; cleanup after print and cancellation')

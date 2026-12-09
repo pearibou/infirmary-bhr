@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.20 — 2026-12-09
+
+- Add a printable Fax Cover Sheet creator with a Drive archive, organization contact defaults, and organization details in About.
+
 ## 0.31.19 — 2026-12-08
 
 - Add editable phone types and omit blank cell numbers from demographics.
