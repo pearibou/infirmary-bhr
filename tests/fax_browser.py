@@ -91,6 +91,7 @@ with sync_playwright() as p:
     page.locator('#fax-print').click()
     page.wait_for_function("window.faxPrintCalls===1 || document.querySelector('#fax-status').textContent")
     assert page.evaluate('window.faxPrintCalls')==1,page.locator('#fax-status').inner_text()
+    assert page.frame_locator("#bhr-print-frame").locator(".fax-label-end").first.inner_text()=="Department:"
     preview=page.context.new_page()
     preview.set_content(page.locator('#bhr-print-frame').evaluate('frame=>frame.contentDocument.documentElement.outerHTML'))
     preview.pdf(path='/tmp/bhr-fax-browser.pdf',format='Letter')

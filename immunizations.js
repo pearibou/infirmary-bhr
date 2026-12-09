@@ -4,7 +4,7 @@ import {EDITABLE_IMMUNIZATION_FIELDS,newImmunization,reviseImmunization,compareI
 import {compareDirectoryPeople,personAge,personSelectionLabel} from './model.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
-import {printDocument,clearPrint,personBirthDate} from './printing.js?v=0.31.21';
+import {printDocument,clearPrint,personBirthDate} from './printing.js?v=0.31.25';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let hooks,active=false,epoch=0,busy=false,current=null,master=false,context=null,lists=null,draft=null,dirty=false,deleting=null,retrievedAt=null;

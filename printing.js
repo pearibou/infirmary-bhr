@@ -48,7 +48,7 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  `;doc.head.append(style);
  if(layout==='fax'){
   const faxStyle=el(doc,'style');
-  faxStyle.textContent='@page{size:Letter;margin:13mm}body{max-width:189mm}.demographics{align-items:stretch;row-gap:7pt}.demographics section:not(.fax-print-notice){border:1px solid #888;padding:6pt;margin:0}.demographics section h2{margin-top:0}.fax-print-notice{font-size:8.5pt;border-top:1px solid #aaa;padding-top:4pt}.fax-print-notice h2{font-size:8.5pt}';
+  faxStyle.textContent='@page{size:Letter;margin:13mm}body{max-width:189mm}.demographics{align-items:stretch;row-gap:7pt}.demographics section:not(.fax-print-notice){border:1px solid #888;padding:6pt;margin:0}.demographics section h2{margin-top:0}.fax-print-notice{font-size:8.5pt;border-top:1px solid #aaa;padding-top:4pt}.fax-print-notice h2{font-size:8.5pt}.fax-label-end{white-space:nowrap}';
   doc.head.append(faxStyle);
  }
  if(layout==='rundown'){const compact=el(doc,'style');compact.textContent='body{font-size:9pt;line-height:1.15}header{gap:7pt;padding-bottom:4pt;margin-bottom:6pt}header img{width:27pt;height:27pt}header h1{font-size:11pt;margin:0}header p{font-size:9pt;margin:2pt 0}h2{font-size:9.5pt;margin:7pt 0 2pt}section{margin-bottom:5pt}p{margin:2pt 0}.clinical-print-text ul,.clinical-print-text ol{margin:2pt 0;padding-left:16pt}.clinical-print-text li{margin:1pt 0}.clinical-print-text [style]{print-color-adjust:exact;-webkit-print-color-adjust:exact}.stamp{font-size:7pt}';doc.head.append(compact);}
@@ -72,7 +72,14 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
    if(person&&section.repeatIdentity!==false){const patientRow=el(doc,'tr'),patientCell=el(doc,'th',fullPersonName(person)+' · DOB: '+personBirthDate(person));patientCell.append(el(doc,'div',printAgeLine(person)));if(codeStatus)patientCell.append(el(doc,'div','Code status: '+codeStatus));patientCell.colSpan=section.columns.length;patientRow.append(patientCell);head.append(patientRow);}
    head.append(row);table.append(head);const body=el(doc,'tbody');for(const values of section.rows){const tr=el(doc,'tr');for(const [index,value] of values.entries()){const annotated=value&&typeof value==='object'&&typeof value.text==='string';const cell=el(doc,'td',annotated?value.text:String(value??''));if(annotated&&value.annotation){const note=el(doc,'small',' '+value.annotation);note.style.cssText='font-size:85%;color:#666;font-weight:normal';cell.append(note);}if(section.monospaceColumns?.includes(index))cell.style.fontFamily='Courier New, Courier, monospace';tr.append(cell);}body.append(tr);}table.append(body);wrap.append(table);
   }else if(section.html!==undefined){const rich=el(doc,'div');rich.className='clinical-print-text';rich.innerHTML=cleanNoteHtml(section.html,{highlight:layout==='rundown'});wrap.append(rich);}
-  else if(section.fields){const fields=el(doc,'dl');fields.className='fields';for(const [label,value] of section.fields)fields.append(el(doc,'dt',label+':'),el(doc,'dd',value||'Not recorded'));wrap.append(fields);}
+  else if(section.fields){const fields=el(doc,'dl');fields.className='fields';for(const [label,value] of section.fields){
+   const term=el(doc,'dt',label+':');
+   if(layout==='fax'&&label==='Organization/Department'){
+    const end=el(doc,'span','Department:');end.className='fax-label-end';
+    term.replaceChildren('Organization/',el(doc,'wbr'),end);
+   }
+   fields.append(term,el(doc,'dd',value||'Not recorded'));
+  }wrap.append(fields);}
   else for(const line of section.lines||[])wrap.append(el(doc,'p',line));bodySections.append(wrap);
  }
  const photoReady=(async()=>{
