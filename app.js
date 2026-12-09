@@ -1,10 +1,11 @@
+import {initFax,faxSession} from './fax.js?v=0.31.20';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.7';
 import {icdLookupSession} from './icd-lookup.js?v=1';
 import {initRundown,rundownSession} from './rundown.js?v=0.31.1';
 import {createSharedPresence} from './shared-presence.js?v=0.31.1';
 import {initImmunizations,immunizationsSession,openImmunizations} from './immunizations.js?v=0.31.1';
-import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.1';
+import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.20';
 import {loadSyncInterval,validSyncInterval,syncDescription,SYNC_PREFERENCE_KEY} from './sync-preferences.js?v=0.31.1';
 import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.14';
 import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1';
@@ -12,7 +13,7 @@ import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.1';
 import {trashDesktopBatch} from './documents.js?v=0.31.14';
-import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.16';
+import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.20';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.3';
 import {changeFolderLink} from './model.js?v=0.31.1';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
@@ -20,8 +21,8 @@ import {initCalendar,calendarSession} from './calendar.js?v=0.31.12';
 import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
-import {printDocument} from './printing.js?v=0.31.17';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.19';
+import {printDocument} from './printing.js?v=0.31.20';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.20';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.14';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -32,7 +33,7 @@ import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.
 import {validatePhoto} from './photos.js?v=0.31.1';
 import './windows.js?v=0.31.1';
 import {emptyDirectory,validateDirectory,personName,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
-import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.16';
+import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.20';
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
 let bulkTargets=[],bulkBusy=false;
@@ -467,14 +468,14 @@ function lockWorkspace(){
   roster.clear();
   $('#event-log-text').textContent='';document.querySelector('#window-dock [data-window="event-log-dialog"]')?.remove();
   clearOrganization();  refillAlertsSession(false);  clearDesktopSelection();bulkTargets=[];
-  closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
+  closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);faxSession(false);icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
   if(!hasDriveAccess()){connected=false;clearPhotos();$('#current-user').textContent='';}
   workspaceReady=false;document.body.classList.add('drive-locked');$('.desktop').inert=true;closeDesktopMenu();closeAppMenu();
   for(const dialog of document.querySelectorAll('dialog'))if(dialog.id!=='drive-dialog'&&dialog.open)dialog.close();
   $('#connection-required').hidden=false;$('#drive-dialog [data-close]').disabled=true;fillSettings();
   if(!$('#drive-dialog').open&&!choosingFolder)$('#drive-dialog').showModal();
 }
-function unlockWorkspace(){const opening=!workspaceReady;workspaceReady=true;setOrganization(data.organization);document.body.classList.remove('drive-locked');$('.desktop').inert=storageFailed;$('#connection-required').hidden=true;$('#drive-dialog [data-close]').disabled=false;fillSettings();vitalsSession(true);documentsSession(true);medicationsSession(true);historySession(true);immunizationsSession(true);calendarSession(true);rundownSession(true);icdLookupSession(true);refillAlertsSession(true);if(opening)renderKeepingDraft();}
+function unlockWorkspace(){const opening=!workspaceReady;workspaceReady=true;setOrganization(data.organization);document.body.classList.remove('drive-locked');$('.desktop').inert=storageFailed;$('#connection-required').hidden=true;$('#drive-dialog [data-close]').disabled=false;fillSettings();vitalsSession(true);documentsSession(true);medicationsSession(true);historySession(true);immunizationsSession(true);calendarSession(true);rundownSession(true);faxSession(true);icdLookupSession(true);refillAlertsSession(true);if(opening)renderKeepingDraft();}
 $('#drive-dialog').addEventListener('cancel',event=>{if(!workspaceReady)event.preventDefault();});
 $('#drive-dialog').addEventListener('close',()=>{if(!workspaceReady&&!choosingFolder)queueMicrotask(()=>{if(!$('#drive-dialog').open&&!choosingFolder)$('#drive-dialog').showModal();});});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&workspaceReady){if(!hasDriveAccess()){lockWorkspace();readyGoogle();}else void sharedPresence.refresh();}});
@@ -492,6 +493,7 @@ $('#sticky-form').onsubmit=event=>{
  else next.desktopNotes.push({id:crypto.randomUUID(),text,...(drawing.length?{drawing}:{}),createdAt:now,updatedAt:now,authorName:user?.name||'Connected staff',...(user?{authorId:user.id}:{}),x:stickyOrigin.x,y:stickyOrigin.y});
  if(save(next)){$('#sticky-dialog').close();stickyEditId=null;stickyBaseline=null;renderDesktopNotes(data.desktopNotes);runSync();}
 };
+initFax({organization:()=>data.organization,busy:value=>externalBusy('fax',value)});
 initRundown({people:()=>data.people,activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('rundown',value)});
 initCalendar({people:()=>data.people.map(person=>({name:personName(person)})),activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('calendar',value)});
 initBackground();decoratePrintButtons();

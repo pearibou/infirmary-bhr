@@ -1,10 +1,10 @@
 import {makeTrashable,clearTrashSelection} from './trash.js?v=0.31.1';
-import {listCommunityRundowns,readCommunityRundown,saveCommunityRundown,trashCommunityRundown,getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.16';
+import {listCommunityRundowns,readCommunityRundown,saveCommunityRundown,trashCommunityRundown,getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.20';
 import {newRundown,validateRundown,rundownDate,rundownDateInput,rundownDateLabel} from './rundown-model.js?v=0.31.1';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
 import {personName,compareDirectoryPeople} from './model.js?v=0.31.1';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
-import {printDocument,clearPrint} from './printing.js?v=0.31.17';
+import {printDocument,clearPrint} from './printing.js?v=0.31.20';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;},clean=html=>cleanNoteHtml(html,{highlight:true});
 let hooks,active=false,epoch=0,busy=false,dirty=false,editing=false,editor=null,files=[],pending=null,focused=null,deleting=null,highlightIntent=null;

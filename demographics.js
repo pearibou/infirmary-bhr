@@ -1,7 +1,7 @@
 import {appendCodeStatusPages} from './code-status-print.js?v=0.31.16';
 import {personSelectionLabel} from './model.js?v=0.31.1';
 import {DEMOGRAPHIC_FIELDS,CONTACT_FIELDS,POLICY_FIELDS,validateDemographics} from './demographics-model.js?v=0.31.19';
-import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.17';
+import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.20';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let hooks,currentId=null,printing=false,codeStatusDocument;
@@ -31,7 +31,7 @@ function inputField(name,label,value='',multi=false){const wrap=make('label',lab
 function repeatRow(kind,value={}){const fields=kind==='contacts'?CONTACT_FIELDS:POLICY_FIELDS,wrap=make('fieldset');wrap.className='dem-repeat-row';wrap.append(make('legend',kind==='contacts'?'Authorized individual':'Insurance policy'));for(const [key,label] of Object.entries(fields))wrap.append(inputField(key,label,value[key]||'',key==='notes'));if(kind==='contacts'){const label=make('label');label.className='check-label';const check=make('input');check.type='checkbox';check.name='emergency';check.checked=Boolean(value.emergency);label.append(check,document.createTextNode(' Emergency contact'));wrap.append(label);}const remove=make('button','Remove');remove.type='button';remove.onclick=()=>wrap.remove();wrap.append(remove);$('#dem-'+kind).append(wrap);return wrap;}
 export function initDemographics(options){hooks=options;
  const phoneTypes=make('datalist');phoneTypes.id='dem-phone-types';
- for(const type of ['cell','landline','fax']){
+ for(const type of ['Cell','Landline','Fax']){
   const option=make('option');option.value=type;phoneTypes.append(option);
  }
  $('#person-additional-fields').append(phoneTypes);

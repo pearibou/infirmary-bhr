@@ -1,7 +1,7 @@
 import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.1';
-import {organizationBranding} from './organization.js?v=0.31.1';
+import {organizationBranding} from './organization.js?v=0.31.20';
 // Print documents live only in an ephemeral same-origin frame, never in storage.
-import {readPersonPhoto} from './drive.js?v=0.31.16';
+import {readPersonPhoto} from './drive.js?v=0.31.20';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
 import {personName,personAgeLine} from './model.js?v=0.31.1';
 let frame=null,generation=0,photoUrl=null,restoreTitle=null;
@@ -46,6 +46,11 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  thead{display:table-header-group}th,td{text-align:left;vertical-align:top;border:0.6pt solid #888;padding:4pt;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
  th{background:#eee}tr{break-inside:avoid}.stamp{font-size:7.5pt;color:#444;margin-top:8pt}
  `;doc.head.append(style);
+ if(layout==='fax'){
+  const faxStyle=el(doc,'style');
+  faxStyle.textContent='@page{size:Letter;margin:13mm}body{max-width:189mm}.fax-print-notice{font-size:8.5pt;border-top:1px solid #aaa;padding-top:4pt}.fax-print-notice h2{font-size:8.5pt}';
+  doc.head.append(faxStyle);
+ }
  if(layout==='rundown'){const compact=el(doc,'style');compact.textContent='body{font-size:9pt;line-height:1.15}header{gap:7pt;padding-bottom:4pt;margin-bottom:6pt}header img{width:27pt;height:27pt}header h1{font-size:11pt;margin:0}header p{font-size:9pt;margin:2pt 0}h2{font-size:9.5pt;margin:7pt 0 2pt}section{margin-bottom:5pt}p{margin:2pt 0}.clinical-print-text ul,.clinical-print-text ol{margin:2pt 0;padding-left:16pt}.clinical-print-text li{margin:1pt 0}.clinical-print-text [style]{print-color-adjust:exact;-webkit-print-color-adjust:exact}.stamp{font-size:7pt}';doc.head.append(compact);}
  const header=el(doc,'header'),logo=el(doc,'img');logo.src=branding.logo;logo.alt=branding.name+' logo';const heading=el(doc,'div');heading.append(el(doc,'h1',branding.name),el(doc,'p',title));header.append(logo,heading);doc.body.append(header);
  const codeStatus=person?.demographics?.codeStatus?.trim();
@@ -56,9 +61,9 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  identityText.append(el(doc,'p','Date of birth: '+personBirthDate(person)));identityText.append(el(doc,'p',printAgeLine(person)));if(codeStatus)identityText.append(el(doc,'p','Code status: '+codeStatus));identityText.append(el(doc,'p','Allergies: '+allergiesText(person)));if(person.deceased)identityText.append(el(doc,'p','Deceased'));doc.body.append(identity);
  }
  if(subtitle)doc.body.append(el(doc,'p',subtitle));
- const bodySections=el(doc,'div');bodySections.className='sections'+(layout==='demographics'?' demographics':'');doc.body.append(bodySections);
+ const bodySections=el(doc,'div');bodySections.className='sections'+(['demographics','fax'].includes(layout)?' demographics':'');doc.body.append(bodySections);
  for(const section of sections){
-  const wrap=el(doc,'section');if(section.fullWidth)wrap.className='full-width';if(section.title)wrap.append(el(doc,'h2',section.title));
+  const wrap=el(doc,'section');if(section.fullWidth)wrap.className='full-width';if(section.notice)wrap.classList.add('fax-print-notice');if(section.title)wrap.append(el(doc,'h2',section.title));
   if(section.chart){wrap.append(drawVitalTrend(doc,section.chart));}
   else if(section.columns){
    const table=el(doc,'table'),columns=el(doc,'colgroup'),head=el(doc,'thead'),row=el(doc,'tr');
@@ -80,5 +85,7 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
   const check=()=>{if(stamp!==generation||!target.isConnected)throw new Error('Printing cancelled.');};
   check();
   if(appendPages)await appendPages(doc,check);
-  await doc.fonts.ready;if(stamp!==generation)throw new Error('Printing cancelled.');target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearPrint();},{once:true});if(onLayout)onLayout({estimatedPages:Math.max(1,Math.ceil(doc.body.scrollHeight/958))});restoreTitle={original:document.title,suggested:doc.title};document.title=doc.title;target.contentWindow.focus();target.contentWindow.print();}catch(error){if(frame===target)clearPrint();throw error;}
+  await doc.fonts.ready;
+  if(layout==='fax'&&doc.body.scrollHeight>945)throw new Error('This cover sheet exceeds one Letter page. Shorten the message before printing.');
+  if(stamp!==generation)throw new Error('Printing cancelled.');target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearPrint();},{once:true});if(onLayout)onLayout({estimatedPages:Math.max(1,Math.ceil(doc.body.scrollHeight/958))});restoreTitle={original:document.title,suggested:doc.title};document.title=doc.title;target.contentWindow.focus();target.contentWindow.print();}catch(error){if(frame===target)clearPrint();throw error;}
 }
