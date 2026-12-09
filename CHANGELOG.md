@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.23 — 2026-12-09
+
+- Extend the desktop grid to the left and scroll horizontally when it fills.
+
 ## 0.31.22 — 2026-12-09
 
 - Fill the desktop icon grid before adding vertical desktop overflow.
