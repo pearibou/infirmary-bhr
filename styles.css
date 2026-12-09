@@ -339,3 +339,10 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
  .fax-workspace aside{max-height:100px}
  .fax-paper{padding:8px}
 }
+
+/* Preserve horizontal icon scrolling without drawing a scrollbar on the desktop. */
+#desktop-icons{scrollbar-width:none}
+#desktop-icons::-webkit-scrollbar{display:none}
+#fax-reader{align-items:stretch;margin-top:8px}
+#fax-reader section:not(.fax-notice){border:1px solid #999;padding:8px}
+#fax-reader section:not(.fax-notice) h3{margin-top:0}

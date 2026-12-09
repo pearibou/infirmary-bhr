@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.21 — 2026-12-09
+
+- Hide the desktop icon scrollbar, allow multiline organization addresses, and box the fax cover sections. Format phone extensions in parentheses.
+
 ## 0.31.20 — 2026-12-09
 
 - Add a printable Fax Cover Sheet creator with a Drive archive, organization contact defaults, and organization details in About.

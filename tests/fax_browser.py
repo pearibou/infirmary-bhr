@@ -11,7 +11,7 @@ with sync_playwright() as p:
     prepare_test_page(page)
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
-    organization={'version':1,'name':'Synthetic Infirmary','address':'1 Synthetic Lane','phone':'555 0100','extension':'42','fax':'555 0101','email':'fax@example.test','updatedAt':'2026-12-09T12:00:00.000Z','updatedById':'synthetic','updatedByName':'Synthetic'}
+    organization={'version':1,'name':'Synthetic Infirmary','address':'1 Synthetic Lane\nSuite 200','phone':'555 0100','extension':'42','fax':'555 0101','email':'fax@example.test','updatedAt':'2026-12-09T12:00:00.000Z','updatedById':'synthetic','updatedByName':'Synthetic'}
     seed={'version':1,'people':[],'organization':organization}
     page.add_init_script("localStorage.setItem('infirmary.directory.v1',"+json.dumps(json.dumps(seed))+");")
     page.route('https://www.googleapis.com/drive/v3/files?*',lambda route:route.fulfill(json={'files':[]}))
@@ -42,12 +42,13 @@ with sync_playwright() as p:
     page.locator('#app-menu-toggle').click()
     page.locator('#about-open').click()
     assert 'Synthetic Infirmary' in page.locator('#about-organization').inner_text()
-    assert '555 0100 ext. 42' in page.locator('#about-organization').inner_text()
+    assert '555 0100 (ext. 42)' in page.locator('#about-organization').inner_text()
     page.locator('#about-dialog [data-close]').click()
     page.locator('#app-menu-toggle').click()
     page.locator('#preferences-open').click()
     for key in ['address','phone','extension','fax','email']:
         assert page.locator('#organization-'+key).input_value()==organization[key]
+    assert page.locator('textarea#organization-address').input_value()==organization['address']
     page.locator('#alert-preferences-dialog [data-close]').last.click()
     assert page.locator('#fax-icon').bounding_box()['y']>page.locator('#icd-lookup-icon').bounding_box()['y']
     page.locator('#fax-icon').dblclick()
@@ -56,7 +57,7 @@ with sync_playwright() as p:
     sender=form.locator('section').nth(1)
     assert sender.locator('[name="sender.organization"]').input_value()==organization['name']
     assert sender.locator('[name="sender.email"]').input_value()==organization['email']
-    assert sender.locator('[name="sender.phone"]').input_value()=='555 0100 ext. 42'
+    assert sender.locator('[name="sender.phone"]').input_value()=='555 0100 (ext. 42)'
     form.locator('[name="recipient.name"]').fill('Synthetic recipient')
     form.locator('[name=dateTime]').fill('2026-12-08T19:04')
     assert page.locator('#fax-date-preview').inner_text()=='Tuesday, 08 December 2026, 19:04 PM'
@@ -68,6 +69,10 @@ with sync_playwright() as p:
     page.locator('#fax-archive button').first.click()
     assert 'Synthetic instructions' in page.locator('#fax-reader').inner_text()
     assert 'Fax #' not in page.locator('#fax-reader section').first.inner_text()
+    boxes=page.locator('#fax-reader section')
+    assert boxes.nth(0).bounding_box()['height']==boxes.nth(1).bounding_box()['height']
+    assert all(boxes.nth(i).evaluate("el=>getComputedStyle(el).borderTopWidth")== '1px' for i in range(4))
+    assert page.locator('#desktop-icons').evaluate("el=>getComputedStyle(el).scrollbarWidth")=='none'
     page.evaluate("""()=>{
       window.faxPrintCalls=0;
       const getter=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentWindow').get;

@@ -4,11 +4,15 @@ import {validatePhoto} from './photos.js?v=0.31.1';
 const $=s=>document.querySelector(s),fallback=new URL('./icons/icon.svg',import.meta.url).href,printFallback=new URL('./icons/icon-512.png',import.meta.url).href;
 let hooks,current,generation=0,logoPromise,logoUrl,previewUrl,busy=false,baseline='',openGeneration=0;
 function logoTargets(){return [$('.abbey-mark'),$('#organization-logo-preview')];}
+export function organizationPhone(value){
+ const phone=value?.phone?.trim(),extension=value?.extension?.trim();
+ return phone?(extension?phone+' (ext. '+extension+')':phone):'';
+}
 function paint(){
  const about=$('#about-organization');
  const lines=[
   current?.name,current?.address,
-  current?.phone&&'Phone: '+current.phone+(current.extension?' ext. '+current.extension:''),
+  current?.phone&&'Phone: '+organizationPhone(current),
   current?.fax&&'Fax: '+current.fax,current?.email
  ].filter(Boolean);
  about.textContent=lines.join('\n');about.hidden=!lines.length;
@@ -18,11 +22,12 @@ export function setOrganization(value){validateOrganization(value);if(organizati
 export async function organizationBranding(){const stamp=generation,name=current?.name||DEFAULT_ORGANIZATION_NAME,url=await loadLogo();if(stamp!==generation)throw new Error('Organization changed. Reopen the document before printing.');return {name,logo:url};}
 export function openOrganizationPreferences(){if(busy)return;openGeneration++;baseline=organizationVersion(hooks.directory().organization);$('#organization-name').value=hooks.directory().organization?.name||'';for(const key of Object.keys(ORGANIZATION_CONTACT_FIELDS))$('#organization-'+key).value=hooks.directory().organization?.[key]||'';$('#organization-logo').value='';$('#organization-remove-logo').checked=false;$('#organization-error').textContent='';$('#organization-logo-status').textContent='';if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;paint();}
 export function organizationBusy(){return busy;}
-function controls(){for(const input of document.querySelectorAll('#organization-form input,#alert-preferences-dialog button'))input.disabled=busy;}
+function controls(){for(const input of document.querySelectorAll('#organization-form input,#organization-form textarea,#alert-preferences-dialog button'))input.disabled=busy;}
 export function clearOrganization(){openGeneration++;busy=false;baseline='';hooks?.busy(false);if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;setOrganization(undefined);$('#organization-form').reset();$('#organization-error').textContent='';$('#organization-logo-status').textContent='';controls();paint();}
 export function initOrganization(options){hooks=options;
  for(const [key,text] of Object.entries(ORGANIZATION_CONTACT_FIELDS)){
-  const label=document.createElement('label'),input=document.createElement('input');
+  const label=document.createElement('label'),input=document.createElement(key==='address'?'textarea':'input');
+  if(key==='address')input.rows=3;
   label.textContent=text;input.id='organization-'+key;input.maxLength=240;
   if(['phone','fax','extension'].includes(key))input.type='tel';
   label.append(input);$('#organization-contacts').append(label);

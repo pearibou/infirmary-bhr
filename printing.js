@@ -1,5 +1,5 @@
 import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.1';
-import {organizationBranding} from './organization.js?v=0.31.20';
+import {organizationBranding} from './organization.js?v=0.31.21';
 // Print documents live only in an ephemeral same-origin frame, never in storage.
 import {readPersonPhoto} from './drive.js?v=0.31.20';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
@@ -48,7 +48,7 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  `;doc.head.append(style);
  if(layout==='fax'){
   const faxStyle=el(doc,'style');
-  faxStyle.textContent='@page{size:Letter;margin:13mm}body{max-width:189mm}.fax-print-notice{font-size:8.5pt;border-top:1px solid #aaa;padding-top:4pt}.fax-print-notice h2{font-size:8.5pt}';
+  faxStyle.textContent='@page{size:Letter;margin:13mm}body{max-width:189mm}.demographics{align-items:stretch;row-gap:7pt}.demographics section:not(.fax-print-notice){border:1px solid #888;padding:6pt;margin:0}.demographics section h2{margin-top:0}.fax-print-notice{font-size:8.5pt;border-top:1px solid #aaa;padding-top:4pt}.fax-print-notice h2{font-size:8.5pt}';
   doc.head.append(faxStyle);
  }
  if(layout==='rundown'){const compact=el(doc,'style');compact.textContent='body{font-size:9pt;line-height:1.15}header{gap:7pt;padding-bottom:4pt;margin-bottom:6pt}header img{width:27pt;height:27pt}header h1{font-size:11pt;margin:0}header p{font-size:9pt;margin:2pt 0}h2{font-size:9.5pt;margin:7pt 0 2pt}section{margin-bottom:5pt}p{margin:2pt 0}.clinical-print-text ul,.clinical-print-text ol{margin:2pt 0;padding-left:16pt}.clinical-print-text li{margin:1pt 0}.clinical-print-text [style]{print-color-adjust:exact;-webkit-print-color-adjust:exact}.stamp{font-size:7pt}';doc.head.append(compact);}
