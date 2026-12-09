@@ -67,12 +67,13 @@ with sync_playwright() as p:
     page.get_by_text('Cover sheet saved.',exact=True).wait_for()
     assert len(files)==1
     page.locator('#fax-archive button').first.click()
+    page.wait_for_function("!document.querySelector('#fax-refresh').disabled")
     assert 'Synthetic instructions' in page.locator('#fax-reader').inner_text()
     assert 'Fax #' not in page.locator('#fax-reader section').first.inner_text()
     boxes=page.locator('#fax-reader section')
     assert boxes.nth(0).bounding_box()['height']==boxes.nth(1).bounding_box()['height']
     assert all(boxes.nth(i).evaluate("el=>getComputedStyle(el).borderTopWidth")== '1px' for i in range(4))
-    assert page.locator('#desktop-icons').evaluate("el=>getComputedStyle(el).scrollbarWidth")=='none'
+    assert page.locator('#desktop-icons').evaluate("el=>getComputedStyle(el).overflowX")=='visible'
     page.evaluate("""()=>{
       window.faxPrintCalls=0;
       const getter=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentWindow').get;
