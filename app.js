@@ -1,4 +1,3 @@
-import './desktop-grid.js?v=0.31.22';
 import {initFax,faxSession} from './fax.js?v=0.31.21';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.7';
