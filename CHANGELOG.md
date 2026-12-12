@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.25 — 2026-12-09
+
+- Keep the organization label’s colon with the label in fax printouts.
+
 ## 0.31.24 — 2026-12-09
 
 - Delete a saved fax cover sheet from its viewer with a Drive Trash confirmation.
