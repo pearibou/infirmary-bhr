@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.26 — 2026-12-12
+
+- Add Unsorted Upload for filing shared Drive uploads into resident folders or moving them to Trash.
+
 ## 0.31.25 — 2026-12-09
 
 - Keep the organization label’s colon with the label in fax printouts.
