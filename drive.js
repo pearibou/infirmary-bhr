@@ -473,3 +473,44 @@ export async function ensureResidentFolder(person){
  requireFilesAccess();if(!workspaceFolder)throw new Error('Connect the BHR directory first.');safeDriveId(person.id);const epoch=storageEpoch,root=workspaceFolder,key=epoch+':'+root+':'+person.id;if(residentFolderTasks.has(key))return residentFolderTasks.get(key);
  const task=(async()=>{const q=`'${root}' in parents and mimeType = 'application/vnd.google-apps.folder' and appProperties has { key='bhrResidentFolder' and value='1' } and appProperties has { key='personId' and value='${person.id}' } and trashed = false`;let matches=(await storageListing(q)).filter(f=>f.mimeType==='application/vnd.google-apps.folder'&&f.parents?.includes(root)&&f.appProperties?.bhrResidentFolder==='1'&&f.appProperties.personId===person.id);if(epoch!==storageEpoch)throw new Error('Connection changed.');if(matches.length)return matches.sort((a,b)=>a.id.localeCompare(b.id))[0];const name=([person.lastName,[person.firstName,person.middleName].filter(Boolean).join(' ')].filter(Boolean).join(', ')||person.preferredName||person.name||'Resident').slice(0,180);const folder=await(await api('files?fields=id,name,mimeType,parents,appProperties',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[root],appProperties:{bhrResidentFolder:'1',personId:person.id}})})).json();if(epoch!==storageEpoch)throw new Error('Connection changed.');safeDriveId(folder.id);return folder;})();residentFolderTasks.set(key,task);try{return await task;}finally{residentFolderTasks.delete(key);}
 }
+
+let unsortedTask;
+export async function ensureUnsorted(){
+ requireFilesAccess();
+ const root=workspaceFolder,epoch=storageEpoch;
+ if(!root)throw new Error('Connect the BHR workspace first.');
+ if(unsortedTask?.epoch===epoch)return unsortedTask.promise;
+ const promise=(async()=>{
+  const matches=await storageListing(`'${safeDriveId(root)}' in parents and trashed = false and name = 'UNSORTED' and mimeType = 'application/vnd.google-apps.folder'`);
+  if(epoch!==storageEpoch)throw new Error('Connection changed.');
+  if(matches.length>1)throw new Error('Multiple UNSORTED folders exist. Resolve the duplicates in Drive.');
+  if(matches.length)return matches[0].id;
+  const folder=await(await api('files?fields=id&supportsAllDrives=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'UNSORTED',mimeType:'application/vnd.google-apps.folder',parents:[root]})})).json();
+  if(epoch!==storageEpoch)throw new Error('Connection changed.');
+  safeDriveId(folder.id);
+  return folder.id;
+ })();
+ unsortedTask={epoch,promise};
+ try{return await promise;}finally{if(unsortedTask?.promise===promise)unsortedTask=null;}
+}
+export async function listUnsorted(folder){
+ requireFilesAccess();
+ const files=[];let pageToken;
+ do{
+  const params=new URLSearchParams({q:`'${safeDriveId(folder)}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`,fields:'nextPageToken,files(id,name,createdTime,mimeType,size,webViewLink)',pageSize:'100',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pageToken?{pageToken}:{})});
+  const result=await(await api('files?'+params)).json();
+  files.push(...result.files);pageToken=result.nextPageToken;
+ }while(pageToken);
+ return files.sort((a,b)=>(b.createdTime||'').localeCompare(a.createdTime||'')||a.name.localeCompare(b.name));
+}
+export async function sortUnsorted(folder,id,destination){
+ requireFilesAccess();
+ const epoch=storageEpoch;
+ const response=await api(`files/${safeDriveId(id)}?fields=id,parents,trashed,mimeType&supportsAllDrives=true`);
+ const file=await response.json();
+ if(epoch!==storageEpoch)throw new Error('Connection changed.');
+ if(file.trashed||!file.parents?.includes(folder)||file.mimeType==='application/vnd.google-apps.folder')throw new Error('This file is no longer in UNSORTED.');
+ const params=new URLSearchParams({supportsAllDrives:'true',...(destination?{addParents:safeDriveId(destination),removeParents:safeDriveId(folder)}:{})});
+ const etag=response.headers.get('etag');
+ await api(`files/${safeDriveId(id)}?${params}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(etag?{'If-Match':etag}:{})},body:JSON.stringify(destination?{}:{trashed:true})});
+}

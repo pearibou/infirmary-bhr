@@ -351,3 +351,20 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 #fax-reader{align-items:stretch;margin-top:8px}
 #fax-reader section:not(.fax-notice){border:1px solid #999;padding:8px}
 #fax-reader section:not(.fax-notice) h3{margin-top:0}
+
+#unsorted-icon{grid-column:2;grid-row:4}
+#unsorted-icon img{width:48px;height:48px;image-rendering:pixelated}
+#unsorted-icon span{font-size:11px}
+#unsorted-dialog{width:min(880px,calc(100vw - 24px))}
+.unsorted-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#unsorted-upload{font-weight:bold;padding:8px 18px}
+.unsorted-table{overflow:auto;max-height:55dvh;margin-top:10px}
+.unsorted-table table{width:100%;border-collapse:collapse;background:white;font-size:12px;user-select:none}
+.unsorted-table th,.unsorted-table td{text-align:left;padding:5px 7px;border-bottom:1px solid #bbb;overflow-wrap:anywhere}
+.unsorted-table th{position:sticky;top:0;background:#ddd}
+.unsorted-table input{width:auto;margin:0}
+.unsorted-selected{background:#c8daef}
+#unsorted-menu{position:fixed;z-index:10;background:#ddd;border:1px solid #111;padding:3px}
+#unsorted-menu button{display:block;width:100%;text-align:left}
+#desktop-trash.unsorted-drop{outline:3px solid #3976cc;background:#acd3ff}
+#unsorted-action-list{max-height:40dvh;overflow:auto;overflow-wrap:anywhere}

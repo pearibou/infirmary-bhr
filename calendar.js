@@ -1,5 +1,5 @@
 import {CALENDAR_SYMBOLS,calendarSymbol} from './calendar-symbols.js?v=0.31.1';
-import {listAppointmentCalendars,readAppointmentCalendar,saveAppointmentCalendar,trashAppointmentCalendar,getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.24';
+import {listAppointmentCalendars,readAppointmentCalendar,saveAppointmentCalendar,trashAppointmentCalendar,getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.26';
 import {newCalendar,validateCalendar,calendarContent,weekFor,dayNames,dayIncluded,dayDate,dateLabel,appointmentsForDay,DAY_NAMES,APPOINTMENT_FIELDS} from './calendar-model.js?v=0.31.12';
 import {printCalendar,clearCalendarPrint} from './calendar-print.js?v=0.31.12';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
