@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.27 — 2026-12-14
+
+- Browse attached Drive folders, preview documents inside BHR and download individual or selected files.
+
 ## 0.31.26 — 2026-12-12
 
 - Add Unsorted Upload for filing shared Drive uploads into resident folders or moving them to Trash.

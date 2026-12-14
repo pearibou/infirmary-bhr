@@ -1,4 +1,5 @@
-import {ensureUnsorted,listUnsorted,sortUnsorted,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.26';
+import {viewDocument,downloadFiles} from './viewer.js?v=0.31.27';
+import {ensureUnsorted,listDriveFiles,sortUnsorted,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.27';
 import {showWindow} from './windows.js?v=0.31.1';
 import {personSelectionLabel} from './model.js?v=0.31.1';
 
@@ -27,7 +28,7 @@ function render(){
   row.insertCell().append(check);
   const name=row.insertCell();
   const link=document.createElement('a');link.href='https://drive.google.com/open?id='+encodeURIComponent(file.id);link.target='_blank';link.rel='noopener noreferrer';link.textContent=file.name;link.draggable=false;
-  name.append(link);name.draggable=true;name.title='Drag to Trash';
+  link.onclick=event=>{event.preventDefault();if(!busy)viewDocument(file);};name.append(link);name.draggable=true;name.title='Drag to Trash';
   name.ondragstart=event=>{
    if(busy){event.preventDefault();return;}
    if(!selected.has(file.id)){selected.clear();selected.add(file.id);paintSelection();}
@@ -41,7 +42,7 @@ function render(){
   row.insertCell().textContent=!file.size?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(1)+' MB';
   row.oncontextmenu=event=>{
    event.preventDefault();if(busy)return;
-   selected.clear();selected.add(file.id);paintSelection();
+   if(!selected.has(file.id)){selected.clear();selected.add(file.id);paintSelection();}
    const menu=$('unsorted-menu');menu.hidden=false;
    menu.style.left=Math.max(0,Math.min(event.clientX,innerWidth-menu.offsetWidth))+'px';
    menu.style.top=Math.max(0,Math.min(event.clientY,innerHeight-menu.offsetHeight))+'px';
@@ -60,7 +61,7 @@ async function run(work){
 }
 async function refresh(check){
  const id=await ensureUnsorted();check();
- const loaded=await listUnsorted(id);check();
+ const loaded=await listDriveFiles(id);check();
  folder=id;files=loaded;
  for(const id of selected)if(!files.some(file=>file.id===id))selected.delete(id);
  render();status(files.length?files.length+' files':'No files in UNSORTED.');
@@ -105,6 +106,10 @@ export function initUnsorted(options){
    await refresh(check);
    if(failures.length)status(failures.join(' · '));
   });
+ };
+ $('unsorted-menu-download').onclick=()=>{
+  $('unsorted-menu').hidden=true;
+  run(async check=>{const message=await downloadFiles(files.filter(file=>selected.has(file.id)));check();status(message);});
  };
  $('unsorted-attach').onclick=$('unsorted-menu-attach').onclick=()=>promptAction('attach');
  $('unsorted-delete').onclick=$('unsorted-menu-delete').onclick=()=>promptAction('trash');

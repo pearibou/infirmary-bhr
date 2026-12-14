@@ -1,4 +1,5 @@
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.26';
+import {browseFolder,clearViewer} from './viewer.js?v=0.31.27';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.27';
 import {initFax,faxSession} from './fax.js?v=0.31.24';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.7';
@@ -14,7 +15,7 @@ import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.1';
 import {trashDesktopBatch} from './documents.js?v=0.31.14';
-import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.26';
+import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.27';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.3';
 import {changeFolderLink} from './model.js?v=0.31.1';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
@@ -23,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.20';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.27';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.14';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -34,7 +35,7 @@ import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.
 import {validatePhoto} from './photos.js?v=0.31.1';
 import './windows.js?v=0.31.1';
 import {emptyDirectory,validateDirectory,personName,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
-import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.26';
+import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.27';
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
 let bulkTargets=[],bulkBusy=false;
@@ -92,7 +93,7 @@ function renderDetail(){
   else if(person.allergies?.trim())facts.append(element('p','Allergies: '+person.allergies.trim(),'allergies'));
   if(person.deceased)facts.append(element('p',`Date of death: ${formatDeathDate(person.deathDate)}`,'death-status'));
   const folderSection=element('section',undefined,'person-folders'),folderHeading=element('div',undefined,'notes-heading'),attach=element('button','Attach folder…');attach.type='button';attach.onclick=()=>openPersonFolder(person.id);folderHeading.append(element('h3','Drive folders'),attach);folderSection.append(folderHeading);
-  for(const folder of person.driveFolders||[]){const row=element('div',undefined,'folder-entry'),detach=element('button','×','detach-folder');detach.type='button';detach.title='Detach folder';detach.setAttribute('aria-label','Detach folder '+(folder.name||'Drive folder'));detach.onclick=()=>openDetachFolder(person.id,folder.id);const link=element('a',folder.name||'Drive folder','folder-link');link.href=`https://drive.google.com/drive/folders/${encodeURIComponent(folder.id)}`;link.target='_blank';link.rel='noopener noreferrer';row.append(detach,link);folderSection.append(row);}
+  for(const folder of person.driveFolders||[]){const row=element('div',undefined,'folder-entry'),detach=element('button','×','detach-folder');detach.type='button';detach.title='Detach folder';detach.setAttribute('aria-label','Detach folder '+(folder.name||'Drive folder'));detach.onclick=()=>openDetachFolder(person.id,folder.id);const link=element('a',folder.name||'Drive folder','folder-link');link.href=`https://drive.google.com/drive/folders/${encodeURIComponent(folder.id)}`;link.target='_blank';link.rel='noopener noreferrer';link.onclick=event=>{event.preventDefault();browseFolder([folder]);};row.append(detach,link);folderSection.append(row);}
   if(!person.driveFolders?.length)folderSection.append(element('p','No folders attached.','muted'));
   const documents=element('section',undefined,'clinical-documents');panel.append(documents);chartDocuments(documents,person.id);
   if(person.info)panel.append(element('p',person.info,'info'));
@@ -469,7 +470,7 @@ function lockWorkspace(){
   roster.clear();
   $('#event-log-text').textContent='';document.querySelector('#window-dock [data-window="event-log-dialog"]')?.remove();
   clearOrganization();  refillAlertsSession(false);  clearDesktopSelection();bulkTargets=[];
-  closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);faxSession(false);unsortedSession(false);icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
+  closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);faxSession(false);unsortedSession(false);clearViewer();icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
   if(!hasDriveAccess()){connected=false;clearPhotos();$('#current-user').textContent='';}
   workspaceReady=false;document.body.classList.add('drive-locked');$('.desktop').inert=true;closeDesktopMenu();closeAppMenu();
   for(const dialog of document.querySelectorAll('dialog'))if(dialog.id!=='drive-dialog'&&dialog.open)dialog.close();

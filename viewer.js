@@ -1,0 +1,247 @@
+import {listDriveFiles,readDriveDocument} from './drive.js?v=0.31.27';
+import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
+
+const $=id=>document.getElementById(id);
+const viewer=$('viewer'),stage=$('viewer-stage'),browser=$('drive-browser'),menu=$('drive-menu');
+let session=0,listing=0,current,url,image,angle=0,scale=0;
+const pending=new Set();
+
+function save({blob,name}){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(blob);
+ link.download=name;
+ pending.add(link.href);
+ link.click();
+ setTimeout(()=>{if(pending.delete(link.href))URL.revokeObjectURL(link.href);},30000);
+}
+
+export async function downloadFiles(files){
+ const stamp=session;
+ let failed=0;
+ for(const file of files){
+  try{
+   const data=await readDriveDocument(file);
+   if(stamp!==session)return '';
+   save(data);
+  }catch{
+   if(stamp!==session)return '';
+   failed++;
+  }
+ }
+ return (files.length-failed)+' download(s) requested.'+(failed?' '+failed+' failed. Check your Google Drive permissions.':files.length>1?' Allow multiple downloads if prompted.':'');
+}
+
+function hideMenu(){menu.hidden=true;menu.onclick=null;}
+document.addEventListener('pointerdown',event=>{if(event.target!==menu)hideMenu();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')hideMenu();});
+function context(event,action){
+ event.preventDefault();
+ event.stopPropagation();
+ menu.hidden=false;
+ menu.style.left=Math.max(0,Math.min(event.clientX,innerWidth-menu.offsetWidth))+'px';
+ menu.style.top=Math.max(0,Math.min(event.clientY,innerHeight-menu.offsetHeight))+'px';
+ menu.onclick=()=>{hideMenu();action();};
+ menu.focus();
+}
+
+export function bindDocument(button,file){
+ button.type='button';
+ button.onclick=()=>viewDocument(file);
+ button.oncontextmenu=event=>context(event,async()=>{
+  const result=await downloadFiles([file]);
+  if(result&&button.isConnected)$('demographics-status').textContent=result;
+ });
+}
+
+export async function browseFolder(path){
+ const folder=path.at(-1),stamp=++listing,list=$('drive-list'),download=$('drive-download');
+ const feedback=$('drive-feedback'),selected=new Set();
+ $('drive-title').textContent=folder.name||'Drive folder';
+ $('drive-folder-link').href='https://drive.google.com/drive/folders/'+encodeURIComponent(folder.id);
+ $('drive-back').disabled=path.length===1;
+ $('drive-back').onclick=()=>browseFolder(path.slice(0,-1));
+ download.disabled=true;
+ list.replaceChildren();
+ feedback.textContent='Loading…';
+ updateWindowTitle(browser);
+ showWindow(browser);
+ try{
+  const files=await listDriveFiles(folder.id,true);
+  if(stamp!==listing)return;
+  feedback.textContent=files.length?'':'This folder is empty.';
+  let busy=false;
+  const update=()=>{download.disabled=busy||!selected.size;};
+  download.onclick=async()=>{
+   if(busy)return;
+   busy=true;update();
+   feedback.textContent='Preparing downloads…';
+   const result=await downloadFiles([...selected]);
+   if(stamp===listing){feedback.textContent=result;busy=false;update();}
+  };
+  for(const file of files){
+   const row=document.createElement('div'),button=document.createElement('button');
+   button.textContent=file.name;
+   if(file.mimeType==='application/vnd.google-apps.folder'){
+    button.textContent='▸ '+file.name;
+    button.onclick=()=>browseFolder([...path,file]);
+   }else{
+    const check=document.createElement('input');
+    check.type='checkbox';
+    check.setAttribute('aria-label','Select '+file.name);
+    check.onchange=()=>{check.checked?selected.add(file):selected.delete(file);update();};
+    row.append(check);
+    button.onclick=()=>viewDocument(file);
+    row.oncontextmenu=event=>{
+     if(!selected.has(file)){
+      selected.clear();
+      for(const input of list.querySelectorAll('input'))input.checked=false;
+      check.checked=true;check.onchange();
+     }
+     context(event,()=>download.click());
+    };
+   }
+   row.append(button);
+   list.append(row);
+  }
+ }catch(error){if(stamp===listing)feedback.textContent=error.message;}
+}
+
+function resetViewer(){
+ current=image=null;
+ stage.replaceChildren();
+ if(url)URL.revokeObjectURL(url);
+ url=null;
+ $('viewer-drive').removeAttribute('href');
+ $('viewer-name').textContent=$('viewer-feedback').textContent='';
+ $('viewer-image-tools').hidden=$('viewer-print').hidden=true;
+ $('viewer-download').disabled=true;
+ angle=scale=0;
+}
+function layoutImage(){
+ if(!image?.naturalWidth)return;
+ const w=image.naturalWidth,h=image.naturalHeight,sideways=angle%180;
+ const width=sideways?h:w,height=sideways?w:h;
+ const ratio=scale||Math.min(stage.clientWidth/width,stage.clientHeight/height);
+ Object.assign(image.parentNode.style,{width:width*ratio+'px',height:height*ratio+'px'});
+ Object.assign(image.style,{width:w*ratio+'px',height:h*ratio+'px',transform:'translate(-50%,-50%) rotate('+angle+'deg)'});
+}
+new ResizeObserver(layoutImage).observe(stage);
+function zoom(factor){
+ if(image?.naturalWidth){scale=Math.min(12,Math.max(.01,image.width/image.naturalWidth*factor));layoutImage();}
+}
+$('viewer-in').onclick=()=>zoom(1.25);
+$('viewer-out').onclick=()=>zoom(.8);
+$('viewer-fit').onclick=()=>{scale=0;layoutImage();};
+$('viewer-rotate').onclick=()=>{angle=(angle+90)%360;layoutImage();};
+$('viewer-max').onclick=()=>{$('viewer-max').textContent=viewer.classList.toggle('viewer-full')?'Restore':'Maximize';};
+$('viewer-print').onclick=()=>{
+ if(!image){stage.querySelector('iframe')?.contentWindow.print();return;}
+ const paper=document.createElement('iframe');
+ paper.style.cssText='position:absolute;width:1px;height:1px;border:0';
+ stage.append(paper);
+ const doc=paper.contentDocument,copy=doc.createElement('img');
+ doc.body.style.margin='0';
+ copy.style.cssText='display:block;width:100vw;height:98vh;object-fit:contain';
+ copy.onload=()=>{if(paper.isConnected)paper.contentWindow.print();};
+ paper.contentWindow.onafterprint=()=>paper.remove();
+ doc.body.append(copy);
+ copy.src=url;
+};
+
+function frame(src,title){
+ const item=document.createElement('iframe');
+ item.title=title;
+ item.referrerPolicy='no-referrer';
+ item.src=src;
+ stage.replaceChildren(item);
+ return item;
+}
+
+export async function viewDocument(file){
+ resetViewer();
+ const request=current={file};
+ const feedback=$('viewer-feedback'),download=$('viewer-download');
+ $('viewer-name').textContent=file.name;
+ $('viewer-drive').href='https://drive.google.com/open?id='+encodeURIComponent(file.id);
+ updateWindowTitle(viewer);
+ showWindow(viewer);
+ feedback.textContent='Loading…';
+ download.onclick=async()=>{
+  if(request.data)return save(request.data);
+  download.disabled=true;
+  const result=await downloadFiles([file]);
+  if(request===current){feedback.textContent=result;download.disabled=false;}
+ };
+ const ext=file.name.split('.').pop().toLowerCase();
+ const google=file.mimeType?.startsWith('application/vnd.google-apps.');
+ if(!google&&!/^(pdf|png|jpe?g|webp|gif|bmp|avif|txt|csv|log|json|md)$/.test(ext)&&
+    !/^(application\/pdf|image\/|text\/plain)/.test(file.mimeType||'')){
+  download.disabled=false;
+  feedback.textContent='Drive preview requires access in this browser. If unavailable, use Download.';
+  frame('https://drive.google.com/file/d/'+encodeURIComponent(file.id)+'/preview',file.name);
+  return;
+ }
+ try{
+  const data=await readDriveDocument(file);
+  if(current!==request)return;
+  request.data=data;
+  download.disabled=false;
+  feedback.textContent='';
+  const blob=data.blob;
+  // Never render uploaded HTML or SVG as a same-origin document.
+  if(await blob.slice(0,5).text()==='%PDF-'){
+   if(current!==request)return;
+   url=URL.createObjectURL(blob.slice(0,blob.size,'application/pdf'));
+   frame(url,file.name);
+   feedback.textContent='Use the PDF toolbar to print or zoom.';
+  }else if(current===request){
+   if(/^(png|jpe?g|webp|gif|bmp|avif)$/.test(ext)||blob.type.startsWith('image/')){
+    url=URL.createObjectURL(blob.slice(0,blob.size,'application/octet-stream'));
+    image=document.createElement('img');
+    image.alt=file.name;
+    image.onload=()=>{if(current===request){layoutImage();$('viewer-image-tools').hidden=$('viewer-print').hidden=false;}};
+    image.onerror=()=>{if(current===request)feedback.textContent='Image unavailable. Use Download.';};
+    const box=document.createElement('div');
+    box.append(image);stage.append(box);
+    image.src=url;
+   }else if(/^(txt|csv|log|json|md)$/.test(ext)||blob.type.startsWith('text/plain')){
+    const text=await blob.slice(0,2000000).text();
+    if(current!==request)return;
+    const doc=frame('about:blank',file.name).contentDocument;
+    const pre=doc.createElement('pre');
+    pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
+    pre.textContent=text;doc.body.append(pre);
+    if(blob.size>2000000)feedback.textContent='Showing the first 2 MB. Download for the complete text.';
+    else $('viewer-print').hidden=false;
+   }else feedback.textContent='No preview available. Use Download.';
+  }
+ }catch(error){if(current===request){feedback.textContent=error.message;download.disabled=false;}}
+}
+
+function resetBrowser(){
+ listing++;
+ $('drive-list').replaceChildren();
+ $('drive-title').textContent=$('drive-feedback').textContent='';
+ $('drive-folder-link').removeAttribute('href');
+ $('drive-back').onclick=$('drive-download').onclick=null;
+}
+for(const win of [viewer,browser]){
+ win.addEventListener('close',()=>{
+  if(win.open||document.querySelector('#window-dock [data-window="'+win.id+'"]'))return;
+  hideMenu();
+  if(win===viewer){resetViewer();$('viewer-download').onclick=null;}
+  else resetBrowser();
+ });
+}
+export function clearViewer(){
+ session++;
+ hideMenu();
+ for(const win of [viewer,browser]){
+  win.close();
+  document.querySelector('#window-dock [data-window="'+win.id+'"]')?.remove();
+ }
+ resetViewer();resetBrowser();
+ $('viewer-download').onclick=null;
+ for(const href of pending)URL.revokeObjectURL(href);
+ pending.clear();
+}
