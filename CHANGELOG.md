@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.29 — 2026-12-14
+
+- Attach multiple Drive documents to individual insurance policies. View them from Demographics and omit them from printouts.
+
 ## 0.31.28 — 2026-12-14
 
 - Show patient Drive files in a compact detail list with checkboxes, filename, upload time, type and size.

@@ -12,7 +12,11 @@ export function validateDemographics(value){
  }
  for(const [key,fields,limit] of [['contacts',CONTACT_FIELDS,50],['policies',POLICY_FIELDS,20]]){
   if(value[key]===undefined)continue;if(!Array.isArray(value[key])||value[key].length>limit)throw new Error('Too many '+key+'.');
-  for(const item of value[key]){if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('Invalid '+key+'.');for(const [field,entry] of Object.entries(item)){if(key==='contacts'&&field==='emergency'){if(typeof entry!=='boolean')throw new Error('Invalid emergency contact flag.');}else if(!Object.hasOwn(fields,field)||typeof entry!=='string'||entry.length>2000)throw new Error('Invalid '+key+' field.');}}
+  for(const item of value[key]){if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('Invalid '+key+'.');for(const [field,entry] of Object.entries(item)){if(key==='policies'&&field==='documents'){
+    if(!Array.isArray(entry)||entry.some(doc=>!doc||typeof doc.fileId!=='string'||!/^[-\w]+$/.test(doc.fileId)
+     ||typeof doc.name!=='string'||!doc.name.trim()||doc.name.length>255
+     ||Object.keys(doc).some(k=>!['fileId','name'].includes(k))))throw new Error('Invalid insurance document reference.');
+   }else if(key==='contacts'&&field==='emergency'){if(typeof entry!=='boolean')throw new Error('Invalid emergency contact flag.');}else if(!Object.hasOwn(fields,field)||typeof entry!=='string'||entry.length>2000)throw new Error('Invalid '+key+' field.');}}
  }
  return value;
 }
