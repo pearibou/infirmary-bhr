@@ -1,3 +1,4 @@
+import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 
@@ -79,6 +80,7 @@ function context(event,action,onDelete){
 }
 
 export function bindDocument(button,file){
+ touchMenu(button);
  button.type='button';
  button.onclick=()=>viewDocument(file);
  button.oncontextmenu=event=>context(event,async()=>{
@@ -188,6 +190,7 @@ export async function browseFolder(path){
     check.setAttribute('aria-label','Select '+file.name);
     check.onchange=()=>{check.checked?selected.add(file):selected.delete(file);update();};
     selection.append(check);
+    touchMenu(row,file.name,selection);
     button.onclick=()=>viewDocument(file);
     row.oncontextmenu=event=>{
      if(!selected.has(file)){

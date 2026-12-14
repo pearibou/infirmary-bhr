@@ -6,7 +6,7 @@ from browser_helpers import prepare_test_page,unlock_test_drive
 
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-    page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
+    page=browser.new_page(viewport={'width':1440,'height':900},has_touch=True,service_workers='block')
     page.set_content('<p>Synthetic document</p>')
     pdf=page.pdf()
     prepare_test_page(page)
@@ -71,6 +71,34 @@ with sync_playwright() as p:
     page.get_by_text('4 files',exact=True).wait_for()
     rows=page.locator('#unsorted-list tr')
     page.set_default_timeout(4500)
+    page.set_viewport_size({'width':390,'height':844})
+    page.wait_for_selector('html[data-interface=mobile]')
+    touch=page.context.new_cdp_session(page)
+    def finger(kind,x=0,y=0):
+        touch.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if kind=='touchEnd' else [{'x':x,'y':y}]})
+    link=rows.first.locator('a')
+    link.scroll_into_view_if_needed()
+    box=link.bounding_box()
+    x,y=box['x']+12,box['y']+12
+    finger('touchStart',x,y)
+    page.wait_for_timeout(620)
+    finger('touchEnd')
+    page.locator('#unsorted-menu').wait_for()
+    assert not page.locator('#viewer').is_visible()
+    page.keyboard.press('Escape')
+    rows.first.locator('input').uncheck()
+    finger('touchStart',x,y)
+    finger('touchMove',x,y-35)
+    page.wait_for_timeout(600)
+    finger('touchEnd')
+    assert not page.locator('#unsorted-menu').is_visible()
+    assert not page.locator('#unsorted-list input:checked').count()
+    rows.first.locator('.more-actions').tap()
+    page.locator('#unsorted-menu').wait_for()
+    page.keyboard.press('Escape')
+    rows.first.locator('input').uncheck()
+    page.set_viewport_size({'width':1440,'height':900})
+    page.wait_for_selector('html[data-interface=desktop]')
     rows.first.locator('a').click()
     page.frame_locator('#viewer-stage iframe').get_by_text('<b>plain text</b>').wait_for()
     with page.expect_download() as download:
@@ -113,11 +141,11 @@ with sync_playwright() as p:
     for width in (620,360,780):
         page.locator('#drive-browser').evaluate('(el,w)=>el.style.width=w+"px"',width)
         assert row.locator('input').bounding_box()['width']<30
-        assert row.locator('button').bounding_box()['width']>150
+        assert row.locator('td:nth-child(2) button').bounding_box()['width']>150
         assert row.bounding_box()['height']<85
     assert page.locator('#drive-list tr').first.locator('td').all_text_contents()[3:]==['TXT','1.0 KB']
     assert row.locator('td').nth(3).inner_text()=='PDF'
-    page.locator('#drive-list button',has_text='Screenshot 2026-12-14 154022.pdf').click()
+    page.locator('#drive-list td:nth-child(2) button',has_text='Screenshot 2026-12-14 154022.pdf').click()
     page.locator('#viewer-stage iframe[src^="blob:"]').wait_for()
     with page.expect_download() as report:
         page.locator('#viewer-download').click()
@@ -125,16 +153,25 @@ with sync_playwright() as p:
     page.locator('#viewer [data-close]').click()
     page.locator('#drive-list input').first.check()
     page.locator('#drive-list input').nth(1).check()
-    page.locator('#drive-list button').first.click(button='right')
+    page.locator('#drive-list td:nth-child(2) button').first.click(button='right')
     page.locator('#drive-menu-download').click()
     page.locator('#drive-feedback',has_text='2 download(s) requested').wait_for()
     group=page.locator('#drive-list tr')
+    page.set_viewport_size({'width':390,'height':844})
+    page.wait_for_selector('html[data-interface=mobile]')
+    group.first.locator('.more-actions').tap()
+    assert page.locator('#drive-list input:checked').count()==2
+    page.locator('#drive-menu-delete').tap()
+    assert page.locator('#drive-trash-files li').count()==2
+    page.locator('#drive-trash-confirm [data-close]').tap()
+    page.set_viewport_size({'width':1440,'height':900})
+    page.wait_for_selector('html[data-interface=desktop]')
     group.first.click(button='right')
     page.locator('#drive-menu-delete').click()
     assert page.locator('#drive-trash-files li').all_text_contents()==['first.txt','second.png']
     page.locator('#drive-trash-confirm [data-close]').click()
     assert not files['first'].get('trashed')
-    group.first.locator('button').drag_to(page.locator('#desktop-trash'))
+    group.first.locator('td:nth-child(2) button').drag_to(page.locator('#desktop-trash'))
     assert page.locator('#drive-trash-files li').all_text_contents()==['first.txt']
     page.locator('#drive-trash-confirm [data-close]').click()
     group.first.click(button='right')

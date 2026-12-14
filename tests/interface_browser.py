@@ -26,6 +26,10 @@ with sync_playwright() as p:
         assert abs(box['y']+box['height']-page.viewport_size['height'])<2,box
     assert loc('#interface-open + #preferences-open').count()==1
     assert layout()=='mobile'
+    loc('#desktop-icons > .more-actions').tap()
+    loc('#desktop-context-menu').wait_for()
+    assert loc('#new-rich-note').is_visible()
+    page.keyboard.press('Escape')
     icons=loc('#desktop-icons > button')
     assert len(set(icons.nth(i).bounding_box()['x'] for i in range(9)))==3
     assert icons.nth(3).bounding_box()['y']>icons.first.bounding_box()['y']
