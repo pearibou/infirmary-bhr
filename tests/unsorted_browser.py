@@ -7,12 +7,16 @@ from browser_helpers import prepare_test_page,unlock_test_drive
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
+    page.set_content('<p>Synthetic document</p>')
+    pdf=page.pdf()
     prepare_test_page(page)
     person={'id':'resident','name':'Synthetic Resident','notes':[],'info':'','updatedAt':'2026-01-01T00:00:00Z'}
-    page.add_init_script('localStorage.setItem("infirmary.directory.v1",'+json.dumps(json.dumps({'version':1,'people':[person]}))+');')
+    page.add_init_script('if(window===top)localStorage.setItem("infirmary.directory.v1",'+json.dumps(json.dumps({'version':1,'people':[person]}))+');')
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,open_records=False)
     files={id:{'id':id,'name':id+'.bin','size':'1024','mimeType':'application/octet-stream','createdTime':'2026-12-12T14:00:00Z','parents':['inbox']} for id in ['first','second','third']}
+    files['first'].update(name='first.txt',mimeType='text/plain')
+    files['second'].update(name='second.png',mimeType='image/png')
     folders=[]
     def drive(route):
         req=route.request
@@ -23,6 +27,8 @@ with sync_playwright() as p:
             query=params.get('q',[''])[0]
             if "name = 'UNSORTED'" in query:route.fulfill(json={'files':folders});return
             if "'inbox' in parents" in query:route.fulfill(json={'files':[f for f in files.values() if 'inbox' in f['parents'] and not f.get('trashed')]});return
+            if "'resident-folder' in parents" in query:
+                route.fulfill(json={'files':[files['first'],files['second'],{'id':'pdf','name':'report.pdf','mimeType':'application/pdf'}]});return
             if 'bhrResidentFolder' in query:route.fulfill(json={'files':[]});return
         if id=='files' and req.method=='POST':
             data=req.post_data_json
@@ -35,11 +41,17 @@ with sync_playwright() as p:
                 route.fulfill(json=folders[0]);return
             if data.get('appProperties',{}).get('bhrResidentFolder')=='1':
                 route.fulfill(json={'id':'resident-folder',**data});return
+        if id=='pdf':
+            route.fulfill(body=pdf,content_type='application/pdf');return
         if id=='inbox':
             route.fulfill(json={'id':'inbox','mimeType':'application/vnd.google-apps.folder','capabilities':{'canAddChildren':True}});return
         if id=='synthetic-upload':
             files['uploaded']={'id':'uploaded','name':'uploaded.custom','parents':['inbox'],'size':'3'}
             route.fulfill(json={'id':'uploaded'});return
+        if id in files and 'alt' in params:
+            if id=='second':
+                route.fulfill(path='icons/unsorted.png',content_type='image/png');return
+            route.fulfill(body='<b>plain text</b>',content_type='text/plain');return
         if id in files:
             if req.method=='PATCH':
                 files[id].update(req.post_data_json)
@@ -53,8 +65,27 @@ with sync_playwright() as p:
     page.locator('#unsorted-upload-input').set_input_files({'name':'uploaded.custom','mimeType':'application/octet-stream','buffer':b'abc'})
     page.get_by_text('4 files',exact=True).wait_for()
     rows=page.locator('#unsorted-list tr')
+    page.set_default_timeout(4500)
+    rows.first.locator('a').click()
+    page.frame_locator('#viewer-stage iframe').get_by_text('<b>plain text</b>').wait_for()
+    with page.expect_download() as download:
+        page.locator('#viewer-download').click()
+    assert download.value.suggested_filename=='first.txt'
+    assert download.value.path().read_text()=='<b>plain text</b>'
+    page.locator('#viewer [data-close]').click()
+    rows.nth(1).locator('a').click()
+    page.locator('#viewer-rotate').click()
+    assert '90deg' in page.locator('#viewer-stage img').get_attribute('style')
+    page.locator('#viewer [data-close]').click()
     rows.nth(0).locator('td').nth(2).drag_to(rows.nth(1).locator('td').nth(2))
     assert page.locator('#unsorted-list input:checked').count()==2
+    downloads=[]
+    page.on('download',lambda d:downloads.append(d.suggested_filename))
+    rows.first.click(button='right')
+    page.locator('#unsorted-menu-download').click()
+    page.get_by_text('2 download(s) requested.',exact=False).wait_for()
+    page.wait_for_timeout(300)
+    assert downloads==['first.txt','second.png'],downloads
     page.locator('#unsorted-attach').click()
     page.locator('#unsorted-person').select_option('resident')
     page.locator('#unsorted-confirm').click()
@@ -68,5 +99,20 @@ with sync_playwright() as p:
     page.locator('#unsorted-confirm').click()
     page.get_by_text('Files moved to Google Drive Trash.',exact=True).wait_for()
     assert files['third']['trashed'] and not files['uploaded'].get('trashed')
+    page.locator('#unsorted-dialog [data-close]').click()
+    page.locator('#bhr-icon').dblclick()
+    page.locator('.folder-link').click()
+    page.locator('#drive-list button',has_text='report.pdf').click()
+    page.locator('#viewer-stage iframe[src^="blob:"]').wait_for()
+    with page.expect_download() as report:
+        page.locator('#viewer-download').click()
+    assert report.value.path().read_bytes()==pdf
+    page.locator('#viewer [data-close]').click()
+    page.locator('#drive-list input').first.check()
+    page.locator('#drive-list input').nth(1).check()
+    page.locator('#drive-list button').first.click(button='right')
+    page.locator('#drive-menu').click()
+    page.locator('#drive-feedback',has_text='2 download(s) requested').wait_for()
+    assert len(page.context.pages)==1
     browser.close()
 print('PASS: UNSORTED folder, upload, drag selection, bulk attachment, context menu, and desktop Trash')

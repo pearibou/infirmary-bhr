@@ -1,6 +1,7 @@
 import {appendCodeStatusPages} from './code-status-print.js?v=0.31.16';
 import {personSelectionLabel} from './model.js?v=0.31.1';
 import {DEMOGRAPHIC_FIELDS,CONTACT_FIELDS,POLICY_FIELDS,validateDemographics} from './demographics-model.js?v=0.31.19';
+import {bindDocument} from './viewer.js?v=0.31.27';
 import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.25';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -61,5 +62,13 @@ function sections(person,forPrint=false){
  for(const [i,policy] of (d.policies||[]).entries())out.push({title:'Insurance policy '+(i+1),fields:Object.entries(POLICY_FIELDS).filter(([key])=>key!=='phoneType'&&policy[key]).map(([key,label])=>[label,key==='phone'?phoneWithType(policy,key):policy[key]])});
  if(!d.policies?.length)out.push({title:'Insurance policies',lines:['None recorded']});if(person.info)out.push({title:'Other information',fullWidth:true,lines:[person.info]});return out;
 }
-export function openDemographics(id){const person=hooks.person(id);if(!person)return;currentId=id;$('#demographics-title').textContent='Demographics — '+personSelectionLabel(person);updateWindowTitle($('#demographics-dialog'));const content=$('#demographics-content');content.replaceChildren(make('h2',fullPersonName(person)),make('p','Date of birth: '+personBirthDate(person)),make('p','Allergies: '+allergiesText(person)));for(const section of sections(person)){content.append(make('h3',section.title));if(section.columns){for(const row of section.rows)content.append(make('p',section.columns.map((label,i)=>row[i]?label+': '+row[i]:'').filter(Boolean).join(' · ')));}else if(section.fields){const list=make('dl');list.className='dem-keyvalues';for(const [label,value] of section.fields)list.append(make('dt',label+':'),make('dd',value));content.append(list);}else for(const line of section.lines||[])content.append(make('p',line));}$('#demographics-status').textContent='';showWindow($('#demographics-dialog'));}
+export function openDemographics(id){const person=hooks.person(id);if(!person)return;currentId=id;$('#demographics-title').textContent='Demographics — '+personSelectionLabel(person);updateWindowTitle($('#demographics-dialog'));const content=$('#demographics-content');content.replaceChildren(make('h2',fullPersonName(person)),make('p','Date of birth: '+personBirthDate(person)),make('p','Allergies: '+allergiesText(person)));for(const section of sections(person)){content.append(make('h3',section.title));if(section.columns){for(const row of section.rows)content.append(make('p',section.columns.map((label,i)=>row[i]?label+': '+row[i]:'').filter(Boolean).join(' · ')));}else if(section.fields){const list=make('dl');list.className='dem-keyvalues';for(const [label,value] of section.fields){
+ const field=make('dd',value);
+ if(label==='Supporting document'){
+  const button=make('button',value);
+  bindDocument(button,{id:person.demographics.codeStatusDocument.fileId,name:value});
+  field.replaceChildren(button);
+ }
+ list.append(make('dt',label+':'),field);
+}content.append(list);}else for(const line of section.lines||[])content.append(make('p',line));}$('#demographics-status').textContent='';showWindow($('#demographics-dialog'));}
 export function clearDemographics(){currentId=null;codeStatusDocument=undefined;$('#code-status-file').value='';updateAttachment();clearPrint();$('#demographics-content').replaceChildren();$('#demographics-title').textContent='Demographics';$('#demographics-status').textContent='';$('#dem-contacts').replaceChildren();$('#dem-policies').replaceChildren();const dialog=$('#demographics-dialog');if(dialog.open)dialog.close();document.querySelector('#window-dock [data-window="demographics-dialog"]')?.remove();}

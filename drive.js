@@ -493,11 +493,19 @@ export async function ensureUnsorted(){
  unsortedTask={epoch,promise};
  try{return await promise;}finally{if(unsortedTask?.promise===promise)unsortedTask=null;}
 }
-export async function listUnsorted(folder){
+export async function readDriveDocument(file){
+ requireFilesAccess();
+ const path='files/'+safeDriveId(file.id);
+ if(['document','spreadsheet','presentation','drawing'].some(kind=>file.mimeType==='application/vnd.google-apps.'+kind)){
+  return {name:file.name+'.pdf',blob:await(await api(path+'/export?mimeType=application%2Fpdf')).blob()};
+ }
+ return {name:file.name,blob:await readCodeStatusFile(file.id)};
+}
+export async function listDriveFiles(folder,includeFolders=false){
  requireFilesAccess();
  const files=[];let pageToken;
  do{
-  const params=new URLSearchParams({q:`'${safeDriveId(folder)}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`,fields:'nextPageToken,files(id,name,createdTime,mimeType,size,webViewLink)',pageSize:'100',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pageToken?{pageToken}:{})});
+  const params=new URLSearchParams({q:`'${safeDriveId(folder)}' in parents and trashed = false${includeFolders?'':" and mimeType != 'application/vnd.google-apps.folder'"}`,fields:'nextPageToken,files(id,name,createdTime,mimeType,size,webViewLink)',pageSize:'100',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pageToken?{pageToken}:{})});
   const result=await(await api('files?'+params)).json();
   files.push(...result.files);pageToken=result.nextPageToken;
  }while(pageToken);
