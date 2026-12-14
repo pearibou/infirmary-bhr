@@ -2,7 +2,7 @@
 
 ## 0.31.28 — 2026-12-14
 
-- Keep checkboxes compact in patient Drive folders so filenames use the full remaining row width.
+- Show patient Drive files in a compact detail list with checkboxes, filename, upload time, type and size.
 
 ## 0.31.27 — 2026-12-14
 
