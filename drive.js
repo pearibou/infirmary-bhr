@@ -511,13 +511,17 @@ export async function listDriveFiles(folder,includeFolders=false){
  }while(pageToken);
  return files.sort((a,b)=>(b.createdTime||'').localeCompare(a.createdTime||'')||a.name.localeCompare(b.name));
 }
-export async function sortUnsorted(folder,id,destination){
+export async function moveDriveFile(folder,id,destination,expectedName){
  requireFilesAccess();
  const epoch=storageEpoch;
- const response=await api(`files/${safeDriveId(id)}?fields=id,parents,trashed,mimeType&supportsAllDrives=true`);
+ const response=await api(`files/${safeDriveId(id)}?fields=id,name,parents,trashed,mimeType,appProperties&supportsAllDrives=true`);
  const file=await response.json();
  if(epoch!==storageEpoch)throw new Error('Connection changed.');
- if(file.trashed||!file.parents?.includes(folder)||file.mimeType==='application/vnd.google-apps.folder')throw new Error('This file is no longer in UNSORTED.');
+ if(file.trashed||!file.parents?.includes(folder)||file.mimeType==='application/vnd.google-apps.folder')throw new Error('This file is no longer in the selected folder.');
+ if(expectedName!==undefined){
+  if(file.name!==expectedName)throw new Error('The file was renamed. Reopen the folder to review it.');
+  if(folder===workspaceFolder||Object.keys(file.appProperties||{}).some(key=>/^bhr/i.test(key)))throw new Error('Protected BHR file.');
+ }
  const params=new URLSearchParams({supportsAllDrives:'true',...(destination?{addParents:safeDriveId(destination),removeParents:safeDriveId(folder)}:{})});
  const etag=response.headers.get('etag');
  await api(`files/${safeDriveId(id)}?${params}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(etag?{'If-Match':etag}:{})},body:JSON.stringify(destination?{}:{trashed:true})});

@@ -1,5 +1,5 @@
-import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.28';
-import {ensureUnsorted,listDriveFiles,sortUnsorted,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.27';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.30';
+import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
 import {showWindow} from './windows.js?v=0.31.1';
 import {personSelectionLabel} from './model.js?v=0.31.1';
 
@@ -122,7 +122,7 @@ export function initUnsorted(options){
    check();
    const failures=[];
    for(const file of request.files){
-    try{await sortUnsorted(folder,file.id,destination?.id);selected.delete(file.id);}
+    try{await moveDriveFile(folder,file.id,destination?.id);selected.delete(file.id);}
     catch(error){failures.push(file.name+': '+error.message);}
     check();
    }
