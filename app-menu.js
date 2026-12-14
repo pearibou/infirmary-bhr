@@ -21,3 +21,50 @@ document.addEventListener('focusin',event=>{if(!event.target.closest('.applicati
 
 document.querySelector('#about-open').addEventListener('click',()=>{const dialog=document.querySelector('#about-dialog');if(!dialog.open)dialog.showModal();});
 document.querySelector('#about-dialog').addEventListener('close',()=>toggle.focus());
+
+// Layout is a device preference. It never enters the shared directory.
+const modeDialog=document.querySelector('#interface-dialog');
+const modeForm=document.querySelector('#interface-form');
+const narrow=matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px) and (max-width: 960px)');
+const modeKey='infirmary.interfaceMode';
+let preference='auto';
+try{
+ const saved=localStorage.getItem(modeKey);
+ if(['mobile','desktop'].includes(saved))preference=saved;
+}catch{}
+function applyLayout(){
+ const mobile=preference==='mobile'||(preference==='auto'&&narrow.matches);
+ document.querySelector('#interface-auto').textContent=narrow.matches?'Currently Mobile':'Currently Desktop';
+ const root=document.documentElement;
+ const layout=mobile?'mobile':'desktop';
+ if(root.dataset.interface===layout)return;
+ root.dataset.interface=layout;
+ document.querySelector('.desktop').scrollTo(0,0);
+ window.dispatchEvent(new Event('workspace-bounds-change'));
+}
+narrow.addEventListener('change',applyLayout);
+applyLayout();
+document.querySelector('#interface-open').onclick=()=>{
+ modeForm.elements.mode.value=preference;
+ modeDialog.showModal();
+ modeForm.querySelector(':checked').focus();
+};
+modeForm.onsubmit=event=>{
+ event.preventDefault();
+ preference=modeForm.elements.mode.value;
+ try{localStorage.setItem(modeKey,preference);}catch{}
+ modeDialog.close();
+ applyLayout();
+};
+modeDialog.onclose=()=>toggle.focus();
+
+// Use the existing launch handlers for applications and loose notes.
+const icons=document.querySelector('#desktop-icons');
+icons.addEventListener('click',event=>{
+ if(document.documentElement.dataset.interface!=='mobile'||event.detail>1||event.target.closest('input'))return;
+ const icon=event.target.closest('.desktop-icon,.drive-file');
+ if(icon&&icon.id!=='desktop-trash')icon.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
+});
+icons.addEventListener('dblclick',event=>{
+ if(event.isTrusted&&document.documentElement.dataset.interface==='mobile')event.stopPropagation();
+},true);

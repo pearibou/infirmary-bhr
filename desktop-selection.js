@@ -13,6 +13,7 @@ document.addEventListener('pointerdown',event=>{
  if(document.querySelector('dialog:modal'))return;
  const selectable=event.target.closest('[data-desktop-selectable]');
  if(!empty(event)&&!event.target.closest('#desktop-trash')&&(!selectable||!chosen.has(key(registry.get(selectable))))){chosen.clear();paint();}
+ if(document.documentElement.dataset.interface==='mobile')return;
  if(event.button!==0||document.body.classList.contains('drive-locked')||document.querySelector('dialog:modal')||!empty(event))return;
  event.preventDefault();desktop.focus({preventScroll:true});gesture={x:event.clientX,y:event.clientY,add:event.ctrlKey||event.metaKey||event.shiftKey,prior:new Map(chosen)};
  if(!gesture.add){chosen.clear();paint();}desktop.setPointerCapture(event.pointerId);

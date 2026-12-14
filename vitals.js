@@ -4,7 +4,7 @@ import {readVitalList,createVitalList,addVital,updateVital,deleteVital,resetVita
 import {GCS_OPTIONS,gcsTotal,gcsMeaning,EDITABLE_VITAL_FIELDS,newVital,reviseVital,compareVitals,latestDimensions,bodyMassIndex,heightText,weightText,vitalDetails,estimatedMap,localVitalInput,vitalInputUtc} from './vitals-model.js?v=0.31.3';
 import {compareDirectoryPeople,personSelectionLabel} from './model.js?v=0.31.1';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
-import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
+import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let hooks,active=false,epoch=0,busy=false,current=null,context=null,draft=null,dirty=false,deleting=null;
 const cache=new Map(),requests=new Map(),targets=new Set();

@@ -1,4 +1,4 @@
-import {registerDesktopItem,desktopDragTargets} from './desktop-selection.js?v=0.31.1';
+import {registerDesktopItem,desktopDragTargets} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
 import {validateStickyDrawing,paintSticky} from './sticky-drawing.js?v=0.31.1';
 import {makeTrashable,setTrashDropActive} from './trash.js?v=0.31.1';

@@ -1,7 +1,7 @@
 import {getCurrentUser,hasDriveAccess,listFaxCovers,readFaxCover,saveFaxCover,trashFaxCover} from './drive.js?v=0.31.30';
 import {organizationBranding,organizationPhone} from './organization.js?v=0.31.21';
 import {printDocument} from './printing.js?v=0.31.25';
-import {showWindow} from './windows.js?v=0.31.1';
+import {showWindow} from './windows.js?v=0.31.31';
 import {FAX_PARTIES,FAX_FIELDS,FAX_NOTICE,faxDateTime,formatFaxDate,faxPartyLabel,validateFax,faxSections} from './fax-model.js?v=0.31.21';
 
 const $=id=>document.getElementById(id);

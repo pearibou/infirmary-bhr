@@ -1,6 +1,6 @@
 import {loadCatalog} from './history-model.js?v=fy2027';
 import {prepareTabular,ancestry,lookup,noteLabels} from './icd-lookup-model.js?v=1';
-import {showWindow} from './windows.js?v=0.31.1';
+import {showWindow} from './windows.js?v=0.31.31';
 const $=s=>document.querySelector(s),win=$('#icd-lookup-dialog'),key='infirmary.icdLookup.v1';
 let ready=false,model,pending,selected=null,tab='search',recent=[],timer,generation=0,floating;
 let prefs={side:'float',width:360,bookmarks:[]};

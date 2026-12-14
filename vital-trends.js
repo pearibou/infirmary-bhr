@@ -1,7 +1,7 @@
 import {personSelectionLabel} from './model.js?v=0.31.1';
 import {TREND_TYPES,trendPreset,buildVitalTrend} from './vital-trends-model.js?v=0.31.1';
 import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.1';
-import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
+import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 import {printDocument,clearPrint} from './printing.js?v=0.31.25';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
 const $=s=>document.querySelector(s);let state=null,plot=null,printing=false,epoch=0,minimizeCloses=0;

@@ -3,7 +3,7 @@ import {readAllMedicationLists} from './medications-api.js?v=0.31.1';
 import {readAllRefillLists} from './refills-api.js?v=0.31.1';
 import {getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.30';
 import {buildRefillAlerts,alertSettings,newAlertEvent,validateAlertSettings} from './refill-alerts-model.js?v=0.31.1';
-import {showWindow} from './windows.js?v=0.31.1';
+import {showWindow} from './windows.js?v=0.31.31';
 import {openRefills} from './refills.js?v=0.31.1';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 let scanTask=null,scanAgain=false;

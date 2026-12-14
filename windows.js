@@ -16,6 +16,7 @@ export function registerWindow(win,options={}){
 }
 
 function constrain(win){
+  if(document.documentElement.dataset.interface==='mobile'&&win.matches('#records-window,[data-nonmodal=true],#calendar-dialog,#rich-note-dialog,.folder-window'))return;
   if(win.hidden||(win instanceof HTMLDialogElement&&!win.open)||win.classList.contains('maximized'))return;
   if(win.dataset.snap&&win.dataset.snap!=='float')return;
   const root=getComputedStyle(document.documentElement),left=win.id==='icd-lookup-dialog'?0:parseFloat(root.getPropertyValue('--reference-left'))||0,right=win.id==='icd-lookup-dialog'?0:parseFloat(root.getPropertyValue('--reference-right'))||0;
@@ -38,13 +39,13 @@ function movable(win,bar){
   bar.tabIndex=0;bar.title='Drag to move; arrow keys move this window';
   function move(left,top){const rect=win.getBoundingClientRect(),menuRect=menu.getBoundingClientRect();Object.assign(win.style,{position:'fixed',margin:'0',width:`${rect.width}px`,left:`${Math.max(0,Math.min(left,innerWidth-rect.width))}px`,top:`${Math.max(menuRect.bottom,Math.min(top,innerHeight-180))}px`});constrain(win);}
   bar.addEventListener('pointerdown',event=>{
-    if(win.classList.contains('maximized')||(win.dataset.snap&&win.dataset.snap!=='float')||event.target.closest('button')||event.button!==0)return;
+    if(document.documentElement.dataset.interface==='mobile'||win.classList.contains('maximized')||(win.dataset.snap&&win.dataset.snap!=='float')||event.target.closest('button')||event.button!==0)return;
     const rect=win.getBoundingClientRect(),x=event.clientX,y=event.clientY;bar.setPointerCapture(event.pointerId);
     const drag=e=>move(rect.left+e.clientX-x,rect.top+e.clientY-y);
     const stop=()=>{bar.removeEventListener('pointermove',drag);bar.removeEventListener('pointerup',stop);bar.removeEventListener('pointercancel',stop);};
     bar.addEventListener('pointermove',drag);bar.addEventListener('pointerup',stop);bar.addEventListener('pointercancel',stop);event.preventDefault();
   });
-  bar.addEventListener('keydown',event=>{if(win.classList.contains('maximized')||(win.dataset.snap&&win.dataset.snap!=='float')||event.target!==bar||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();const rect=win.getBoundingClientRect();move(rect.left+(event.key==='ArrowRight'?10:event.key==='ArrowLeft'?-10:0),rect.top+(event.key==='ArrowDown'?10:event.key==='ArrowUp'?-10:0));});
+  bar.addEventListener('keydown',event=>{if(document.documentElement.dataset.interface==='mobile'||win.classList.contains('maximized')||(win.dataset.snap&&win.dataset.snap!=='float')||event.target!==bar||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();const rect=win.getBoundingClientRect();move(rect.left+(event.key==='ArrowRight'?10:event.key==='ArrowLeft'?-10:0),rect.top+(event.key==='ArrowDown'?10:event.key==='ArrowUp'?-10:0));});
 }
 function minimize(win,title,icon){
   if(dock.querySelector(`[data-window="${win.id}"]`))return;

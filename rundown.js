@@ -3,7 +3,7 @@ import {listCommunityRundowns,readCommunityRundown,saveCommunityRundown,trashCom
 import {newRundown,validateRundown,rundownDate,rundownDateInput,rundownDateLabel} from './rundown-model.js?v=0.31.1';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
 import {personName,compareDirectoryPeople} from './model.js?v=0.31.1';
-import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
+import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 import {printDocument,clearPrint} from './printing.js?v=0.31.25';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;},clean=html=>cleanNoteHtml(html,{highlight:true});

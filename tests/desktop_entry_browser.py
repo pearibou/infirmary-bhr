@@ -41,6 +41,8 @@ with sync_playwright() as p:
  page.locator('#close-main').click();page.locator('#app-menu-toggle').click();assert page.locator('#event-log-icon svg').count()==1;page.locator('#event-log-icon').click();assert page.locator('#event-log-dialog').is_visible() and page.locator('#app-menu').is_hidden();page.locator('#event-log-dialog [data-close]').click();assert page.locator('#records-window').is_hidden()
  page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")
  assert not page.locator('#drive-dialog').evaluate("e=>e.classList.contains('drive-connected')")
+ page.route('https://www.googleapis.com/drive/v3/files?*staff_profile_*',lambda route:route.fulfill(json={'files':[{'id':'synthetic-staff-profile'}]}))
+ page.route('https://www.googleapis.com/drive/v3/files/synthetic-staff-profile?*',lambda route:route.fulfill(json={'version':1,'issuer':'https://accounts.google.com','subject':'synthetic-staff','displayName':'Synthetic Staff'}))
  page.locator('#google-connect').click();page.locator('#use-drive-root').click();page.wait_for_function("!document.body.classList.contains('drive-locked')");page.locator('#drive-dialog [data-close]').click();assert page.locator('#records-window').is_hidden()
  page.set_viewport_size({'width':390,'height':844});page.locator('#bhr-icon').dblclick();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.locator('#close-main').click();assert page.locator('#records-window').is_hidden()
  assert not errors,errors;b.close()
