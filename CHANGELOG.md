@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.32 — 2026-12-14
+
+- Add touch-and-hold menus, mobile action buttons and compact file rows for patient folders and Unsorted Upload.
+
 ## 0.31.31 — 2026-12-14
 
 - Add a device-specific Interface mode menu, mobile icon grid, single-tap launching and full-screen application windows.

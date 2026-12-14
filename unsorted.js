@@ -1,4 +1,5 @@
-import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.30';
+import {touchMenu} from './touch-actions.js?v=0.31.32';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.32';
 import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
 import {showWindow} from './windows.js?v=0.31.31';
 import {personSelectionLabel} from './model.js?v=0.31.1';
@@ -37,6 +38,7 @@ function render(){
   };
   name.ondragend=stopDrag;
   appendFileDetails(row,file);
+  touchMenu(row,file.name,row.cells[0]);
   row.oncontextmenu=event=>{
    event.preventDefault();if(busy)return;
    if(!selected.has(file.id)){selected.clear();selected.add(file.id);paintSelection();}
@@ -133,6 +135,7 @@ export function initUnsorted(options){
  const list=$('unsorted-list');
  list.onpointerdown=event=>{
   const row=event.target.closest('tr');
+  if(event.pointerType==='touch'||event.target.closest('.more-actions'))return;
   if(busy||!row||event.button!==0||event.target.closest('a,input,[draggable=true]'))return;
   event.preventDefault();
   gesture={start:row.rowIndex,base:event.ctrlKey||event.metaKey?new Set(selected):new Set()};
@@ -148,7 +151,12 @@ export function initUnsorted(options){
  window.addEventListener('pointerup',()=>{gesture=null;});
  window.addEventListener('pointercancel',()=>{gesture=null;});
  document.addEventListener('pointerdown',event=>{if(!event.target.closest('#unsorted-menu'))$('unsorted-menu').hidden=true;});
- document.addEventListener('keydown',event=>{if(event.key==='Escape')$('unsorted-menu').hidden=true;});
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||$('unsorted-menu').hidden)return;
+  event.preventDefault();event.stopPropagation();
+  $('unsorted-menu').hidden=true;
+  dialog.querySelector('.dialog-title').focus();
+ },true);
  trash.addEventListener('dragover',event=>{if(dragging){event.preventDefault();event.dataTransfer.dropEffect='move';trash.classList.add('unsorted-drop');}});
  trash.addEventListener('dragleave',()=>trash.classList.remove('unsorted-drop'));
  trash.addEventListener('drop',event=>{if(dragging){event.preventDefault();stopDrag();promptAction('trash');}});

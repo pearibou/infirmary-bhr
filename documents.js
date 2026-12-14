@@ -1,3 +1,4 @@
+import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
@@ -121,6 +122,7 @@ async function openFolder(file,ancestors=[]){
     view.get('close').dataset.close=element.id;view.get('close').onclick=()=>closeFolder(view);
     element.addEventListener('dragover',event=>{if(dragged){event.preventDefault();event.dataTransfer.dropEffect='move';}});
     element.addEventListener('drop',event=>{if(!dragged)return;event.preventDefault();event.stopPropagation();const moving=dragged;endDrag();moveFile(moving,view.parent);});
+    touchMenu(view.get('folder-files'));
     element.addEventListener('contextmenu',event=>{if(event.target.closest('.drive-file'))return;event.preventDefault();if(active)showFolderMenu(event,view);});
     renderFolder(view);
   }
@@ -166,6 +168,7 @@ function fileIcon(file,view=null){
   svg.innerHTML=folder(file)?'<path d="M4 12h17l5 5h18v25H4z" fill="#ddd" stroke="#111" stroke-width="2"/><path d="M4 19h40" stroke="#111"/>':'<path d="M10 3h20l9 9v33H10z" fill="#fff" stroke="#111" stroke-width="2"/><path d="M30 3v10h9M16 20h17m-17 6h17m-17 6h17m-17 6h12" fill="none" stroke="#555" stroke-width="2"/>';
   button.append(svg,node('span',file.name));if(!view)registerDesktopItem(button,{fileId:file.id,name:file.name});
   button.addEventListener('pointerdown',clearTrashSelection);button.addEventListener('focus',clearTrashSelection);
+  touchMenu(button);
   button.ondblclick=()=>handleAction(file,'open',view);
   button.addEventListener('keydown',event=>{if(event.target!==button||openingEditor||noteDialog.open)return;if(event.key==='Enter'){event.preventDefault();handleAction(file,'open',view);}if(event.key==='Delete'){event.preventDefault();handleAction(file,'trash',view);}if(event.key==='F2'){event.preventDefault();handleAction(file,'rename',view);}});
   button.oncontextmenu=event=>{event.preventDefault();event.stopPropagation();contextFile=file;contextView=view;

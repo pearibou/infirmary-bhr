@@ -136,8 +136,15 @@ with sync_playwright() as p:
     topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note').wait_for()
     topview.locator('[data-field=folder-new-folder]').click();rename=page.get_by_label('Folder name',exact=True);rename.wait_for();rename.fill('Nested');rename.press('Enter')
     nested=topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Nested');nested.wait_for()
-    topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note').drag_to(nested)
+    source=topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note')
+    source.hover()
+    page.mouse.down()
+    target=nested.bounding_box()
+    page.mouse.move(target['x']+35,target['y']+35,steps=10)
+    page.mouse.move(target['x']+40,target['y']+40)
+    page.mouse.up()
     nestedid=next(file['id'] for file in files.values() if file['name']=='Nested')
+    topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note').wait_for(state='detached')
     nested.dblclick();nestedview=page.locator(f'.folder-window[data-folder-id="{nestedid}"]');nestedview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note').wait_for()
     assert page.locator('.folder-window[open]').count()==2
     topid=topview.get_attribute('id');nestedwinid=nestedview.get_attribute('id')
@@ -169,6 +176,7 @@ with sync_playwright() as p:
     nestedview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note').wait_for()
     assert files[noteid]['parents']==[nestedid]
 
+    nestedview.locator(".dialog-title").focus()
     nestedview.locator('[data-field=folder-files] .drive-file').filter(has_text='Synthetic clinical note').click(button='right')
     page.wait_for_timeout(100)
     assert page.locator('#file-context-menu').is_visible(),page.evaluate("({menu:document.querySelector('#file-context-menu').outerHTML,folder:document.querySelector('[data-field=file-path]')?.textContent,status:document.querySelector('#file-status').textContent})")
@@ -212,8 +220,10 @@ with sync_playwright() as p:
     assert page.locator('#rich-note-print svg').count()==1 and page.locator('#rich-note-trash').is_visible()
     print_routes=[];page.route('**/icons/icon-512.png',lambda route:print_routes.append(route));page.locator('#rich-note-print').click()
     page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.body?.textContent.includes('Synthetic clinical text')")
-    page.evaluate("window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.printCalls++")
-    page.wait_for_timeout(100);print_routes.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes());page.wait_for_function('window.printCalls===1')
+    page.evaluate("()=>{window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>{window.printCalls++};}")
+    for route in print_routes:
+        route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
+    page.wait_for_function('window.printCalls===1')
     assert page.frame_locator('#bhr-print-frame').locator('ol').count()==1
     page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))");page.unroute('**/icons/icon-512.png')
 
@@ -248,6 +258,7 @@ with sync_playwright() as p:
     topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Nested').dblclick()
     assert nestedview.locator('[data-field=folder-files] [data-file-id="'+noteid+'"]').count()==0
     open_drive(page);page.locator('#disconnect').click()
+    page.wait_for_function("document.body.classList.contains('drive-locked')")
     assert body.text_content()==''
     assert page.locator('#resume-note-drafts').is_hidden() and page.locator('#note-drafts-list').text_content()==''
     assert page.locator('.folder-window').count()==0
@@ -258,11 +269,14 @@ with sync_playwright() as p:
     page.wait_for_function("!document.body.classList.contains('drive-locked')");page.locator('#drive-dialog [data-close]').click();open_bhr(page)
     page.locator('#desktop-icons .drive-file').filter(has_text='Synthetic Folder').dblclick()
     topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Nested').dblclick()
+    # Bring the chart above both folder windows before opening the note.
+    page.locator("#records-window .titlebar").focus()
     page.locator('.chart-documents button').filter(has_text='Synthetic clinical note').click()
     page.locator('#rich-note-edit').click();page.wait_for_function("document.querySelector('#rich-note-body').contentEditable==='true'");page.locator('#rich-note-trash').click();page.locator('#file-action-confirm').click()
     page.wait_for_function("!document.querySelector('#file-action-dialog').open")
     assert files[noteid]['trashed'] is True
     page.wait_for_function("!document.querySelector('.chart-documents').textContent.includes('Synthetic clinical note')")
+    nestedview.locator(".dialog-title").focus()
     nestedview.locator('[data-field=file-up]').click()
     topview.locator('[data-field=folder-files] .drive-file').filter(has_text='Nested').click(button='right')
     page.get_by_role('menuitem',name='Send to Trash (delete)…').click();page.locator('#file-action-confirm').click()
