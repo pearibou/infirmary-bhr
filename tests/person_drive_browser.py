@@ -46,13 +46,12 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Brother Joseph',exact=True).click()
     assert page.get_by_role('link',name='Care documents').is_visible()
     open_drive(page)
-    page.get_by_role('button',name='Continue with Google').click()
+    assert page.locator('#google-connect').is_disabled()
     assert page.evaluate('window.oauthCalls')==1
-    page.get_by_role('button',name='Use Infirmary-BHR').click()
+    assert page.locator('#use-drive-root').is_disabled()
     assert page.locator('#sync-folder-name').inner_text()=='Infirmary-BHR'
     assert page.evaluate("JSON.parse(localStorage.getItem('infirmary.drive')).folder")=='root'
-    page.get_by_role('button',name='Choose directory folder…').click()
-    assert page.locator('#sync-folder-name').inner_text()=='Chosen in Google'
+    assert page.locator('#choose-sync-folder').is_disabled()
     page.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click()
     page.get_by_role('button',name='Attach folder…').click()
     page.get_by_role('button',name='Browse Google Drive…').click()
