@@ -3,7 +3,7 @@ import {personSelectionLabel} from './model.js?v=0.31.1';
 import {DEMOGRAPHIC_FIELDS,CONTACT_FIELDS,POLICY_FIELDS,validateDemographics} from './demographics-model.js?v=0.31.29';
 import {bindDocument} from './viewer.js?v=0.31.30';
 import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.25';
-import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
+import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let hooks,currentId=null,printing=false,codeStatusDocument;
 function updateAttachment(){

@@ -1,5 +1,5 @@
 import {moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
-import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
+import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 
 const $=id=>document.getElementById(id);
 const viewer=$('viewer'),stage=$('viewer-stage'),browser=$('drive-browser'),menu=$('drive-menu');

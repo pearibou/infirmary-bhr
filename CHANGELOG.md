@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.31 — 2026-12-14
+
+- Add a device-specific Interface mode menu, mobile icon grid, single-tap launching and full-screen application windows.
+
 ## 0.31.30 — 2026-12-14
 
 - Move individual or selected patient folder files to Drive Trash from the context menu, toolbar or desktop Trash. Confirm filenames before removal.

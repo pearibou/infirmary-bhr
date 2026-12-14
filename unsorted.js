@@ -1,6 +1,6 @@
 import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.30';
 import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
-import {showWindow} from './windows.js?v=0.31.1';
+import {showWindow} from './windows.js?v=0.31.31';
 import {personSelectionLabel} from './model.js?v=0.31.1';
 
 const $=id=>document.getElementById(id);
