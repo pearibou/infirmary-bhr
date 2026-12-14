@@ -391,7 +391,10 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 #drive-list button:hover{text-decoration:underline}
 #drive-list tr:hover{background:#eef}
 #drive-list tr:has(input:checked){background:#dbe7ff}
-#drive-menu{position:fixed;z-index:20}
+#drive-menu{position:fixed;z-index:20;padding:3px;background:#ddd;border:1px solid #111}
+#drive-menu button:not([hidden]){display:block;width:100%;text-align:left}
+#drive-trash-files,#drive-feedback{max-height:30dvh;overflow:auto;overflow-wrap:anywhere}
+#drive-trash-summary{overflow-wrap:anywhere}
 #viewer-feedback,#drive-feedback{font-size:13px}
 
 .insurance-documents{grid-column:1/-1;min-width:0;border-top:1px solid #999;padding-top:4px}

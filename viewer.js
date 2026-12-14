@@ -1,4 +1,4 @@
-import {listDriveFiles,readDriveDocument} from './drive.js?v=0.31.27';
+import {moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
 
 const $=id=>document.getElementById(id);
@@ -31,17 +31,51 @@ export async function downloadFiles(files){
  return (files.length-failed)+' download(s) requested.'+(failed?' '+failed+' failed. Check your Google Drive permissions.':files.length>1?' Allow multiple downloads if prompted.':'');
 }
 
-function hideMenu(){menu.hidden=true;menu.onclick=null;}
-document.addEventListener('pointerdown',event=>{if(event.target!==menu)hideMenu();});
+const trash=$('desktop-trash'),confirmTrash=$('drive-trash-confirm'),remove=$('drive-delete');
+let hooks,dragAction,deleting=false;
+function endDrag(){
+ if(!dragAction)return;
+ dragAction=null;
+ document.body.classList.remove('dragging-entry');
+ trash.classList.remove('unsorted-drop');
+}
+export function initFolderTrash(options){
+ hooks=options;
+ trash.addEventListener('dragover',event=>{
+  if(!dragAction)return;
+  event.preventDefault();event.dataTransfer.dropEffect='move';
+  trash.classList.add('unsorted-drop');
+ });
+ trash.addEventListener('dragleave',()=>trash.classList.remove('unsorted-drop'));
+ trash.addEventListener('drop',event=>{
+  if(!dragAction)return;
+  event.preventDefault();
+  const action=dragAction;
+  endDrag();action();
+ });
+ confirmTrash.onclose=()=>{
+  $('drive-trash-files').replaceChildren();
+  $('drive-trash-summary').textContent='';
+  $('drive-trash-accept').onclick=null;
+ };
+}
+function hideMenu(){
+ menu.hidden=true;
+ $('drive-menu-download').onclick=$('drive-menu-delete').onclick=null;
+}
+document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))hideMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')hideMenu();});
-function context(event,action){
+function context(event,action,onDelete){
  event.preventDefault();
  event.stopPropagation();
+ const download=$('drive-menu-download'),del=$('drive-menu-delete');
+ download.onclick=()=>{hideMenu();action();};
+ del.hidden=!onDelete;
+ del.onclick=()=>{hideMenu();onDelete?.();};
  menu.hidden=false;
  menu.style.left=Math.max(0,Math.min(event.clientX,innerWidth-menu.offsetWidth))+'px';
  menu.style.top=Math.max(0,Math.min(event.clientY,innerHeight-menu.offsetHeight))+'px';
- menu.onclick=()=>{hideMenu();action();};
- menu.focus();
+ download.focus();
 }
 
 export function bindDocument(button,file){
@@ -65,6 +99,8 @@ export function appendFileDetails(row,file){
 }
 
 export async function browseFolder(path){
+ if(deleting)return;
+ hideMenu();endDrag();remove.disabled=true;remove.onclick=null;
  const folder=path.at(-1),stamp=++listing,list=$('drive-list'),download=$('drive-download');
  const feedback=$('drive-feedback'),selected=new Set();
  $('drive-title').textContent=folder.name||'Drive folder';
@@ -81,7 +117,48 @@ export async function browseFolder(path){
   if(stamp!==listing)return;
   feedback.textContent=files.length?'':'This folder is empty.';
   let busy=false;
-  const update=()=>{download.disabled=busy||!selected.size;};
+  const canTrash=!path.some(item=>item.id===getWorkspaceFolder());
+  const rows=new Map();
+  const update=()=>{
+   download.disabled=busy||!selected.size;
+   remove.disabled=download.disabled||!canTrash;
+  };
+  function promptTrash(targets){
+   if(!canTrash||busy||!targets.length||stamp!==listing||!browser.open)return;
+   $('drive-trash-summary').textContent='Remove '+targets.length+' file'+(targets.length===1?'':'s')+' from '+(folder.name||'this folder')+'?';
+   $('drive-trash-files').replaceChildren(...targets.map(file=>{
+    const item=document.createElement('li');item.textContent=file.name;return item;
+   }));
+   $('drive-trash-accept').onclick=async()=>{
+    confirmTrash.close();
+    if(busy||stamp!==listing)return;
+    const epoch=session,failures=[];
+    busy=deleting=true;hooks.busy(true);update();
+    feedback.textContent='Moving files to Trash…';
+    try{
+     for(const file of targets){
+      if(epoch!==session)return;
+      try{
+       if(hooks.linked(file.id))throw new Error('Still linked to a chart. Detach or replace the document first.');
+       await moveDriveFile(folder.id,file.id,null,file.name);
+       if(epoch!==session)return;
+       selected.delete(file);
+       rows.get(file).remove();rows.delete(file);
+       if(current?.file.id===file.id){
+        viewer.close();
+        document.querySelector('#window-dock [data-window="viewer"]')?.remove();
+        resetViewer();$('viewer-download').onclick=null;
+       }
+      }catch(error){failures.push(file.name+': '+error.message);}
+     }
+     if(stamp===listing)feedback.textContent=(targets.length-failures.length)+' moved to Google Drive Trash. '+failures.join(' · ');
+    }finally{
+     if(epoch===session){busy=deleting=false;hooks.busy(false);if(stamp===listing)update();}
+    }
+   };
+   confirmTrash.showModal();
+  }
+  remove.onclick=()=>promptTrash([...selected]);
   download.onclick=async()=>{
    if(busy)return;
    busy=true;update();
@@ -96,6 +173,16 @@ export async function browseFolder(path){
     button.textContent='▸ '+file.name;
     button.onclick=()=>browseFolder([...path,file]);
    }else{
+    rows.set(file,row);
+    row.draggable=canTrash;
+    row.ondragstart=event=>{
+     if(busy||!canTrash){event.preventDefault();return;}
+     dragAction=()=>promptTrash([file]);
+     event.dataTransfer.setData('application/x-bhr-folder-file','file');
+     event.dataTransfer.effectAllowed='move';
+     document.body.classList.add('dragging-entry');
+    };
+    row.ondragend=endDrag;
     const check=document.createElement('input');
     check.type='checkbox';
     check.setAttribute('aria-label','Select '+file.name);
@@ -108,7 +195,7 @@ export async function browseFolder(path){
       for(const input of list.querySelectorAll('input'))input.checked=false;
       check.checked=true;check.onchange();
      }
-     context(event,()=>download.click());
+     context(event,()=>download.click(),canTrash?()=>remove.click():null);
     };
    }
    row.insertCell().append(button);
@@ -230,6 +317,8 @@ export async function viewDocument(file){
 }
 
 function resetBrowser(){
+ endDrag();remove.onclick=null;
+ if(confirmTrash.open)confirmTrash.close();
  listing++;
  $('drive-list').replaceChildren();
  $('drive-title').textContent=$('drive-feedback').textContent='';
@@ -246,6 +335,7 @@ for(const win of [viewer,browser]){
 }
 export function clearViewer(){
  session++;
+ if(deleting){deleting=false;hooks.busy(false);}
  hideMenu();
  for(const win of [viewer,browser]){
   win.close();

@@ -11,12 +11,15 @@ with sync_playwright() as p:
     pdf=page.pdf()
     prepare_test_page(page)
     person={'id':'resident','name':'Synthetic Resident','notes':[],'info':'','updatedAt':'2026-01-01T00:00:00Z'}
+    person['demographics']={'policies':[{'documents':[{'fileId':'card','name':'card.png'}]}]}
     page.add_init_script('if(window===top)localStorage.setItem("infirmary.directory.v1",'+json.dumps(json.dumps({'version':1,'people':[person]}))+');')
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,open_records=False)
     files={id:{'id':id,'name':id+'.bin','size':'1024','mimeType':'application/octet-stream','createdTime':'2026-12-12T14:00:00Z','parents':['inbox']} for id in ['first','second','third']}
     files['first'].update(name='first.txt',mimeType='text/plain')
     files['second'].update(name='second.png',mimeType='image/png')
+    files['card']={'id':'card','name':'card.png','parents':['resident-folder']}
+    files['extra']={'id':'extra','name':'extra.txt','parents':['resident-folder']}
     folders=[]
     def drive(route):
         req=route.request
@@ -28,7 +31,7 @@ with sync_playwright() as p:
             if "name = 'UNSORTED'" in query:route.fulfill(json={'files':folders});return
             if "'inbox' in parents" in query:route.fulfill(json={'files':[f for f in files.values() if 'inbox' in f['parents'] and not f.get('trashed')]});return
             if "'resident-folder' in parents" in query:
-                route.fulfill(json={'files':[files['first'],files['second'],{'id':'pdf','name':'Screenshot 2026-12-14 154022.pdf','mimeType':'application/pdf'}]});return
+                route.fulfill(json={'files':[files['first'],files['second'],files['card'],files['extra'],{'id':'pdf','name':'Screenshot 2026-12-14 154022.pdf','mimeType':'application/pdf'}]});return
             if 'bhrResidentFolder' in query:route.fulfill(json={'files':[]});return
         if id=='files' and req.method=='POST':
             data=req.post_data_json
@@ -41,6 +44,8 @@ with sync_playwright() as p:
                 route.fulfill(json=folders[0]);return
             if data.get('appProperties',{}).get('bhrResidentFolder')=='1':
                 route.fulfill(json={'id':'resident-folder',**data});return
+        if id=='pdf' and 'alt' not in params:
+            route.fulfill(json={'id':'pdf','parents':['moved-elsewhere']});return
         if id=='pdf':
             route.fulfill(body=pdf,content_type='application/pdf');return
         if id=='inbox':
@@ -121,8 +126,35 @@ with sync_playwright() as p:
     page.locator('#drive-list input').first.check()
     page.locator('#drive-list input').nth(1).check()
     page.locator('#drive-list button').first.click(button='right')
-    page.locator('#drive-menu').click()
+    page.locator('#drive-menu-download').click()
     page.locator('#drive-feedback',has_text='2 download(s) requested').wait_for()
+    group=page.locator('#drive-list tr')
+    group.first.click(button='right')
+    page.locator('#drive-menu-delete').click()
+    assert page.locator('#drive-trash-files li').all_text_contents()==['first.txt','second.png']
+    page.locator('#drive-trash-confirm [data-close]').click()
+    assert not files['first'].get('trashed')
+    group.first.locator('button').drag_to(page.locator('#desktop-trash'))
+    assert page.locator('#drive-trash-files li').all_text_contents()==['first.txt']
+    page.locator('#drive-trash-confirm [data-close]').click()
+    group.first.click(button='right')
+    page.locator('#drive-menu-delete').click()
+    page.locator('#drive-trash-accept').click()
+    page.locator('#drive-feedback',has_text='2 moved').wait_for()
+    assert files['first']['trashed'] and files['second']['trashed'] and group.count()==3
+    group.first.click(button='right')
+    page.locator('#drive-menu-delete').click()
+    page.locator('#drive-trash-accept').click()
+    page.locator('#drive-feedback',has_text='Still linked').wait_for()
+    assert not files['card'].get('trashed')
+    group.nth(1).drag_to(page.locator('#desktop-trash'))
+    page.locator('#drive-trash-accept').click()
+    page.locator('#drive-feedback',has_text='1 moved').wait_for()
+    assert files['extra']['trashed'] and group.count()==2
+    group.last.drag_to(page.locator('#desktop-trash'))
+    page.locator('#drive-trash-accept').click()
+    page.locator('#drive-feedback',has_text='no longer').wait_for()
+    assert group.count()==2
     assert len(page.context.pages)==1
     browser.close()
-print('PASS: UNSORTED folder, upload, drag selection, bulk attachment, context menu, and desktop Trash')
+print('PASS: UNSORTED folder, upload, drag selection, bulk attachment, context menu, folder bulk deletion, chart protection and desktop Trash')

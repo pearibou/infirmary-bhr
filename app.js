@@ -1,5 +1,5 @@
-import {browseFolder,clearViewer} from './viewer.js?v=0.31.28';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.28';
+import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.30';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.30';
 import {initFax,faxSession} from './fax.js?v=0.31.24';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.7';
@@ -15,7 +15,7 @@ import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.1';
 import {trashDesktopBatch} from './documents.js?v=0.31.14';
-import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.27';
+import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.30';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.3';
 import {changeFolderLink} from './model.js?v=0.31.1';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
@@ -24,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.29';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.30';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.14';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -35,7 +35,7 @@ import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.
 import {validatePhoto} from './photos.js?v=0.31.1';
 import './windows.js?v=0.31.1';
 import {emptyDirectory,validateDirectory,personName,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
-import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.27';
+import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.30';
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
 let bulkTargets=[],bulkBusy=false;
@@ -509,6 +509,12 @@ $('#sticky-form').onsubmit=event=>{
  else next.desktopNotes.push({id:crypto.randomUUID(),text,...(drawing.length?{drawing}:{}),createdAt:now,updatedAt:now,authorName:user?.name||'Connected staff',...(user?{authorId:user.id}:{}),x:stickyOrigin.x,y:stickyOrigin.y});
  if(save(next)){$('#sticky-dialog').close();stickyEditId=null;stickyBaseline=null;renderDesktopNotes(data.desktopNotes);runSync();}
 };
+initFolderTrash({
+ busy:value=>externalBusy('folder-trash',value),
+ linked:id=>data.people.some(person=>person.photo?.fileId===id||
+  person.demographics?.codeStatusDocument?.fileId===id||
+  person.demographics?.policies?.some(policy=>policy.documents?.some(doc=>doc.fileId===id)))
+});
 initUnsorted({
  people:()=>[...data.people].sort(compareDirectoryPeople),
  busy:value=>externalBusy('unsorted',value),

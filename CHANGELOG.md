@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.30 — 2026-12-14
+
+- Move individual or selected patient folder files to Drive Trash from the context menu, toolbar or desktop Trash. Confirm filenames before removal.
+
 ## 0.31.29 — 2026-12-14
 
 - Attach multiple Drive documents to individual insurance policies. View them from Demographics and omit them from printouts.
