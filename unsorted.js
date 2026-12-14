@@ -1,4 +1,4 @@
-import {viewDocument,downloadFiles} from './viewer.js?v=0.31.27';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.28';
 import {ensureUnsorted,listDriveFiles,sortUnsorted,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.27';
 import {showWindow} from './windows.js?v=0.31.1';
 import {personSelectionLabel} from './model.js?v=0.31.1';
@@ -36,10 +36,7 @@ function render(){
    document.body.classList.add('dragging-entry');
   };
   name.ondragend=stopDrag;
-  row.insertCell().textContent=file.createdTime?new Date(file.createdTime).toLocaleString():'—';
-  row.insertCell().textContent=file.mimeType==='application/octet-stream'?(file.name.match(/\.([^.]+)$/)?.[1]?.toUpperCase()||'File'):file.mimeType||'File';
-  const bytes=Number(file.size);
-  row.insertCell().textContent=!file.size?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(1)+' MB';
+  appendFileDetails(row,file);
   row.oncontextmenu=event=>{
    event.preventDefault();if(busy)return;
    if(!selected.has(file.id)){selected.clear();selected.add(file.id);paintSelection();}

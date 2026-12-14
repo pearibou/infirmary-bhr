@@ -371,17 +371,25 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 
 /* Drive folder browser and document viewer */
 #viewer[open],#drive-browser[open]{display:flex;flex-direction:column;gap:8px;width:min(850px,94vw);height:80dvh;resize:both;overflow:hidden}
-#drive-browser[open]{width:min(620px,94vw);height:56dvh}
+#drive-browser[open]{width:min(880px,94vw);height:56dvh}
 #viewer.viewer-full{left:0!important;top:var(--desktop-top)!important;width:100vw!important;max-width:100vw!important;height:calc(100dvh - var(--desktop-top))!important;max-height:none;resize:none}
 #viewer-name,#drive-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .viewer-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
 .viewer-tools a{margin-left:auto}
-#viewer-stage,#drive-list{flex:1;min-height:0;overflow:auto;background:white;border:1px inset #888}
+#viewer-stage,#drive-details{flex:1;min-height:0;overflow:auto;background:white;border:1px inset #888}
 #viewer-stage iframe{display:block;width:100%;height:100%;border:none}
 #viewer-stage>div{position:relative;overflow:hidden;margin:auto}
 #viewer-stage img{position:absolute;top:50%;left:50%;max-width:none}
-#drive-list>div{display:flex;align-items:center;border-bottom:1px solid #ddd;padding:4px}
-#drive-list button{flex:1;text-align:left;overflow-wrap:anywhere;border:none;box-shadow:none;background:white;color:#184577}
-#drive-list button:hover{background:#eef}
+#drive-details{margin:0;max-height:none}
+#drive-details table{min-width:570px;table-layout:fixed}
+#drive-details th:first-child{width:34px}
+#drive-details th:nth-child(3){width:175px}
+#drive-details th:nth-child(4){width:90px}
+#drive-details th:last-child{width:80px}
+#drive-list input{padding:0;box-shadow:none}
+#drive-list button{display:block;width:100%;min-height:0;padding:2px 0;text-align:left;overflow-wrap:anywhere;border:none;box-shadow:none;background:transparent;color:#184577;font:inherit}
+#drive-list button:hover{text-decoration:underline}
+#drive-list tr:hover{background:#eef}
+#drive-list tr:has(input:checked){background:#dbe7ff}
 #drive-menu{position:fixed;z-index:20}
 #viewer-feedback,#drive-feedback{font-size:13px}

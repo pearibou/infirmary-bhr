@@ -53,6 +53,17 @@ export function bindDocument(button,file){
  });
 }
 
+export function appendFileDetails(row,file){
+ const folder=file.mimeType==='application/vnd.google-apps.folder';
+ const extension=file.name.match(/\.([a-z0-9]{1,12})$/i)?.[1]?.toUpperCase();
+ const googleType=file.mimeType?.split('application/vnd.google-apps.')[1];
+ const type=folder?'Folder':googleType?'Google '+googleType:extension||file.mimeType||'File';
+ const bytes=Number(file.size);
+ row.insertCell().textContent=file.createdTime?new Date(file.createdTime).toLocaleString():'—';
+ row.insertCell().textContent=type;
+ row.insertCell().textContent=folder||!Number.isFinite(bytes)?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(1)+' MB';
+}
+
 export async function browseFolder(path){
  const folder=path.at(-1),stamp=++listing,list=$('drive-list'),download=$('drive-download');
  const feedback=$('drive-feedback'),selected=new Set();
@@ -79,7 +90,7 @@ export async function browseFolder(path){
    if(stamp===listing){feedback.textContent=result;busy=false;update();}
   };
   for(const file of files){
-   const row=document.createElement('div'),button=document.createElement('button');
+   const row=list.insertRow(),selection=row.insertCell(),button=document.createElement('button');
    button.textContent=file.name;
    if(file.mimeType==='application/vnd.google-apps.folder'){
     button.textContent='▸ '+file.name;
@@ -89,7 +100,7 @@ export async function browseFolder(path){
     check.type='checkbox';
     check.setAttribute('aria-label','Select '+file.name);
     check.onchange=()=>{check.checked?selected.add(file):selected.delete(file);update();};
-    row.append(check);
+    selection.append(check);
     button.onclick=()=>viewDocument(file);
     row.oncontextmenu=event=>{
      if(!selected.has(file)){
@@ -100,8 +111,8 @@ export async function browseFolder(path){
      context(event,()=>download.click());
     };
    }
-   row.append(button);
-   list.append(row);
+   row.insertCell().append(button);
+   appendFileDetails(row,file);
   }
  }catch(error){if(stamp===listing)feedback.textContent=error.message;}
 }

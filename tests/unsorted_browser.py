@@ -28,7 +28,7 @@ with sync_playwright() as p:
             if "name = 'UNSORTED'" in query:route.fulfill(json={'files':folders});return
             if "'inbox' in parents" in query:route.fulfill(json={'files':[f for f in files.values() if 'inbox' in f['parents'] and not f.get('trashed')]});return
             if "'resident-folder' in parents" in query:
-                route.fulfill(json={'files':[files['first'],files['second'],{'id':'pdf','name':'report.pdf','mimeType':'application/pdf'}]});return
+                route.fulfill(json={'files':[files['first'],files['second'],{'id':'pdf','name':'Screenshot 2026-12-14 154022.pdf','mimeType':'application/pdf'}]});return
             if 'bhrResidentFolder' in query:route.fulfill(json={'files':[]});return
         if id=='files' and req.method=='POST':
             data=req.post_data_json
@@ -102,7 +102,17 @@ with sync_playwright() as p:
     page.locator('#unsorted-dialog [data-close]').click()
     page.locator('#bhr-icon').dblclick()
     page.locator('.folder-link').click()
-    page.locator('#drive-list button',has_text='report.pdf').click()
+    assert page.locator('#drive-details th').all_text_contents()==['','File name','Uploaded','Type','Size']
+    row=page.locator('#drive-list tr').last
+    row.wait_for()
+    for width in (620,360,780):
+        page.locator('#drive-browser').evaluate('(el,w)=>el.style.width=w+"px"',width)
+        assert row.locator('input').bounding_box()['width']<30
+        assert row.locator('button').bounding_box()['width']>150
+        assert row.bounding_box()['height']<85
+    assert page.locator('#drive-list tr').first.locator('td').all_text_contents()[3:]==['TXT','1.0 KB']
+    assert row.locator('td').nth(3).inner_text()=='PDF'
+    page.locator('#drive-list button',has_text='Screenshot 2026-12-14 154022.pdf').click()
     page.locator('#viewer-stage iframe[src^="blob:"]').wait_for()
     with page.expect_download() as report:
         page.locator('#viewer-download').click()
