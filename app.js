@@ -24,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.28';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.29';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.14';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -115,11 +115,11 @@ function renderDetail(){
 selected=[...data.people].sort(compareDirectoryPeople)[0]?.id;render();
 $('#search').oninput=render;
 $('#add-person').onclick=()=>openPerson();
-let recordBaseline;
+let recordBaseline,draftPersonId;
 const recordFields=person=>JSON.stringify(Object.fromEntries(['firstName','middleName','lastName','preferredName','name','birthDate','info','allergies','noKnownAllergies','deceased','deathDate','photo','demographics'].map(key=>[key,person[key]])));
 function openPerson(id=null){
   if(personSaveBusy){if(!$('#person-dialog').open)$('#person-dialog').showModal();return;}
-  editPersonId=id;const person=data.people.find(p=>p.id===id),form=$('#person-form');form.reset();clearPhotoPreview();
+  editPersonId=id;draftPersonId=id||crypto.randomUUID();const person=data.people.find(p=>p.id===id),form=$('#person-form');form.reset();clearPhotoPreview();
   recordBaseline=person?recordFields(person):null;fillAdditional(person);
   $('#person-dialog-title').textContent=person?'Edit record':'New person';$('#person-dialog .window-control').setAttribute('aria-label',person?'Minimize Edit record':'Minimize New person');$('#person-submit').textContent=person?'Save record':'Add person';$('#person-error').textContent='';
   for(const key of ['firstName','middleName','lastName','preferredName','info','allergies'])form.elements.namedItem(key).value=person?.[key]||'';
@@ -144,11 +144,12 @@ $('#person-form').onsubmit=async event=>{
   const form=new FormData(event.target),firstName=form.get('firstName').trim(),middleName=form.get('middleName').trim(),lastName=form.get('lastName').trim(),preferredName=form.get('preferredName').trim();
   const birthDate={month:form.get('birthMonth'),day:form.get('birthDay'),year:form.get('birthYear')},deceased=form.get('deceased')==='on',deathDate=deceased?{month:form.get('deathMonth'),day:form.get('deathDay'),year:form.get('deathYear')}:'';
   const statusFile=$('#code-status-file').files[0];
-  let demographics;try{demographics=readAdditional();if(statusFile)validateCodeStatusFile(statusFile);}catch(error){$('#person-error').textContent=error.message;return;}
+  const uploads=[];
+  let demographics;try{demographics=readAdditional(uploads);if(statusFile)validateCodeStatusFile(statusFile);}catch(error){$('#person-error').textContent=error.message;return;}
   const fields={demographics,firstName,middleName,lastName,preferredName,birthDate,deceased,deathDate,info:form.get('info').trim(),allergies:(form.get('allergies')||'').trim(),noKnownAllergies:form.get('noKnownAllergies')==='on'};
   const error=(!firstName&&!lastName&&!preferredName)?'Enter at least one name.':birthDateError(birthDate)||deathDateError(fields);
   $('#person-error').textContent=error;if(error)return;
-  const id=editPersonId||crypto.randomUUID(),file=$('#person-photo').files[0];
+  const id=draftPersonId,file=$('#person-photo').files[0];
   const saveEpoch=sessionEpoch;personSaveBusy=true;fillSettings();for(const control of $('#person-form').elements)control.disabled=true;
   try{
     let person=data.people.find(p=>p.id===id);
@@ -165,12 +166,25 @@ $('#person-form').onsubmit=async event=>{
       demographics.codeStatusDocument={fileId:uploaded.id,name:statusFile.name.slice(0,255)};
     }
     if(file){if(!hasDriveAccess())throw new Error('Connect Google Drive before saving a photo. Your form has been kept.');await validatePhoto(file);managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});if(saveEpoch!==sessionEpoch)return;folder=managedFolder.id;$('#person-error').textContent='Uploading photo directly to Drive…';const photoActor=getCurrentUser(),uploaded=await uploadPersonFile(folder,file);if(saveEpoch!==sessionEpoch)return;if(uploaded.id)appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);if(!uploaded.id)throw new Error('Google did not return a photo file ID.');photo={fileId:uploaded.id,folderId:folder};}
+    if(uploads.length){
+      managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
+      if(saveEpoch!==sessionEpoch)return;
+      for(const [index,{entry,policy}] of uploads.entries()){
+        $('#person-error').textContent='Uploading insurance document '+(index+1)+' of '+uploads.length+'…';
+        const uploaded=await uploadPersonFile(managedFolder.id,entry.file);
+        if(saveEpoch!==sessionEpoch)return;
+        if(typeof uploaded.id!=='string'||!/^[-\w]+$/.test(uploaded.id))throw new Error('Invalid insurance document file ID.');
+        // Reuse successful uploads if another file fails and the user retries.
+        entry.ref={fileId:uploaded.id,name:entry.file.name.slice(0,255)};
+        policy.documents.push(entry.ref);
+      }
+    }
     const next=structuredClone(data);person=next.people.find(p=>p.id===id);
     if(editPersonId&&!person)throw new Error('This record was deleted during the upload. Uploaded files remain in Drive.');
     if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during the upload. Uploaded files remain in Drive. Reopen the record before saving details.');
     const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)Object.assign(updated,changeFolderLink(updated,{id:managedFolder.id,name:managedFolder.name},true));
     if(person)next.people[next.people.findIndex(p=>p.id===id)]=updated;else next.people.push(updated);
-    if(save(next)){selected=id;$('#search').value='';render();$('#person-dialog').close();event.target.reset();clearPhotoPreview();$('#person-error').textContent='';}
+    if(save(next)){selected=id;$('#search').value='';render();$('#person-dialog').close();event.target.reset();$('#dem-policies').replaceChildren();clearPhotoPreview();$('#person-error').textContent='';}
   }catch(error){if(saveEpoch===sessionEpoch)$('#person-error').textContent=error.message;}
   finally{personSaveBusy=false;fillSettings();for(const control of $('#person-form').elements)control.disabled=false;updateDeathFields();updateAllergyFields();}
 };

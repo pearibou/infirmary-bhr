@@ -1,6 +1,6 @@
 import {appendCodeStatusPages} from './code-status-print.js?v=0.31.16';
 import {personSelectionLabel} from './model.js?v=0.31.1';
-import {DEMOGRAPHIC_FIELDS,CONTACT_FIELDS,POLICY_FIELDS,validateDemographics} from './demographics-model.js?v=0.31.19';
+import {DEMOGRAPHIC_FIELDS,CONTACT_FIELDS,POLICY_FIELDS,validateDemographics} from './demographics-model.js?v=0.31.29';
 import {bindDocument} from './viewer.js?v=0.31.28';
 import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.25';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.1';
@@ -29,7 +29,41 @@ function maskSsn(input){
  input.setSelectionRange(position,position);
 }
 function inputField(name,label,value='',multi=false){const wrap=make('label',label),input=make(multi?'textarea':'input');input.name=name;input.maxLength=2000;input.value=value;if(multi)input.rows=2;if(name.endsWith('Type'))input.setAttribute('list','dem-phone-types');else if(/(phone|fax)/i.test(name))input.type='tel';if(name==='dem-ssn'){input.placeholder='XXX-XX-XXXX';input.autocomplete='off';input.inputMode='numeric';input.oninput=()=>maskSsn(input);}if(name==='dem-codeStatus'){input.setAttribute('list','code-status-options');const options=make('datalist');options.id='code-status-options';for(const value of ['Full Code','DNR','DNI','DNR/DNI']){const option=make('option');option.value=value;options.append(option);}wrap.append(options);}if(name==='dem-sex'){input.setAttribute('list','dem-sex-options');const options=make('datalist');options.id='dem-sex-options';for(const value of ['Male','Female']){const option=make('option');option.value=value;options.append(option);}wrap.append(options);}wrap.append(input);return wrap;}
-function repeatRow(kind,value={}){const fields=kind==='contacts'?CONTACT_FIELDS:POLICY_FIELDS,wrap=make('fieldset');wrap.className='dem-repeat-row';wrap.append(make('legend',kind==='contacts'?'Authorized individual':'Insurance policy'));for(const [key,label] of Object.entries(fields))wrap.append(inputField(key,label,value[key]||'',key==='notes'));if(kind==='contacts'){const label=make('label');label.className='check-label';const check=make('input');check.type='checkbox';check.name='emergency';check.checked=Boolean(value.emergency);label.append(check,document.createTextNode(' Emergency contact'));wrap.append(label);}const remove=make('button','Remove');remove.type='button';remove.onclick=()=>wrap.remove();wrap.append(remove);$('#dem-'+kind).append(wrap);return wrap;}
+// Keep unsaved files with their fieldset even when another policy is removed.
+const policyFiles=new WeakMap();
+function numberPolicies(){
+ [...$('#dem-policies').children].forEach((row,i)=>row.querySelector('legend').textContent='Insurance policy '+(i+1));
+}
+function policyAttachments(row,documents=[]){
+ const entries=documents.map(ref=>({ref}));
+ policyFiles.set(row,entries);
+ const box=make('div'),list=make('ul'),picker=make('input'),add=make('button','Attach documents…');
+ box.className='insurance-documents';
+ picker.type='file';picker.multiple=true;picker.hidden=true;
+ add.type='button';add.onclick=()=>picker.click();
+ function render(){
+  list.replaceChildren();
+  for(const entry of entries){
+   const name=entry.ref?.name||entry.file.name;
+   const li=make('li'),remove=make('button',entry.ref?'Detach':'Remove');
+   remove.type='button';remove.setAttribute('aria-label',remove.textContent+' '+name);
+   remove.onclick=()=>{entries.splice(entries.indexOf(entry),1);render();};
+   li.append(make('span',name+(entry.ref?'':' (pending)')),remove);
+   list.append(li);
+  }
+  list.hidden=!entries.length;
+ }
+ picker.onchange=()=>{
+  for(const file of picker.files)entries.push({file});
+  picker.value='';render();
+ };
+ box.append(make('strong','Insurance documents'),picker,add,list,make('small','Save the record to upload. Detaching leaves the file in Drive.'));
+ row.append(box);render();
+}
+function repeatRow(kind,value={}){const fields=kind==='contacts'?CONTACT_FIELDS:POLICY_FIELDS,wrap=make('fieldset');wrap.className='dem-repeat-row';wrap.append(make('legend',kind==='contacts'?'Authorized individual':'Insurance policy'));for(const [key,label] of Object.entries(fields))wrap.append(inputField(key,label,value[key]||'',key==='notes'));if(kind==='contacts'){const label=make('label');label.className='check-label';const check=make('input');check.type='checkbox';check.name='emergency';check.checked=Boolean(value.emergency);label.append(check,document.createTextNode(' Emergency contact'));wrap.append(label);}else policyAttachments(wrap,value.documents);
+ const remove=make('button',kind==='contacts'?'Remove':'Remove policy');
+ remove.type='button';remove.onclick=()=>{wrap.remove();numberPolicies();};
+ wrap.append(remove);$('#dem-'+kind).append(wrap);numberPolicies();return wrap;}
 export function initDemographics(options){hooks=options;
  const phoneTypes=make('datalist');phoneTypes.id='dem-phone-types';
  for(const type of ['Cell','Landline','Fax']){
@@ -49,7 +83,29 @@ export function initDemographics(options){hooks=options;
  for(const kind of ['contacts','policies'])$('#dem-add-'+kind).onclick=()=>{const limit=kind==='contacts'?50:20;if($('#dem-'+kind).children.length>=limit)return;repeatRow(kind).querySelector('input')?.focus();};$('#person-basic-tab').onclick=()=>selectPersonTab(false);$('#person-additional-tab').onclick=()=>selectPersonTab(true);for(const tab of [$('#person-basic-tab'),$('#person-additional-tab')])tab.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const additional=event.key==='End'||event.key!=='Home'&&tab.id==='person-basic-tab';selectPersonTab(additional);$('#'+(additional?'person-additional-tab':'person-basic-tab')).focus();};$('#demographics-print').onclick=async()=>{if(printing)return;const person=hooks.person(currentId);if(!person)return;printing=true;$('#demographics-print').disabled=true;try{await printDocument({title:'Demographics',person:structuredClone(person),sections:sections(person,true),layout:'demographics',appendPages:person.demographics?.codeStatusDocument?(doc,check)=>appendCodeStatusPages(doc,person.demographics.codeStatusDocument,check):undefined});hooks.activity('document.print_requested','person',person.id,'Demographics print dialog requested',person.id);}catch(error){$('#demographics-status').textContent=error.message;}finally{printing=false;$('#demographics-print').disabled=false;}};}
 export function selectPersonTab(additional){$('#person-basic-fields').hidden=additional;$('#person-additional-fields').hidden=!additional;$('#person-basic-tab').setAttribute('aria-selected',String(!additional));$('#person-basic-tab').tabIndex=additional?-1:0;$('#person-additional-tab').setAttribute('aria-selected',String(additional));$('#person-additional-tab').tabIndex=additional?0:-1;}
 export function fillAdditional(person){selectPersonTab(false);codeStatusDocument=person?.demographics?.codeStatusDocument;$('#code-status-file').value='';updateAttachment();for(const key of Object.keys(DEMOGRAPHIC_FIELDS))$('#person-form').elements['dem-'+key].value=key==='ssn'?formatSsn(person?.demographics?.ssn||''):person?.demographics?.[key]||'';for(const kind of ['contacts','policies']){$('#dem-'+kind).replaceChildren();for(const item of person?.demographics?.[kind]||[])repeatRow(kind,item);}}
-export function readAdditional(){const out=codeStatusDocument?{codeStatusDocument}:{};for(const key of Object.keys(DEMOGRAPHIC_FIELDS)){const value=$('#person-form').elements['dem-'+key].value.trim();if(value)out[key]=key==='ssn'?formatSsn(value):value;}for(const kind of ['contacts','policies']){out[kind]=[...$('#dem-'+kind).children].map(row=>Object.fromEntries([...row.querySelectorAll('input,textarea')].map(input=>[input.name,input.type==='checkbox'?input.checked:input.value.trim()]))).filter(item=>Object.entries(item).some(([key,value])=>key!=='phoneType'&&Boolean(value)));}return validateDemographics(out);}
+export function readAdditional(uploads){
+ const out=codeStatusDocument?{codeStatusDocument}:{};
+ for(const key of Object.keys(DEMOGRAPHIC_FIELDS)){
+  const value=$('#person-form').elements['dem-'+key].value.trim();
+  if(value)out[key]=key==='ssn'?formatSsn(value):value;
+ }
+ for(const kind of ['contacts','policies']){
+  out[kind]=[];
+  for(const row of $('#dem-'+kind).children){
+   const item=Object.fromEntries([...row.querySelectorAll('input[name],textarea[name]')].map(input=>[input.name,input.type==='checkbox'?input.checked:input.value.trim()]));
+   const entries=policyFiles.get(row)||[];
+   if(entries.length){
+    item.documents=[];
+    for(const entry of entries){
+     if(entry.ref)item.documents.push(entry.ref);
+     else uploads.push({entry,policy:item});
+    }
+   }
+   if(Object.entries(item).some(([key,value])=>key!=='phoneType'&&Boolean(value)))out[kind].push(item);
+  }
+ }
+ return validateDemographics(out);
+}
 function phoneWithType(record,key){
  const number=record[key]?.trim(),type=record[key+'Type']?.trim();
  return number&&type?number+' ('+type+')':number||'';
@@ -59,8 +115,15 @@ function sections(person,forPrint=false){
  const out=[{title:forPrint?'':'Additional information',fields:fields(['sex','ssn',...(forPrint?[]:['codeStatus']),'language','origin','religion','raceEthnicity','nationality','address','homePhone',...(d.secondaryPhone?.trim()?['secondaryPhone']:[]),...(d.cellPhone?.trim()?['cellPhone']:[]),'email','primaryCareProvider'])},{title:'Preferred pharmacy',lines:[d.pharmacy,d.pharmacyAddress,d.pharmacyPhone&&'Phone: '+phoneWithType(d,'pharmacyPhone'),d.pharmacyFax&&'Fax: '+d.pharmacyFax].filter(Boolean).length?[d.pharmacy,d.pharmacyAddress,d.pharmacyPhone&&'Phone: '+phoneWithType(d,'pharmacyPhone'),d.pharmacyFax&&'Fax: '+d.pharmacyFax].filter(Boolean):['None recorded']}];
  if(d.codeStatusDocument)out[0].fields.push(['Supporting document',d.codeStatusDocument.name]);
  out.push({title:'Authorized individuals',fullWidth:true,repeatIdentity:false,columns:['Name','Relationship','Phone','Emergency contact'],widths:[30,25,25,20],rows:d.contacts?.length?d.contacts.map(c=>[c.name,c.relationship,phoneWithType(c,'phone'),c.emergency?'Yes':'No']):[['None recorded','','','']]});
- for(const [i,policy] of (d.policies||[]).entries())out.push({title:'Insurance policy '+(i+1),fields:Object.entries(POLICY_FIELDS).filter(([key])=>key!=='phoneType'&&policy[key]).map(([key,label])=>[label,key==='phone'?phoneWithType(policy,key):policy[key]])});
- if(!d.policies?.length)out.push({title:'Insurance policies',lines:['None recorded']});if(person.info)out.push({title:'Other information',fullWidth:true,lines:[person.info]});return out;
+
+ for(const [i,policy] of (d.policies||[]).entries()){
+  const fields=Object.entries(POLICY_FIELDS).filter(([key])=>key!=='phoneType'&&policy[key])
+   .map(([key,label])=>[label,key==='phone'?phoneWithType(policy,key):policy[key]]);
+  if(forPrint&&!fields.length)continue;
+  out.push({title:'Insurance policy '+(i+1),documents:forPrint?undefined:policy.documents,fields});
+ }
+ if(!d.policies?.length)out.push({title:'Insurance policies',lines:['None recorded']});
+ if(person.info)out.push({title:'Other information',fullWidth:true,lines:[person.info]});return out;
 }
 export function openDemographics(id){const person=hooks.person(id);if(!person)return;currentId=id;$('#demographics-title').textContent='Demographics — '+personSelectionLabel(person);updateWindowTitle($('#demographics-dialog'));const content=$('#demographics-content');content.replaceChildren(make('h2',fullPersonName(person)),make('p','Date of birth: '+personBirthDate(person)),make('p','Allergies: '+allergiesText(person)));for(const section of sections(person)){content.append(make('h3',section.title));if(section.columns){for(const row of section.rows)content.append(make('p',section.columns.map((label,i)=>row[i]?label+': '+row[i]:'').filter(Boolean).join(' · ')));}else if(section.fields){const list=make('dl');list.className='dem-keyvalues';for(const [label,value] of section.fields){
  const field=make('dd',value);
@@ -70,5 +133,14 @@ export function openDemographics(id){const person=hooks.person(id);if(!person)re
   field.replaceChildren(button);
  }
  list.append(make('dt',label+':'),field);
-}content.append(list);}else for(const line of section.lines||[])content.append(make('p',line));}$('#demographics-status').textContent='';showWindow($('#demographics-dialog'));}
+}
+ if(section.documents?.length){
+  const files=make('dd');files.className='insurance-links';
+  for(const ref of section.documents){
+   const button=make('button',ref.name);
+   bindDocument(button,{id:ref.fileId,name:ref.name});files.append(button);
+  }
+  list.append(make('dt','Insurance documents:'),files);
+ }
+ content.append(list);}else for(const line of section.lines||[])content.append(make('p',line));}$('#demographics-status').textContent='';showWindow($('#demographics-dialog'));}
 export function clearDemographics(){currentId=null;codeStatusDocument=undefined;$('#code-status-file').value='';updateAttachment();clearPrint();$('#demographics-content').replaceChildren();$('#demographics-title').textContent='Demographics';$('#demographics-status').textContent='';$('#dem-contacts').replaceChildren();$('#dem-policies').replaceChildren();const dialog=$('#demographics-dialog');if(dialog.open)dialog.close();document.querySelector('#window-dock [data-window="demographics-dialog"]')?.remove();}

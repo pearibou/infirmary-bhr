@@ -16,3 +16,14 @@ test('default directory order is living people by surname, independent of storag
 });
 
 test('compact age/sex line preserves custom values, unknown ages and age-at-death meaning',async()=>{const {personAgeLine}=await import('../model.js');const p={birthDate:{year:'1955',month:'1',day:'1'},demographics:{sex:'Male'}};assert.equal(personAgeLine(p,new Date(2026,10,10)),'71 y.o. Male.');assert.equal(personAgeLine({...p,demographics:{}},new Date(2026,10,10)),'71 y.o.');assert.equal(personAgeLine({...p,demographics:{sex:'Custom entry.'}},new Date(2026,10,10)),'71 y.o. Custom entry.');assert.equal(personAgeLine({...p,deceased:true,deathDate:{year:'2026',month:'1',day:'1'}}),'Age at death: 71 y.o. Male.');assert.ok(personAgeLine({demographics:{sex:'Female'}}).includes('Female.'));assert.doesNotThrow(()=>validateDemographics({sex:'Male',ssn:'000-00-0000'}));});
+test('insurance references sync per policy without file bodies or names in events',()=>{
+ const documents=[{fileId:'front-id',name:'front.png'},{fileId:'back-id',name:'back.pdf'}];
+ const before={version:1,people:[person('a','Test')]};
+ const policies=[{insurer:'Example',documents},{documents:[{fileId:'third',name:'other.txt'}]}];
+ const after={version:1,people:[{...before.people[0],updatedAt:'2026-12-14T12:00:00Z',demographics:{policies}}]};
+ assert.deepEqual(mergeDirectories(before,validateDirectory(after)).people[0].demographics.policies,policies);
+ assert.ok(!JSON.stringify(recordChanges(before,after,{id:'staff',name:'Staff'}).eventLog).includes('front.png'));
+ for(const invalid of [null,'file',[{fileId:'../',name:'x'}],[{fileId:'a',name:''}],[{...documents[0],data:'bytes'}]]){
+  assert.throws(()=>validateDemographics({policies:[{documents:invalid}]}));
+ }
+});
