@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.28 — 2026-12-14
+
+- Keep checkboxes compact in patient Drive folders so filenames use the full remaining row width.
+
 ## 0.31.27 — 2026-12-14
 
 - Browse attached Drive folders, preview documents inside BHR and download individual or selected files.

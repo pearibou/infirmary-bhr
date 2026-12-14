@@ -381,7 +381,8 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 #viewer-stage>div{position:relative;overflow:hidden;margin:auto}
 #viewer-stage img{position:absolute;top:50%;left:50%;max-width:none}
 #drive-list>div{display:flex;align-items:center;border-bottom:1px solid #ddd;padding:4px}
-#drive-list button{flex:1;text-align:left;overflow-wrap:anywhere;border:none;box-shadow:none;background:white;color:#184577}
+#drive-list input[type=checkbox]{flex:none;width:auto;margin:0 6px;padding:0;box-shadow:none}
+#drive-list button{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;border:none;box-shadow:none;background:white;color:#184577}
 #drive-list button:hover{background:#eef}
 #drive-menu{position:fixed;z-index:20}
 #viewer-feedback,#drive-feedback{font-size:13px}
