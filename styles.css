@@ -463,3 +463,34 @@ button.more-actions,#drive-list button.more-actions{display:none}
  html[data-interface=mobile] .unsorted-table td:nth-child(2){flex-basis:100%}
  html[data-interface=mobile] .unsorted-table td:nth-child(2) :is(button,a){display:block;text-align:left;font-size:14px;line-height:1.35;overflow-wrap:anywhere;padding:5px 0}
 }
+
+/* In Mobile mode, keep one directory and one chart in the existing record window. */
+#chart-back-bar,.chart-navigation button.mobile-documents-link:has(svg){display:none}
+@media screen{
+ html[data-interface=mobile] #records-window .workspace{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+ html[data-interface=mobile] .workspace>.directory{flex:1;max-height:none;min-height:0;border:0;overflow:auto}
+ html[data-interface=mobile] .directory .people{max-height:none;min-height:64px;overscroll-behavior:contain}
+ html[data-interface=mobile] .directory .person{min-height:50px;overflow-wrap:anywhere}
+ html[data-interface=mobile] .directory :is(.record-pencil,.directory-divider,#add-person){min-height:44px;min-width:44px}
+ html[data-interface=mobile] .workspace:not([data-chart])>#detail,
+ html[data-interface=mobile] .workspace[data-chart]>.directory{display:none}
+ html[data-interface=mobile] .workspace[data-chart]>#chart-back-bar{display:flex;align-items:center;gap:10px;padding:4px 10px;border-bottom:1px solid #999}
+ #directory-back{flex:none;min-height:40px;font-size:14px}
+ #chart-back-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html[data-interface=mobile] #detail{flex:1;min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain;overflow-wrap:anywhere}
+ html[data-interface=mobile] #detail .person-header{gap:10px;padding-bottom:10px;border:0}
+ html[data-interface=mobile] #detail .person-header h2{font-size:20px;line-height:1.15}
+ html[data-interface=mobile] #detail .avatar{width:52px;height:52px}
+ html[data-interface=mobile] #detail .record-actions{flex:none;gap:4px}
+ html[data-interface=mobile] #detail .record-actions button{min-width:42px;min-height:38px}
+ html[data-interface=mobile] .chart-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+ html[data-interface=mobile] .chart-navigation button{display:flex;align-items:center;justify-content:center;min-height:44px;white-space:normal;font-size:13px}
+ html[data-interface=mobile] #detail .notes-heading{flex-wrap:wrap;gap:6px;margin:12px 0}
+ html[data-interface=mobile] #detail .notes-heading button{min-height:42px}
+ html[data-interface=mobile] #detail .person-overview{gap:4px}
+ html[data-interface=mobile] #detail .person-facts p{margin:8px 0}
+ html[data-interface=mobile] #detail .person-vitals-summary:not([hidden]){display:flex;flex-wrap:wrap;gap:10px;width:100%;max-width:none;border:0;border-top:1px solid #ccc;margin:0;padding:8px 0}
+ html[data-interface=mobile] #detail .person-vitals-summary>div{flex:1 1 70px;min-width:0}
+ html[data-interface=mobile] #detail .note-form input{min-width:0;flex:1}
+ html[data-interface=mobile] #detail .note-form button{flex:none;white-space:nowrap;min-height:44px}
+}

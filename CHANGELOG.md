@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.34 — 2026-12-15
+
+- Separate the mobile directory and patient chart, preserve search and scroll position, and add a Documents shortcut.
+
 ## 0.31.33 — 2026-12-15
 
 - Show the person selector only when attaching files in Unsorted Upload.

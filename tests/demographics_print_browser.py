@@ -124,7 +124,10 @@ with sync_playwright() as p:
     page.locator('#person-dialog').wait_for(state='hidden')
     assert uploads==['synthetic-orders.pdf','front.png','back.png','letter.txt']
     assert page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people.find(p=>p.id==='a').demographics.policies[0].documents.length")==1
-    page.set_viewport_size({'width':390,'height':844});page.get_by_role('button',name='Demographics',exact=True).click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.locator('#demographics-dialog [data-close]').click()
+    page.set_viewport_size({'width':390,'height':844});page.wait_for_selector('html[data-interface=mobile]')
+    if page.locator('.directory').is_visible():page.locator('.directory .person.selected').click()
+    page.get_by_role('button',name='Demographics',exact=True).click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.locator('#demographics-dialog [data-close]').click()
+    page.locator('#directory-back').click()
     page.locator('.person strong').filter(has_text='Synthetic Zulu').click()
     assert page.locator('#detail .code-status').count()==0
     page.get_by_role('button',name='Demographics',exact=True).click()
