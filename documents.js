@@ -269,9 +269,11 @@ function noteNavigation(files,index){
  for(const [label,step] of [['Newer',-1],['Older',1]]){
   if(step===1)nav.append(node('span',(index+1)+' of '+files.length));
   const next=files[index+step];
-  const button=node('button',label);
+  const button=node('button',step<0?'←':'→');
   button.type='button';
-  button.hidden=!next;
+  button.setAttribute('aria-label',label+' note');
+  button.disabled=!next;
+  if(!next)button.dataset.boundary='true';
   button.onclick=()=>{
    if(next&&!busy&&!openingEditor&&!noteEditing&&!dirty)openEditor(next,'root',null,files);
   };
@@ -340,7 +342,7 @@ async function saveEditor(){
 }
 function setEditorBusy(value){
   const allowed=Boolean(editor&&(!editor.file||canManageDocument(editor.file,getCurrentUser()))),editable=allowed&&noteEditing;
-  noteDialog.querySelectorAll('button').forEach(button=>button.disabled=value);
+  noteDialog.querySelectorAll('button').forEach(button=>button.disabled=value||button.dataset.boundary==='true');
   $('#rich-note-name').disabled=value||!editable;$('#rich-note-time').disabled=value||!editable;$('#rich-note-body').contentEditable=String(!value&&editable);documentButtons(value||!editable);$('#rich-note-trash').hidden=!allowed;$('#rich-note-save').hidden=!editable;$('#rich-note-edit').hidden=!editor?.file||!allowed||noteEditing;$('#rich-note-print').disabled=value||!editor;
 }
 async function printEditor(){

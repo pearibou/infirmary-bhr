@@ -559,6 +559,12 @@ button.more-actions,#drive-list button.more-actions{display:none}
  html[data-interface=mobile] #person-form :is(.dem-field-grid,.dem-repeat-row){grid-template-columns:minmax(0,1fr)}
 }
 
+.authorized-person strong{font-weight:inherit}
+.authorized-person span+span::before{content:' · '}
+@media screen{
+ html[data-interface=mobile] .authorized-person strong{font-weight:bold}
+ html[data-interface=mobile] .authorized-person span+span::before{content:none}
+}
 .clinical-card .clinical-toggle,.clinical-summary,#chart-note-navigation{display:none}
 @media screen{
  html[data-interface=mobile]{
@@ -608,12 +614,17 @@ button.more-actions,#drive-list button.more-actions{display:none}
   & .chart-documents{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   & .chart-document-entry button{width:100%;min-height:44px;font-size:15px}
   & .chart-document-time{font-size:12px}
+  & #demographics-content .authorized-person{
+   display:grid;gap:5px;background:#fff;border:1px solid #999;padding:10px;margin:8px 0;
+   grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere
+  }
+  & #rich-note-dialog.note-viewing{padding-top:0}
+  & .note-viewing #rich-note-form{padding-top:12px}
   & .note-viewing #rich-note-body{max-height:none;min-height:0;padding:12px;font-size:16px;line-height:1.6}
   & .note-viewing #chart-note-navigation:not(:empty){
    display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;
-   background:#ddd;gap:6px;padding:5px 0;font-size:14px
+   background:#ddd;gap:6px;padding:5px 12px;margin-inline:-12px;border-bottom:1px solid #999;font-size:14px
   }
-  & #chart-note-navigation button{min-height:44px}
-  & #chart-note-navigation button[hidden]{display:block;visibility:hidden}
+  & #chart-note-navigation button{width:52px;height:44px;padding:0;font-size:24px;line-height:1}
  }
 }
