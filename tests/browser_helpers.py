@@ -60,3 +60,21 @@ def unlock_test_drive(page,profile=True,open_records=True):
 def fill_death_date(dialog,value):
     year,month,day=value.split('-')
     for label,text in [('Death year',year),('Death month',month),('Death day',day)]:dialog.get_by_label(label,exact=True).fill(text)
+
+
+def check_mobile_card(page,mobile_card,text):
+    original_size=page.viewport_size
+    page.set_viewport_size({'width':390,'height':844})
+    disclosure=mobile_card.locator('.clinical-toggle')
+    disclosure.wait_for()
+    assert text in mobile_card.inner_text()
+    assert mobile_card.evaluate('c=>c.scrollWidth<=c.clientWidth')
+    edit_action=mobile_card.get_by_role('button',name='Edit…',exact=True)
+    assert not edit_action.is_visible()
+    disclosure.click()
+    assert edit_action.is_visible() and disclosure.get_attribute('aria-expanded')=='true'
+    disclosure.click()
+    assert not edit_action.is_visible()
+    page.set_viewport_size(original_size)
+    edit_action.wait_for()
+    assert not disclosure.is_visible()

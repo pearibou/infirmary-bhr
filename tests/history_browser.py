@@ -2,7 +2,7 @@
 import copy,json,urllib.parse,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser_helpers import open_bhr,prepare_test_page,unlock_test_drive,ignore_event_log_projection
+from browser_helpers import check_mobile_card,open_bhr,prepare_test_page,unlock_test_drive,ignore_event_log_projection
 # Selected public Google discovery schemas, including their transitive types.
 SCHEMAS=json.loads(Path(__file__).with_name('sheets-request-schema.json').read_text())['schemas']
 def validate_request(value,schema,path='request'):
@@ -145,6 +145,7 @@ with sync_playwright() as p:
     assert 'Synthetic private history note' not in page.evaluate("localStorage.getItem('infirmary.directory.v1')")
     assert not any('hypertension' in url.lower() or 'Synthetic%20short' in url for url in traffic)
     card=page.locator('.history-entry').filter(has_text='Synthetic short label')
+    check_mobile_card(page,card,'I10')
     assert card.locator('h3').inner_text()=='I10 — Synthetic short label'
     assert 'Courier' in card.locator('.diagnosis-code').evaluate('el=>getComputedStyle(el).fontFamily')
     assert card.locator('small').count()==0 and 'FY2026' not in card.inner_text()

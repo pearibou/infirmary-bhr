@@ -1,3 +1,4 @@
+import {clinicalCard} from './clinical-card.js?v=0.31.44';
 import {REFILL_EDITABLE,newRefill} from './refills-model.js?v=0.31.1';
 import {readRefills,saveRefill} from './refills-api.js?v=0.31.1';
 import {compareDirectoryPeople,personSelectionLabel} from './model.js?v=0.31.1';
@@ -88,7 +89,7 @@ function render(){
   if(medicationDue(entry,new Date(),context.timezone))card.append(node('p','Scheduled end passed—update pending','med-pending'));
   if(tab==='Discontinued'){card.append(node('p','Discontinued: '+(entry.discontinuedAt.replace('T',' ')||'date not recorded'),'small'));if(entry.discontinuationReason)card.append(node('p',entry.discontinuationReason,'small'));if(entry.processedAt)card.append(node('p','Automatic completion processed '+new Date(entry.processedAt).toLocaleString(),'small'));}
   const buttons=node('div',undefined,'med-entry-actions');
-  for(const [action,label] of tab==='Active'?[['edit','Edit…'],['discontinue','Discontinue…'],['delete','Delete entry…']]:[['delete','Delete entry…']]){const button=node('button',label);button.type='button';button.disabled=pending>0||refillsBusy;button.onclick=()=>action==='edit'?openForm(entry):openAction(entry,action);buttons.append(button);}const refill=node('button','Refills…');refill.type='button';refill.disabled=pending>0||refillsBusy;refill.onclick=()=>{if(!pending&&!refillsBusy)openRefills(currentPerson,entry.id);};buttons.append(refill);card.append(buttons);$('#med-content').append(card);
+  for(const [action,label] of tab==='Active'?[['edit','Edit…'],['discontinue','Discontinue…'],['delete','Delete entry…']]:[['delete','Delete entry…']]){const button=node('button',label);button.type='button';button.disabled=pending>0||refillsBusy;button.onclick=()=>action==='edit'?openForm(entry):openAction(entry,action);buttons.append(button);}const refill=node('button','Refills…');refill.type='button';refill.disabled=pending>0||refillsBusy;refill.onclick=()=>{if(!pending&&!refillsBusy)openRefills(currentPerson,entry.id);};buttons.append(refill);card.append(buttons);clinicalCard(card,[entry.dose,entry.route,entry.frequency,tab==='Discontinued'?'Discontinued':entry.scheduledEnd?'Ends '+entry.scheduledEnd.replace('T',' '):'']);$('#med-content').append(card);
  }
 }
 function endFields(){const enabled=$('#med-short-course').checked;$('#med-end-fields').disabled=!enabled;$('#medication-form').elements.endDate.required=enabled;}

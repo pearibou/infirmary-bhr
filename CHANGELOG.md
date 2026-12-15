@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.44
+
+- Add expandable mobile medication, diagnosis and immunization entries. Compact vital readings, keep Plot trends in reach, improve demographics spacing and add navigation between chart notes on phones.
+
 ## 0.31.43
 
 - Improve mobile person, vital sign, medication and immunization forms. Attach multiple advance care documents beside code status and include them in demographics printing. Hide pharmacy and insurance phone types.

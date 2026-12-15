@@ -159,6 +159,9 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))");page.unroute('**/icons/icon-512.png')
     assert grids==before and len(batches)==before_batches
     page.locator('#vital-trends-dialog [data-close]').click();assert page.locator('#vital-trends-graph').text_content()==''
+    page.set_viewport_size({'width':390,'height':844})
+    page.locator('#vitals-dialog').evaluate('d=>d.scrollTop=d.scrollHeight')
+    assert page.locator('#vitals-trends').evaluate('b=>b.getBoundingClientRect().top>=0 && b.getBoundingClientRect().bottom<=innerHeight')
     page.locator('#vitals-person').select_option('person-b');page.wait_for_function("!document.querySelector('#vitals-add').disabled");page.locator('#vitals-trends').click();assert 'Synthetic James' in page.locator('#vital-trends-title').inner_text() and page.locator('#vital-trends-print').is_disabled()
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     # Minimized graphs remain session-only and are erased by logout.
