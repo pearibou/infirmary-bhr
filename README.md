@@ -116,6 +116,8 @@ The top bar uses the organization name and logo saved in the private backend dir
 
 Age appears below date of birth, calculated from a complete date in the device timezone; incomplete/invalid dates show no calculated age. Ages refresh while open. February 29 birthdays increment on March 1 in non-leap years.
 
+The mobile **Documents** button opens the chart’s first linked Drive folder. Choose another linked folder above the file list, or use **Back** to leave a subfolder. If no folder is linked, choose **Attach folder…** to add one.
+
 In **Mobile** viewing mode, tap a medication, immunization or diagnosis heading to expand its details and actions. **Plot trends** stays in reach while you scroll through vital signs. Open a clinical note from a chart to move between notes with the left arrow for newer notes and the right arrow for older notes, ordered by creation time.
 
 On desktop screens at least 1000 px wide, the main window starts around 60% of screen width and 80% of available height, leaving more visible desktop. Smaller screens retain the responsive layout. Drag a title bar to move the main window or a dialog, use its minus button to minimize, and click its button in the bottom dock to restore. Drag the lower-right resize corner to resize. Focus a title bar and use arrow keys to move it with the keyboard. The square maximize button fills the viewport below the top menu; pressing it again restores the previous size and position, including a manually resized window. The bottom status bar remains in the window frame while directory/detail contents scroll. Browser resizing keeps windows reachable and adjusts a maximized window to the available workspace. Mobile touch resizing depends on browser support.

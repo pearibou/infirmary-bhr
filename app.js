@@ -1,5 +1,5 @@
-import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.35';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.35';
+import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.47';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.47';
 import {initFax,faxSession} from './fax.js?v=0.31.24';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.46';
@@ -24,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.44';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.45';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.47';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.44';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.45';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -34,7 +34,7 @@ import {initDesktopNotes,renderDesktopNotes,closeDesktopMenu,prepareStickyEditor
 import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.31.1';
 import {validatePhoto} from './photos.js?v=0.31.1';
 import './windows.js?v=0.31.31';
-import {emptyDirectory,validateDirectory,personName,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
+import {emptyDirectory,validateDirectory,personName,personSelectionLabel,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
 import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.30';
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
@@ -126,8 +126,10 @@ function renderDetail(){
   documentsLink.type='button';
   documentsLink.prepend(smallIcon('document'));
   documentsLink.onclick=()=>{
-    folderSection.scrollIntoView({block:'start'});
-    attach.focus({preventScroll:true});
+    const folders=person.driveFolders||[];
+    browseFolder(folders.slice(0,1),{
+      name:personSelectionLabel(person),folders,attach:()=>openPersonFolder(person.id)
+    });
   };
   navigation.append(documentsLink);
   for(const folder of person.driveFolders||[]){const row=element('div',undefined,'folder-entry'),detach=element('button','×','detach-folder');detach.type='button';detach.title='Detach folder';detach.setAttribute('aria-label','Detach folder '+(folder.name||'Drive folder'));detach.onclick=()=>openDetachFolder(person.id,folder.id);const link=element('a',folder.name||'Drive folder','folder-link');link.href=`https://drive.google.com/drive/folders/${encodeURIComponent(folder.id)}`;link.target='_blank';link.rel='noopener noreferrer';link.onclick=event=>{event.preventDefault();browseFolder([folder]);};row.append(detach,link);folderSection.append(row);}

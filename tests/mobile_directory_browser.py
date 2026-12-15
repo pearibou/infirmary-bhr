@@ -12,11 +12,24 @@ with sync_playwright() as p:
     prepare_test_page(page)
     people=[dict(id='id'+str(i),name=f'Resident {i:02}',firstName='Resident',lastName=f'{i:02}',notes=[],info='',updatedAt='2026-01-01T00:00:00Z') for i in range(45)]
     people.append(dict(people[0],id='other',firstName='Other',name='Other',lastName='Zulu'))
+    people[14]['driveFolders']=[dict(id='folderA',name='Scans'),dict(id='folderB',name='Reports')]
     seed=json.dumps(dict(version=1,people=people))
     page.add_init_script("if(window===top)localStorage.setItem('infirmary.directory.v1',"+json.dumps(seed)+");")
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,open_records=False)
     loc=page.locator
+    def directory(route):
+        from urllib.parse import unquote_plus
+        query=unquote_plus(route.request.url)
+        for key,name in [('folderA','Scan.pdf'),('folderB','Report.pdf'),('nested','Nested.pdf')]:
+            if "'"+key+"' in parents" in query:
+                files=[dict(id=key+'file',name=name,mimeType='application/pdf')]
+                if key=='folderA':
+                    files.append(dict(id='nested',name='Archive',mimeType='application/vnd.google-apps.folder'))
+                route.fulfill(json={'files':files})
+                return
+        route.fallback()
+    page.route('https://www.googleapis.com/drive/v3/files?*',directory)
     loc('#bhr-icon').tap()
     assert loc('.directory').is_visible() and loc('#detail').is_hidden()
     loc('#people .person').first.tap()
@@ -36,7 +49,21 @@ with sync_playwright() as p:
     assert loc('.chart-navigation button:visible').count()==6
     assert loc('#detail').evaluate('el=>el.scrollWidth<=el.clientWidth')
     loc('.mobile-documents-link').tap()
-    assert loc('.person-folders').evaluate('el=>el.getBoundingClientRect().top<innerHeight')
+    assert 'Resident 14' in loc('#drive-title').inner_text()
+    assert loc('#chart-folder option').all_text_contents()==['Scans','Reports']
+    loc('#drive-list').get_by_text('Scan.pdf').wait_for()
+    loc('#drive-list').get_by_text('Archive',exact=False).tap()
+    loc('#drive-list').get_by_text('Nested.pdf').wait_for()
+    assert loc('#chart-folder').input_value()=='folderA'
+    loc('#drive-back').tap()
+    loc('#drive-list input').first.check()
+    assert loc('#drive-delete').is_enabled()
+    loc('#chart-folder').select_option('folderB')
+    loc('#drive-list').get_by_text('Report.pdf').wait_for()
+    assert loc('#drive-delete').is_disabled() and loc('#drive-download').is_disabled()
+    assert 'Scan.pdf' not in loc('#drive-list').inner_text()
+    assert loc('#drive-browser').evaluate('e=>e.scrollWidth<=e.clientWidth')
+    loc('#drive-browser [data-close]').tap()
     loc('.note-form input').fill('Synthetic draft')
     loc('#directory-back').tap()
     assert loc('#search').input_value()=='Resident'
@@ -49,6 +76,11 @@ with sync_playwright() as p:
     loc('#directory-back').tap()
     loc('#people [data-person-id=id15]').tap()
     assert loc('.note-form input').input_value()==''
+    loc('.mobile-documents-link').tap()
+    assert loc('#chart-folder').is_hidden() and not loc('#drive-list tr').count()
+    assert 'Resident 15' in loc('#drive-title').inner_text()
+    loc('#chart-folder-attach').tap()
+    loc('#folder-dialog [data-close]').tap()
     loc('.chart-navigation').get_by_text('Demographics',exact=True).tap()
     assert 'Resident 15' in loc('#demographics-title').inner_text()
     loc('#demographics-dialog [data-close]').tap()

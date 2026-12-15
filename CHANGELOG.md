@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.47
+
+- Open the patient’s linked folders in the directory viewer from the mobile Documents button. Switch folders above the file list or attach a first folder.
+
 ## 0.31.46
 
 - Keep roster dates and ages on a single line after sorting or moving columns, with a more compact phone layout.
