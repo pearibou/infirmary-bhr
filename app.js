@@ -122,7 +122,7 @@ function renderDetail(){
   else if(person.allergies?.trim())facts.append(element('p','Allergies: '+person.allergies.trim(),'allergies'));
   if(person.deceased)facts.append(element('p',`Date of death: ${formatDeathDate(person.deathDate)}`,'death-status'));
   const folderSection=element('section',undefined,'person-folders'),folderHeading=element('div',undefined,'notes-heading'),attach=element('button','Attach folder…');attach.type='button';attach.onclick=()=>openPersonFolder(person.id);folderHeading.append(element('h3','Drive folders'),attach);folderSection.append(folderHeading);
-  const documentsLink=element('button','Documents','mobile-documents-link');
+  const documentsLink=element('button','Documents','chart-documents-link');
   documentsLink.type='button';
   documentsLink.prepend(smallIcon('document'));
   const folders=[...(person.driveFolders||[])].sort((a,b)=>Number(b.id===person.residentFolderId)-Number(a.id===person.residentFolderId));
