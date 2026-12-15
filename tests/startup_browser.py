@@ -26,6 +26,9 @@ with sync_playwright() as p:
             if(this.id==='startup'){
               const heading=this.querySelector('h1');
               const card=window.splashes.at(-1);
+              const svg=this.querySelector('svg').getBoundingClientRect();
+              const bounds=this.getBoundingClientRect();
+              card.centered=Math.abs(svg.left+svg.width*14/32-bounds.left-bounds.width/2)<1;
               card.titleFits=heading.scrollWidth<=heading.clientWidth;
               card.title=heading.textContent;
               card.credit=this.querySelector('.startup-credit').textContent;
@@ -59,7 +62,7 @@ with sync_playwright() as p:
             card,=page.evaluate('window.splashes')
             assert card['visible'] and card['fits']
             assert card['version']==page.locator('#about-version').text_content()
-            assert card['titleFits'] and card['credit']=='© Mepkin Abbey 2026'
+            assert card['centered'] and card['titleFits'] and card['credit']=='© Mepkin Abbey 2026'
             assert card['title'].endswith('The Brother Health Record System')
             if not reduced:
                 start,mid,end=card['fill']

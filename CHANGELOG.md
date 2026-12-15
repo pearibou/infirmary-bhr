@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.51
+
+- Restore the larger BHR icon on mobile and center the splash artwork on the breezeway.
+
 ## 0.31.50
 
 - Remove the trailing periods from the startup title and copyright.
