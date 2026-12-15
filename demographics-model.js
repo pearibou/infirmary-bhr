@@ -3,8 +3,11 @@ export const CONTACT_FIELDS={name:'Name',relationship:'Relationship to patient',
 export const POLICY_FIELDS={insurer:'Insurance company',plan:'Plan / policy name',policyNumber:'Policy / member number',groupNumber:'Group number',policyholder:'Policyholder',phone:'Insurance phone number',phoneType:'Insurance phone type',notes:'Policy notes'};
 export function validateDemographics(value){
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid additional information.');
- for(const key of Object.keys(value))if(![...Object.keys(DEMOGRAPHIC_FIELDS),'contacts','policies','codeStatusDocument'].includes(key))throw new Error('Unknown additional information field.');
+ for(const key of Object.keys(value))if(![...Object.keys(DEMOGRAPHIC_FIELDS),'contacts','policies','codeStatusDocument','advanceCareDocuments'].includes(key))throw new Error('Unknown additional information field.');
  for(const key of Object.keys(DEMOGRAPHIC_FIELDS))if(value[key]!==undefined&&(typeof value[key]!=='string'||value[key].length>2000))throw new Error('Invalid additional information field.');
+ if(value.advanceCareDocuments!==undefined&&(!Array.isArray(value.advanceCareDocuments)||value.advanceCareDocuments.some(doc=>
+  !doc||typeof doc.fileId!=='string'||!/^[-\w]+$/.test(doc.fileId)||typeof doc.name!=='string'||!doc.name.trim()||doc.name.length>255||
+  Object.keys(doc).some(k=>!['fileId','name'].includes(k)))))throw new Error('Invalid advance care document reference.');
  const document=value.codeStatusDocument;
  if(document!==undefined&&(!document||typeof document.fileId!=='string'||!/^[-\w]+$/.test(document.fileId)
   ||typeof document.name!=='string'||!document.name.trim()||document.name.length>255)){

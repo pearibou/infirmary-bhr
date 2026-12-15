@@ -134,7 +134,7 @@ with sync_playwright() as p:
     assert form.get_by_label('Comment (optional)',exact=True).input_value()=='SYNTHETIC PRIVATE VITAL COMMENT'
     sid=next(tab['properties']['sheetId'] for tab in book['sheets'] if tab['properties']['title']=='Smith J');assert len(entry_rows(sid))==1
     page.locator('#vitals-save').click();page.wait_for_function("!document.querySelector('#vitals-form-dialog').open && !document.querySelector('#vitals-add').disabled")
-    assert len(entry_rows(sid))==1 and workbook_exists[0] and len(grids[sid][0])==25
+    assert len(entry_rows(sid))==1 and workbook_exists[0] and len(grids[sid][0])==26 and grids[sid][0][25]=='Temperature location'
     first=copy.deepcopy(entry_rows(sid)[0]);assert first[1]=='2026-11-01T14:00:00.000Z' and first[9]=='RA'
     assert page.locator('#records-window').is_hidden() and '98% · RA' in page.locator('#vitals-content').inner_text()
     directory_value=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1'))");assert directory_value['people'][0]['vitalsSheet']=={'spreadsheetId':'workbook','sheetId':sid} and 'SYNTHETIC PRIVATE VITAL COMMENT' not in json.dumps(directory_value)

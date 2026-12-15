@@ -24,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.35';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.43';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.32';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -184,9 +184,8 @@ $('#person-form').onsubmit=async event=>{
   event.preventDefault();if(personSaveBusy)return;
   const form=new FormData(event.target),firstName=form.get('firstName').trim(),middleName=form.get('middleName').trim(),lastName=form.get('lastName').trim(),preferredName=form.get('preferredName').trim();
   const birthDate={month:form.get('birthMonth'),day:form.get('birthDay'),year:form.get('birthYear')},deceased=form.get('deceased')==='on',deathDate=deceased?{month:form.get('deathMonth'),day:form.get('deathDay'),year:form.get('deathYear')}:'';
-  const statusFile=$('#code-status-file').files[0];
   const uploads=[];
-  let demographics;try{demographics=readAdditional(uploads);if(statusFile)validateCodeStatusFile(statusFile);}catch(error){$('#person-error').textContent=error.message;return;}
+  let demographics;try{demographics=readAdditional(uploads);for(const {entry,care} of uploads)if(care)validateCodeStatusFile(entry.file);}catch(error){$('#person-error').textContent=error.message;return;}
   const fields={demographics,firstName,middleName,lastName,preferredName,birthDate,deceased,deathDate,info:form.get('info').trim(),allergies:(form.get('allergies')||'').trim(),noKnownAllergies:form.get('noKnownAllergies')==='on'};
   const error=(!firstName&&!lastName&&!preferredName)?'Enter at least one name.':birthDateError(birthDate)||deathDateError(fields);
   $('#person-error').textContent=error;if(error)return;
@@ -197,27 +196,20 @@ $('#person-form').onsubmit=async event=>{
     if(editPersonId&&!person)throw new Error('This record was deleted while you were editing.');
     if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed while you were editing. Reopen it to review the latest details.');
     let photo=person?.photo,managedFolder;let folder;
-    if(statusFile){
-      $('#person-error').textContent='Uploading code status documentation…';
-      managedFolder=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
-      if(saveEpoch!==sessionEpoch)return;
-      const uploaded=await uploadPersonFile(managedFolder.id,statusFile);
-      if(saveEpoch!==sessionEpoch)return;
-      if(!/^[-\w]+$/.test(uploaded.id||''))throw new Error('Google did not return a valid document file ID.');
-      demographics.codeStatusDocument={fileId:uploaded.id,name:statusFile.name.slice(0,255)};
-    }
     if(file){if(!hasDriveAccess())throw new Error('Connect Google Drive before saving a photo. Your form has been kept.');await validatePhoto(file);managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});if(saveEpoch!==sessionEpoch)return;folder=managedFolder.id;$('#person-error').textContent='Uploading photo directly to Drive…';const photoActor=getCurrentUser(),uploaded=await uploadPersonFile(folder,file);if(saveEpoch!==sessionEpoch)return;if(uploaded.id)appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);if(!uploaded.id)throw new Error('Google did not return a photo file ID.');photo={fileId:uploaded.id,folderId:folder};}
     if(uploads.length){
       managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
       if(saveEpoch!==sessionEpoch)return;
-      for(const [index,{entry,policy}] of uploads.entries()){
-        $('#person-error').textContent='Uploading insurance document '+(index+1)+' of '+uploads.length+'…';
+      for(const [index,{entry,policy,care}] of uploads.entries()){
+        $('#person-error').textContent='Uploading document '+(index+1)+' of '+uploads.length+'…';
         const uploaded=await uploadPersonFile(managedFolder.id,entry.file);
         if(saveEpoch!==sessionEpoch)return;
-        if(typeof uploaded.id!=='string'||!/^[-\w]+$/.test(uploaded.id))throw new Error('Invalid insurance document file ID.');
+        if(typeof uploaded.id!=='string'||!/^[-\w]+$/.test(uploaded.id))throw new Error('Invalid document file ID.');
         // Reuse successful uploads if another file fails and the user retries.
         entry.ref={fileId:uploaded.id,name:entry.file.name.slice(0,255)};
-        policy.documents.push(entry.ref);
+        if(!care)policy.documents.push(entry.ref);
+        else if(!demographics.codeStatusDocument)demographics.codeStatusDocument=entry.ref;
+        else (demographics.advanceCareDocuments??=[]).push(entry.ref);
       }
     }
     const next=structuredClone(data);person=next.people.find(p=>p.id===id);
@@ -565,6 +557,7 @@ initFolderTrash({
  busy:value=>externalBusy('folder-trash',value),
  linked:id=>data.people.some(person=>person.photo?.fileId===id||
   person.demographics?.codeStatusDocument?.fileId===id||
+  person.demographics?.advanceCareDocuments?.some(doc=>doc.fileId===id)||
   person.demographics?.policies?.some(policy=>policy.documents?.some(doc=>doc.fileId===id)))
 });
 initUnsorted({

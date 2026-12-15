@@ -27,3 +27,12 @@ test('insurance references sync per policy without file bodies or names in event
   assert.throws(()=>validateDemographics({policies:[{documents:invalid}]}));
  }
 });
+
+test('advance care links preserve the original attachment and validate additional references',()=>{
+ const original={fileId:'abc',name:'order.pdf'};
+ const record={codeStatusDocument:original,advanceCareDocuments:[{fileId:'xyz',name:'proxy.png'}]};
+ assert.equal(validateDemographics(record).codeStatusDocument,original);
+ for(const bad of [null,{},[null],[{fileId:'../bad',name:'bad.pdf'}],[{...original,data:'file bytes'}]]){
+  assert.throws(()=>validateDemographics({...record,advanceCareDocuments:bad}),/advance care/);
+ }
+});

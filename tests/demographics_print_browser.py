@@ -50,8 +50,10 @@ with sync_playwright() as p:
     page.get_by_label('Code status',exact=True).fill('Synthetic custom status')
     with page.expect_file_chooser() as attachment:
         page.locator('#code-status-attach').click()
-    attachment.value.set_files({'name':'synthetic-orders.pdf','mimeType':'application/pdf','buffer':supporting_pdf})
-    assert page.locator('#code-status-file-name').inner_text()=='synthetic-orders.pdf'
+    attachment.value.set_files([{'name':'synthetic-orders.pdf','mimeType':'application/pdf','buffer':supporting_pdf},
+                                {'name':'proxy.png','mimeType':'image/png','buffer':Path('icons/icon-512.png').read_bytes()}])
+    page.route('https://www.googleapis.com/drive/v3/files/proxy?*',lambda route:route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes()))
+    assert page.locator('#code-status-file-name li').count()==2
     page.get_by_label('Secondary Phone',exact=True).fill('555 0199')
     page.get_by_label('Main Phone type',exact=True).fill('cell')
     page.get_by_label('Secondary Phone type',exact=True).fill('office')
@@ -62,6 +64,7 @@ with sync_playwright() as p:
     page.locator('#dem-add-contacts').click();contact=page.locator('#dem-contacts fieldset').first;contact.get_by_label('Name',exact=True).fill('Synthetic contact');contact.get_by_label('Relationship to patient').fill('Sibling');contact.get_by_label('Phone number',exact=True).fill('555 0102');contact.get_by_label('Emergency contact',exact=True).check()
     page.locator('#dem-add-contacts').click();page.locator('#dem-contacts fieldset').last.get_by_label('Name',exact=True).fill('Synthetic second contact')
     page.locator('#dem-add-policies').click();policy=page.locator('#dem-policies fieldset');policy.get_by_label('Insurance company',exact=True).fill('Synthetic insurer');policy.get_by_label('Policy / member number',exact=True).fill('Synthetic policy number')
+    assert page.locator('[name=dem-pharmacyPhoneType],#dem-policies [name=phoneType]').count()==0
     card={'name':'front.png','mimeType':'image/png','buffer':Path('icons/icon-512.png').read_bytes()}
     with page.expect_file_chooser() as chooser:
         policy.get_by_text('Attach documents…').click()
@@ -74,6 +77,7 @@ with sync_playwright() as p:
     saved=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people.find(p=>p.id==='a').demographics")
     assert [d['fileId'] for d in saved['policies'][0]['documents']]==['front','back']
     assert saved['policies'][1]['documents']==[{'fileId':'letter','name':'letter.txt'}]
+    assert saved['advanceCareDocuments']==[dict(fileId='proxy',name='proxy.png')]
     assert saved['codeStatus']=='Synthetic custom status' and saved['codeStatusDocument']['fileId']=='synthetic-code-status'
     assert saved['homePhone']=='555 0100' and saved['secondaryPhone']=='555 0199'
     assert saved['sex']=='Custom entry' and saved['ssn']=='000-00-0000'
@@ -101,7 +105,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(100);assert pending;pending.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
     page.wait_for_function('window.printCalls===1');frame=page.frame_locator('#bhr-print-frame');assert frame.locator('h1').inner_text()=='Brother Health Records';assert 'Synthetic policy number' in frame.locator('body').inner_text()
     assert all(name not in frame.locator('body').inner_text() for name in ['front.png','back.png','letter.txt','Insurance documents'])
-    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Main Phone:','Secondary Phone:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:']
+    assert frame.locator('.fields').first.locator('dt').all_text_contents()==['Sex:','Social Security Number:','Primary language:','Originally from:','Religion:','Race/ethnicity:','Nationality:','Patient address:','Main Phone:','Secondary Phone:','Cell phone number:','E-mail address:','Primary care provider:','Supporting document:','Supporting document:']
     assert frame.get_by_text('555 0100 (cell)',exact=True).count()==1
     assert frame.get_by_text('555 0199 (office)',exact=True).count()==1
     assert frame.get_by_role('heading',name='Additional information',exact=True).count()==0
@@ -111,18 +115,19 @@ with sync_playwright() as p:
     assert page.locator('body > img[src*="abbey-letterhead"]').count()==0
     assert frame.locator('.profile-photo').count()==1
     canvases=frame.locator('.code-status-print-page canvas')
-    assert canvases.count()==2
+    assert canvases.count()==3
     assert canvases.evaluate_all("(pages)=>pages.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((value,i)=>i%4===0&&value<64))")
     photo_url=frame.locator('.profile-photo').get_attribute('src')
     page.evaluate("window.revoked=[];const revoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=url=>{window.revoked.push(url);revoke(url)}")
-    preview=page.context.new_page();preview.set_viewport_size({'width':816,'height':1056});preview.route('**/print-preview-test',lambda route:route.fulfill(body='<!doctype html><html><body></body></html>',content_type='text/html'));preview.goto('http://127.0.0.1:8000/print-preview-test');preview.set_content(page.locator('#bhr-print-frame').evaluate('frame=>frame.contentDocument.documentElement.outerHTML'));preview.locator('header img').evaluate('image=>image.decode()');preview.locator('.profile-photo').evaluate('image=>image.decode()');preview.screenshot(path='/tmp/bhr-demographics-print.png');preview.pdf(path='/tmp/bhr-demographics-print.pdf',format='Letter',display_header_footer=True);preview.close();assert 'Pages:           3' in subprocess.check_output(['pdfinfo','/tmp/bhr-demographics-print.pdf'],text=True)
+    preview=page.context.new_page();preview.set_viewport_size({'width':816,'height':1056});preview.route('**/print-preview-test',lambda route:route.fulfill(body='<!doctype html><html><body></body></html>',content_type='text/html'));preview.goto('http://127.0.0.1:8000/print-preview-test');preview.set_content(page.locator('#bhr-print-frame').evaluate('frame=>frame.contentDocument.documentElement.outerHTML'));preview.locator('header img').evaluate('image=>image.decode()');preview.locator('.profile-photo').evaluate('image=>image.decode()');preview.screenshot(path='/tmp/bhr-demographics-print.png');preview.pdf(path='/tmp/bhr-demographics-print.pdf',format='Letter',display_header_footer=True);preview.close();assert 'Pages:           4' in subprocess.check_output(['pdfinfo','/tmp/bhr-demographics-print.pdf'],text=True)
     page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))")
     assert page.locator('#bhr-print-frame').count()==0 and photo_url in page.evaluate('window.revoked')
     page.locator('#demographics-dialog [data-close]').click();page.locator('#detail .record-pencil').click();page.locator('#person-additional-tab').click();assert page.get_by_label('Sex',exact=True).input_value()=='Custom entry';assert page.get_by_label('Primary language',exact=True).input_value()=='Synthetic language';assert policy.first.locator('li').count()==2
+    page.get_by_role('button',name='Detach proxy.png').click()
     policy.first.get_by_role('button',name='Detach back.png').click()
     page.locator('#person-submit').click()
     page.locator('#person-dialog').wait_for(state='hidden')
-    assert uploads==['synthetic-orders.pdf','front.png','back.png','letter.txt']
+    assert uploads==['synthetic-orders.pdf','proxy.png','front.png','back.png','letter.txt']
     assert page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people.find(p=>p.id==='a').demographics.policies[0].documents.length")==1
     page.set_viewport_size({'width':390,'height':844});page.wait_for_selector('html[data-interface=mobile]')
     if page.locator('.directory').is_visible():page.locator('.directory .person.selected').click()

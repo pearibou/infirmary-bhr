@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.43
+
+- Improve mobile person, vital sign, medication and immunization forms. Attach multiple advance care documents beside code status and include them in demographics printing. Hide pharmacy and insurance phone types.
+
 ## 0.31.42
 
 - Split Preferences into Organization info, Startup, Automatic sync and Medication alerts. The splash screen and sound can be switched independently in this browser.

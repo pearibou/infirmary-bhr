@@ -21,6 +21,12 @@ with sync_playwright() as p:
     assert loc('.directory').is_visible() and loc('#detail').is_hidden()
     loc('#people .person').first.tap()
     assert loc('#detail').is_visible() and loc('.directory').is_hidden()
+    loc('#detail .record-pencil').tap()
+    loc('#person-additional-tab').tap()
+    assert loc('#code-status-attach').is_visible()
+    assert loc('#person-submit').evaluate('b=>b.getBoundingClientRect().bottom<=innerHeight')
+    assert loc('#person-dialog').evaluate('d=>d.scrollWidth<=d.clientWidth')
+    loc('#person-form [data-close]').tap()
     loc('#directory-back').tap()
     loc('#search').fill('Resident')
     assert loc('#people .person').count()==45
