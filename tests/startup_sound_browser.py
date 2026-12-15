@@ -6,7 +6,7 @@ with sync_playwright() as p:
     for allowed in [True,False]:
         policy='no-user-gesture-required' if allowed else 'document-user-activation-required'
         browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--autoplay-policy='+policy])
-        page=browser.new_page(service_workers='block')
+        page=browser.new_page(service_workers='block',has_touch=not allowed,viewport={'width':1280 if allowed else 390,'height':844})
         page.set_default_timeout(9000)
         prepare_test_page(page)
         errors=[]
@@ -39,6 +39,16 @@ with sync_playwright() as p:
         assert option.is_checked()
         option.uncheck()
         assert page.evaluate('sounds')==sounds
+        result=page.locator('#startup-result').inner_text()
+        assert ('completed' if allowed else '350 ms') in result,result
+        test=page.get_by_role('button',name='Test sound',exact=False)
+        if allowed:test.click()
+        else:test.tap()
+        page.wait_for_function("contexts.length===2 && contexts[1].state==='closed'")
+        assert len(page.evaluate('sounds'))==len(sounds)+1
+        assert page.evaluate('sounds.at(-1)[0]')==1.2
+        assert test.is_enabled() and not option.is_checked()
+        assert 'Test finished' in page.locator('#startup-sound-status').inner_text()
         page.reload()
         page.locator('#drive-dialog').wait_for()
         assert page.evaluate('contexts.length')==0 and not option.is_checked()

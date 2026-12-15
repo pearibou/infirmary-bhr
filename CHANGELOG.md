@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.39 — 2026-12-15
+
+- Add an on-demand sound test and show the browser’s startup audio result in Preferences.
+
 ## 0.31.38 — 2026-12-15
 
 - Play a soft 1.2-second D major startup chime when autoplay is available. Preferences can silence it for this browser.
