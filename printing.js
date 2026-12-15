@@ -1,3 +1,4 @@
+import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.53';
 import {organizationBranding} from './organization.js?v=0.31.21';
 // Print documents live only in an ephemeral same-origin frame, never in storage.
@@ -5,7 +6,7 @@ import {readPersonPhoto} from './drive.js?v=0.31.30';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
 import {personName,personAgeLine} from './model.js?v=0.31.1';
 let frame=null,generation=0,photoUrl=null,restoreTitle=null;
-export function clearPrint(){generation++;if(restoreTitle){const {original,suggested}=restoreTitle;if(document.title===suggested)document.title=original;restoreTitle=null;}frame?.remove();frame=null;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;}
+export function clearPrint(){if(frame&&window.bhrIOS)dismissIOSPrint(frame);generation++;if(restoreTitle){const {original,suggested}=restoreTitle;if(document.title===suggested)document.title=original;restoreTitle=null;}frame?.remove();frame=null;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;}
 export const fullPersonName=person=>[person.firstName,person.middleName,person.lastName].filter(Boolean).join(' ')||personName(person);
 export function personBirthDate(person){const b=person.birthDate;return b&&Object.values(b).some(Boolean)?`${b.month||'—'} / ${b.day||'—'} / ${b.year||'—'}`:'Not recorded';}
 const printAgeLine=person=>{const text=personAgeLine(person);return person.demographics?.sex?.trim()?text.replace(/\.$/,''):text;};
@@ -94,5 +95,7 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
   if(appendPages)await appendPages(doc,check);
   await doc.fonts.ready;
   if(layout==='fax'&&doc.body.scrollHeight>945)throw new Error('This cover sheet exceeds one Letter page. Shorten the message before printing.');
-  if(stamp!==generation)throw new Error('Printing cancelled.');target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearPrint();},{once:true});if(onLayout)onLayout({estimatedPages:Math.max(1,Math.ceil(doc.body.scrollHeight/958))});restoreTitle={original:document.title,suggested:doc.title};document.title=doc.title;target.contentWindow.focus();target.contentWindow.print();}catch(error){if(frame===target)clearPrint();throw error;}
+  if(stamp!==generation)throw new Error('Printing cancelled.');if(!window.bhrIOS)target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearPrint();},{once:true});if(onLayout)onLayout({estimatedPages:Math.max(1,Math.ceil(doc.body.scrollHeight/958))});restoreTitle={original:document.title,suggested:doc.title};document.title=doc.title;
+  if(window.bhrIOS)return await printIOS(target,doc,()=>{if(frame===target)clearPrint();});
+  target.contentWindow.focus();target.contentWindow.print();}catch(error){if(frame===target)clearPrint();throw error;}
 }

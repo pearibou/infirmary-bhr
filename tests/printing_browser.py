@@ -19,7 +19,7 @@ with sync_playwright() as p:
     page.route('**/icons/icon-512.png',logo_route)
     page.evaluate("""()=>{window.printJob=import('./printing.js?v=0.31.25').then(module=>module.printDocument({title:'Synthetic multi-page medications',person:{name:'Synthetic Patient',firstName:'Synthetic',lastName:'Patient',birthDate:{year:'1950',month:'1',day:'2'},allergies:'Synthetic allergy',demographics:{sex:'Male'}},sections:[{title:'Active medications',columns:['Medication','Dose / Route','Instructions','Indication / Prescriber','Dates'],rows:Array.from({length:80},(_,i)=>['Synthetic medicine '+i,i===0?'<script>window.injected=true</script>':'Synthetic dose','Synthetic instructions that wrap over multiple lines for print pagination.','Synthetic clinician and indication','2026-11-07'])}],retrievedAt:new Date().toISOString()}));}""")
     page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.querySelectorAll('tbody tr').length===80")
-    page.evaluate("window.calls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.calls++")
+    page.evaluate("()=>{window.calls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.calls++;}")
     page.wait_for_timeout(100);assert pending
     release_logo[0]=True
     while pending:pending.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())

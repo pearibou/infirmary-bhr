@@ -1,3 +1,4 @@
+import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
@@ -240,6 +241,7 @@ export async function browseFolder(path,chart=null){
 }
 
 function resetViewer(){
+ if(window.bhrIOS)dismissIOSPrint(stage);
  current?.dispose?.();
  current=image=null;
  stage.replaceChildren();
@@ -269,6 +271,19 @@ $('viewer-fit').onclick=()=>{scale=0;layoutImage();};
 $('viewer-rotate').onclick=()=>{angle=(angle+90)%360;layoutImage();};
 $('viewer-max').onclick=()=>{$('viewer-max').textContent=viewer.classList.toggle('viewer-full')?'Restore':'Maximize';};
 $('viewer-print').onclick=()=>{
+ if(window.bhrIOS){
+  const doc=image?document.implementation.createHTMLDocument():stage.querySelector('iframe')?.contentDocument;
+  if(!doc)return;
+  if(image){
+   const copy=document.createElement('img');
+   copy.src=url;
+   copy.style.cssText='display:block;width:100%;height:98vh;object-fit:contain';
+   doc.body.style.margin='0';
+   doc.body.append(copy);
+  }
+  printIOS(stage,doc,()=>{}).catch(()=>{$('viewer-feedback').textContent='Could not prepare the document for printing.';});
+  return;
+ }
  if(!image){stage.querySelector('iframe')?.contentWindow.print();return;}
  const paper=document.createElement('iframe');
  paper.style.cssText='position:absolute;width:1px;height:1px;border:0';
