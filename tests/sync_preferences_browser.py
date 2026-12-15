@@ -23,7 +23,7 @@ with sync_playwright() as p:
  page.route('https://www.googleapis.com/**',api)
  page.goto('http://localhost:8000');unlock_test_drive(page);page.wait_for_function("document.querySelector('#refill-alert-toggle').getAttribute('aria-busy')==='false'")
  def preference(value):
-  page.locator('#app-menu-toggle').click();page.locator('#preferences-open').click();page.locator('#sync-frequency').select_option(str(value));page.locator('#sync-preferences-form').get_by_role('button',name='Save sync setting',exact=True).click();assert 'saved' in page.locator('#sync-preferences-status').inner_text();page.locator('#alert-preferences-dialog [data-close]').click()
+  page.locator('#app-menu-toggle').click();page.locator('#preferences-open').click();page.locator('[data-preference="sync"]').click();page.locator('#sync-frequency').select_option(str(value));page.locator('#sync-preferences-form').get_by_role('button',name='Save sync setting',exact=True).click();assert 'saved' in page.locator('#sync-preferences-status').inner_text();page.locator('#alert-preferences-dialog [data-close]').click()
  preference(0);assert page.evaluate("localStorage.getItem('infirmary.autoSyncSeconds')")=='0'
  before=len(writes);page.clock.fast_forward(60000);page.wait_for_timeout(50);assert len(writes)==before
  assert 'off' in page.locator('#auto-sync-status').inner_text().lower()

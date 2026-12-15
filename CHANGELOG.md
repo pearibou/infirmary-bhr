@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.42
+
+- Split Preferences into Organization info, Startup, Automatic sync and Medication alerts. The splash screen and sound can be switched independently in this browser.
+
 ## 0.31.41 — 2026-12-15
 
 - Prepare startup audio during initialization, allow time for output to drain, and distinguish normal completion from a safety timeout.

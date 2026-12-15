@@ -26,6 +26,17 @@ with sync_playwright() as p:
         assert box['x']==0 and box['width']==page.viewport_size['width'],box
         assert abs(box['y']-loc('.menubar').bounding_box()['height'])<2,box
         assert abs(box['y']+box['height']-page.viewport_size['height'])<2,box
+    loc('#app-menu-toggle').tap()
+    loc('#preferences-open').tap()
+    assert loc('[data-preference]').all_inner_texts()==['Organization info','Startup','Automatic sync','Medication alerts']
+    loc('#preferences-back').tap()
+    loc('#preferences-open').press('ArrowRight')
+    page.keyboard.press('ArrowLeft')
+    assert loc('#preferences-open').evaluate('e=>e===document.activeElement')
+    loc('#preferences-open').tap()
+    loc('[data-preference="alerts"]').tap()
+    assert loc('#alert-low-days').is_visible() and not loc('#sync-frequency').is_visible()
+    loc('#alert-preferences-dialog [data-close]').tap()
     assert loc('#interface-open + #preferences-open').count()==1
     assert layout()=='mobile'
     loc('#desktop-icons > .more-actions').tap()

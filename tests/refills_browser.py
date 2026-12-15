@@ -188,7 +188,7 @@ with sync_playwright() as p:
     assert 'Team reminder 2026-11-10' in page.locator('#refill-alert-content').inner_text()
     assert page.locator('[data-alert-group=deferred] .refill-alert-card').count()==1
     assert page.locator('#refill-alert-count').inner_text()=='0'
-    page.locator('#alert-preferences-open').click();page.locator('#alert-low-days').fill('25');page.locator('#alert-preferences-form').get_by_role('button',name='Save shared settings',exact=True).click()
+    page.locator('#alert-preferences-open').click();page.locator('#alert-low-days').fill('25');page.locator('#alert-preferences-dialog').get_by_role('button',name='Save shared settings',exact=True).click()
     page.wait_for_function("!document.querySelector('#alert-preferences-dialog').open && !document.querySelector('#refill-alert-refresh').disabled")
     assert page.locator('#refill-alert-count').inner_text()=='1'
     assert {event['kind'] for event in directory[0]['refillAlertEvents']}=={'ack','request','remind','settings'}
