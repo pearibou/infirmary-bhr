@@ -100,20 +100,51 @@ export function appendFileDetails(row,file){
  row.insertCell().textContent=folder||!Number.isFinite(bytes)?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(1)+' MB';
 }
 
-export async function browseFolder(path){
+function folderPicker(chart,root){
+ const picker=$('chart-folder'),attach=$('chart-folder-attach');
+ picker.disabled=false;
+ picker.replaceChildren();
+ picker.onchange=attach.onclick=null;
+ $('chart-folder-label').hidden=!chart||!root;
+ attach.hidden=!chart;
+ if(!chart)return;
+ attach.onclick=()=>{if(!deleting){browser.close();chart.attach();}};
+ if(!root)return;
+ for(const item of chart.folders){
+  picker.add(new Option((item.name||'Drive folder')+(item.id===chart.defaultId?' (default)':''),item.id));
+ }
+ picker.value=root.id;
+ picker.onchange=()=>{
+  const selected=chart.folders.find(item=>item.id===picker.value);
+  if(selected)browseFolder([selected],chart);
+ };
+}
+
+export async function browseFolder(path,chart=null){
  if(deleting)return;
  hideMenu();endDrag();remove.disabled=true;remove.onclick=null;
  const folder=path.at(-1),stamp=++listing,list=$('drive-list'),download=$('drive-download');
  const feedback=$('drive-feedback'),selected=new Set();
- $('drive-title').textContent=folder.name||'Drive folder';
- $('drive-folder-link').href='https://drive.google.com/drive/folders/'+encodeURIComponent(folder.id);
- $('drive-back').disabled=path.length===1;
- $('drive-back').onclick=()=>browseFolder(path.slice(0,-1));
+ folderPicker(chart,path[0]);
+ const upload=$('chart-folder-upload');
+ upload.hidden=!chart||!folder;
+ upload.onclick=chart&&folder?()=>{if(!deleting)chart.upload(folder);}:null;
+ const name=folder?.name||'Drive folder';
+ $('drive-title').textContent=chart?'Documents — '+chart.name+(path.length>1?' / '+name:''):name;
+ const link=$('drive-folder-link');
+ link.hidden=!folder;
+ if(folder)link.href='https://drive.google.com/drive/folders/'+encodeURIComponent(folder.id);
+ else link.removeAttribute('href');
+ $('drive-back').disabled=path.length<=1;
+ $('drive-back').onclick=path.length>1?()=>browseFolder(path.slice(0,-1),chart):null;
  download.disabled=true;
+ download.onclick=null;
  list.replaceChildren();
- feedback.textContent='Loading…';
+ $('drive-details').scrollTop=0;
+ feedback.textContent=folder?'Loading…':'No folders attached to this person.';
  updateWindowTitle(browser);
  showWindow(browser);
+ if(!folder)return;
  try{
   const files=await listDriveFiles(folder.id,true);
   if(stamp!==listing)return;
@@ -122,6 +153,7 @@ export async function browseFolder(path){
   const canTrash=!path.some(item=>item.id===getWorkspaceFolder());
   const rows=new Map();
   const update=()=>{
+   $('chart-folder').disabled=deleting;
    download.disabled=busy||!selected.size;
    remove.disabled=download.disabled||!canTrash;
   };
@@ -173,7 +205,7 @@ export async function browseFolder(path){
    button.textContent=file.name;
    if(file.mimeType==='application/vnd.google-apps.folder'){
     button.textContent='▸ '+file.name;
-    button.onclick=()=>browseFolder([...path,file]);
+    button.onclick=()=>browseFolder([...path,file],chart);
    }else{
     rows.set(file,row);
     row.draggable=canTrash;
@@ -332,6 +364,9 @@ export async function viewDocument(file){
 }
 
 function resetBrowser(){
+ folderPicker(null);
+ $('chart-folder-upload').onclick=null;
+ $('chart-folder-upload').hidden=true;
  endDrag();remove.onclick=null;
  if(confirmTrash.open)confirmTrash.close();
  listing++;

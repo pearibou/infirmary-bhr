@@ -78,3 +78,19 @@ def check_mobile_card(page,mobile_card,text):
     page.set_viewport_size(original_size)
     edit_action.wait_for()
     assert not disclosure.is_visible()
+
+def mock_resident_folders(page):
+    folders=[]
+    def drive(route):
+        request=route.request
+        if request.method=='GET' and 'bhrResidentFolder' in request.url:
+            route.fulfill(json={'files':folders})
+        elif request.method=='POST' and 'bhrResidentFolder' in (request.post_data or ''):
+            data=request.post_data_json
+            assert data['appProperties']['personId'] and data['parents']==['root']
+            folders.append(dict(data,id='resident-'+data['appProperties']['personId']))
+            route.fulfill(json=folders[-1])
+        else:
+            route.fallback()
+    page.route('https://www.googleapis.com/drive/v3/files?*',drive)
+    return folders

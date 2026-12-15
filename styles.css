@@ -389,6 +389,15 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 #drive-details th:nth-child(3){width:175px}
 #drive-details th:nth-child(4){width:90px}
 #drive-details th:last-child{width:80px}
+#chart-folder-label:not([hidden]){display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
+#chart-folder{flex:1;min-width:0;margin:0;font-size:16px;min-height:42px}
+.chart-folder-actions{display:flex;flex-wrap:wrap;gap:6px}
+.chart-folder-actions:has(#chart-folder-attach[hidden]),#chart-folder-upload[hidden]{display:none}
+#drive-browser:has(#chart-folder-label[hidden]):has(#chart-folder-attach:not([hidden])) :is(#drive-details,.viewer-tools>:not([data-close])){display:none}
+html[data-interface=mobile] #drive-browser[open]{padding:10px;overflow:auto}
+html[data-interface=mobile] #drive-browser .dialog-title{margin-bottom:0;padding-bottom:6px;overflow-wrap:anywhere}
+html[data-interface=mobile] #drive-browser .viewer-tools button{font-size:13px;padding:5px;min-height:40px}
+html[data-interface=mobile] #drive-details{min-height:110px}
 #drive-list input{padding:0;box-shadow:none}
 #drive-list button{display:block;width:100%;min-height:0;padding:2px 0;text-align:left;overflow-wrap:anywhere;border:none;box-shadow:none;background:transparent;color:#184577;font:inherit}
 #drive-list button:hover{text-decoration:underline}
@@ -644,3 +653,5 @@ button.more-actions,#drive-list button.more-actions{display:none}
  #roster-dialog .button-row{margin-top:6px}
  #roster-dialog .button-row button{min-height:40px}
 }
+#chart-folder-label[hidden],#chart-folder-attach[hidden]{display:none}
+#drive-browser:has(#chart-folder-label:not([hidden]),#chart-folder-attach:not([hidden])) #drive-title{white-space:normal;overflow-wrap:anywhere}

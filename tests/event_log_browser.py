@@ -1,6 +1,6 @@
 """Protected data is synthetic. Full Event Log JSON/text persistence across users."""
 from playwright.sync_api import sync_playwright
-from browser_helpers import open_bhr,open_event_log,prepare_test_page
+from browser_helpers import mock_resident_folders,open_bhr,open_event_log,prepare_test_page
 import copy,json
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
@@ -29,7 +29,7 @@ with sync_playwright() as p:
             elif '/files/event-text?' in url:route.fulfill(content_type='text/plain',body=backend['text'])
             elif 'alt=media' in url:route.fulfill(json=backend['directory'])
             else:route.fulfill(json={'id':'root','name':'Infirmary-BHR','appProperties':{'bhrWorkspace':'1'},'mimeType':'application/vnd.google-apps.folder','capabilities':{'canAddChildren':True}})
-        page.route('https://www.googleapis.com/**',drive);page.goto('http://127.0.0.1:8000');return context,page
+        page.route('https://www.googleapis.com/**',drive);mock_resident_folders(page);page.goto('http://127.0.0.1:8000');return context,page
     def connect(page):
         page.locator('#google-connect').click();page.locator('#use-drive-root').click();page.wait_for_function("!document.body.classList.contains('drive-locked')");page.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click();open_bhr(page)
     def sync(page):

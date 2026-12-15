@@ -1,4 +1,4 @@
-from browser_helpers import prepare_test_page,unlock_test_drive,open_drive,fill_death_date
+from browser_helpers import mock_resident_folders,prepare_test_page,unlock_test_drive,open_drive,fill_death_date
 """Run against npm start. Requires Python Playwright and Chromium."""
 from playwright.sync_api import sync_playwright
 import json
@@ -8,13 +8,14 @@ with sync_playwright() as p:
     page=context.new_page()
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
-    prepare_test_page(page)
+    prepare_test_page(page);mock_resident_folders(page)
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,profile=True)
     page.locator('#add-person').click()
     page.get_by_label('Preferred name').fill('Brother Test')
     page.get_by_label('Additional information').fill('Test entry only')
     page.locator('#person-dialog').get_by_role('button',name='Add person',exact=True).click()
+    page.locator('#person-dialog').wait_for(state='hidden')
     page.get_by_label('New note').fill('First observation <script>alert(1)</script>')
     page.get_by_label('New note').press('Enter')
     page.get_by_label('New note').fill('Second observation')

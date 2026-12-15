@@ -1,5 +1,5 @@
-import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.35';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.35';
+import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.48';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.48';
 import {initFax,faxSession} from './fax.js?v=0.31.24';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.46';
@@ -24,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.44';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.45';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.48';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.44';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.45';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
@@ -34,7 +34,7 @@ import {initDesktopNotes,renderDesktopNotes,closeDesktopMenu,prepareStickyEditor
 import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.31.1';
 import {validatePhoto} from './photos.js?v=0.31.1';
 import './windows.js?v=0.31.31';
-import {emptyDirectory,validateDirectory,personName,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
+import {emptyDirectory,validateDirectory,personName,personSelectionLabel,birthDateError,parseFolder,mergeDirectories,personAgeLine,deathDateError,currentNoteText,currentNoteTime,canEditNote,editNote,deleteDirectoryEntry,compareDirectoryPeople,deathDateParts,formatDeathDate} from './model.js?v=0.31.1';
 import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspaceFolder,disconnect,preparePicker,pickFolder,hasDriveAccess,uploadPersonFile,ensureResidentFolder,getCurrentUser,loadCurrentUser,readPersonPhoto} from './drive.js?v=0.31.30';
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
@@ -125,12 +125,15 @@ function renderDetail(){
   const documentsLink=element('button','Documents','mobile-documents-link');
   documentsLink.type='button';
   documentsLink.prepend(smallIcon('document'));
-  documentsLink.onclick=()=>{
-    folderSection.scrollIntoView({block:'start'});
-    attach.focus({preventScroll:true});
-  };
+  const folders=[...(person.driveFolders||[])].sort((a,b)=>Number(b.id===person.residentFolderId)-Number(a.id===person.residentFolderId));
+  const showDocuments=folder=>browseFolder(folder?[folder]:[],{
+    name:personSelectionLabel(person),folders,defaultId:person.residentFolderId,
+    attach:()=>openPersonFolder(person.id),
+    upload:target=>openUpload(person.id,target)
+  });
+  documentsLink.onclick=()=>showDocuments(folders[0]);
   navigation.append(documentsLink);
-  for(const folder of person.driveFolders||[]){const row=element('div',undefined,'folder-entry'),detach=element('button','×','detach-folder');detach.type='button';detach.title='Detach folder';detach.setAttribute('aria-label','Detach folder '+(folder.name||'Drive folder'));detach.onclick=()=>openDetachFolder(person.id,folder.id);const link=element('a',folder.name||'Drive folder','folder-link');link.href=`https://drive.google.com/drive/folders/${encodeURIComponent(folder.id)}`;link.target='_blank';link.rel='noopener noreferrer';link.onclick=event=>{event.preventDefault();browseFolder([folder]);};row.append(detach,link);folderSection.append(row);}
+  for(const folder of folders){const row=element('div',undefined,'folder-entry'),detach=element('button','×','detach-folder');detach.type='button';detach.title='Detach folder';detach.setAttribute('aria-label','Detach folder '+(folder.name||'Drive folder'));detach.onclick=()=>openDetachFolder(person.id,folder.id);const link=element('a',folder.name||'Drive folder','folder-link');link.href=`https://drive.google.com/drive/folders/${encodeURIComponent(folder.id)}`;link.target='_blank';link.rel='noopener noreferrer';link.onclick=event=>{event.preventDefault();showDocuments(folder);};if(folder.id!==person.residentFolderId)row.append(detach);row.append(link);folderSection.append(row);}
   if(!person.driveFolders?.length)folderSection.append(element('p','No folders attached.','muted'));
   const documents=element('section',undefined,'clinical-documents');panel.append(documents);chartDocuments(documents,person.id);
   if(person.info)panel.append(element('p',person.info,'info'));
@@ -179,6 +182,7 @@ $('#person-deceased').onchange=updateDeathFields;
 function clearPhotoPreview(){if(photoPreviewUrl)URL.revokeObjectURL(photoPreviewUrl);photoPreviewUrl=undefined;delete $('#person-photo-preview').dataset.photoFile;$('#person-photo-preview').replaceChildren();}
 function showPhotoPreview(person){const preview=$('#person-photo-preview');preview.textContent=person?initials(person):'＋';if(person?.photo)displayPhoto(preview,person);}
 $('#person-photo').onchange=async()=>{const file=$('#person-photo').files[0];clearPhotoPreview();if(!file){showPhotoPreview(data.people.find(p=>p.id===editPersonId));return;}try{await validatePhoto(file);if($('#person-photo').files[0]!==file)return;photoPreviewUrl=URL.createObjectURL(file);const image=element('img');image.src=photoPreviewUrl;image.alt='Selected profile photo preview';$('#person-photo-preview').replaceChildren(image);$('#person-error').textContent='';}catch(error){if($('#person-photo').files[0]!==file)return;$('#person-error').textContent=error.message;$('#person-photo').value='';showPhotoPreview(data.people.find(p=>p.id===editPersonId));}};
+$('#person-dialog').addEventListener('cancel',event=>{if(personSaveBusy)event.preventDefault();});
 $('#person-dialog').addEventListener('close',()=>{if(!personSaveBusy)clearPhotoPreview();});
 $('#person-form').onsubmit=async event=>{
   event.preventDefault();if(personSaveBusy)return;
@@ -195,11 +199,26 @@ $('#person-form').onsubmit=async event=>{
     let person=data.people.find(p=>p.id===id);
     if(editPersonId&&!person)throw new Error('This record was deleted while you were editing.');
     if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed while you were editing. Reopen it to review the latest details.');
-    let photo=person?.photo,managedFolder;let folder;
-    if(file){if(!hasDriveAccess())throw new Error('Connect Google Drive before saving a photo. Your form has been kept.');await validatePhoto(file);managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});if(saveEpoch!==sessionEpoch)return;folder=managedFolder.id;$('#person-error').textContent='Uploading photo directly to Drive…';const photoActor=getCurrentUser(),uploaded=await uploadPersonFile(folder,file);if(saveEpoch!==sessionEpoch)return;if(uploaded.id)appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);if(!uploaded.id)throw new Error('Google did not return a photo file ID.');photo={fileId:uploaded.id,folderId:folder};}
-    if(uploads.length){
-      managedFolder??=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
+    let photo=person?.photo,managedFolder;
+    if(file){
+      if(!hasDriveAccess())throw new Error('Connect Google Drive before saving a photo. Your form has been kept.');
+      await validatePhoto(file);
       if(saveEpoch!==sessionEpoch)return;
+    }
+    if(!person||file||uploads.length){
+      $('#person-error').textContent='Preparing the patient folder in Infirmary-BHR…';
+      managedFolder=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
+      if(saveEpoch!==sessionEpoch)return;
+    }
+    if(file){
+      $('#person-error').textContent='Uploading photo directly to Drive…';
+      const folder=managedFolder.id,photoActor=getCurrentUser(),uploaded=await uploadPersonFile(folder,file);
+      if(saveEpoch!==sessionEpoch)return;
+      if(!uploaded.id)throw new Error('Google did not return a photo file ID.');
+      appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);
+      photo={fileId:uploaded.id,folderId:folder};
+    }
+    if(uploads.length){
       for(const [index,{entry,policy,care}] of uploads.entries()){
         $('#person-error').textContent='Uploading document '+(index+1)+' of '+uploads.length+'…';
         const uploaded=await uploadPersonFile(managedFolder.id,entry.file);
@@ -215,7 +234,7 @@ $('#person-form').onsubmit=async event=>{
     const next=structuredClone(data);person=next.people.find(p=>p.id===id);
     if(editPersonId&&!person)throw new Error('This record was deleted during the upload. Uploaded files remain in Drive.');
     if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during the upload. Uploaded files remain in Drive. Reopen the record before saving details.');
-    const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)Object.assign(updated,changeFolderLink(updated,{id:managedFolder.id,name:managedFolder.name},true));
+    const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)linkResidentFolder(updated,managedFolder);
     if(person)next.people[next.people.findIndex(p=>p.id===id)]=updated;else next.people.push(updated);
     if(save(next)){
       const editingSame=selected===id;
@@ -453,9 +472,13 @@ scheduleAutoSync();
 setInterval(()=>{if(workspaceReady&&!hasDriveAccess())lockWorkspace();},1000);
 // Refresh derived ages after midnight without replacing an in-progress note.
 setInterval(()=>{const p=data.people.find(p=>p.id===selected),field=$('.age');if(field&&p){field.textContent=personAgeLine(p);}},60000);
+function linkResidentFolder(person,folder){
+  Object.assign(person,changeFolderLink(person,{id:folder.id,name:folder.name},true));
+  person.residentFolderId=folder.id;
+}
 let detachFolderTarget=null;
 function openDetachFolder(personId,folderId){if(!workspaceReady)return;const person=data.people.find(p=>p.id===personId),folder=person?.driveFolders?.find(f=>f.id===folderId);if(!folder)return;detachFolderTarget={personId,folderId};$('#detach-folder-subject').textContent=personName(person)+' · '+(folder.name||'Drive folder');$('#detach-folder-error').textContent='';$('#detach-folder-dialog').showModal();}
-$('#detach-folder-confirm').onclick=()=>{if(!workspaceReady||!detachFolderTarget)return;const {personId,folderId}=detachFolderTarget,next=structuredClone(data),person=next.people.find(p=>p.id===personId),folder=person?.driveFolders?.find(f=>f.id===folderId);if(!folder){$('#detach-folder-error').textContent='This folder is no longer attached to this chart.';return;}Object.assign(person,changeFolderLink(person,folder,false));if(save(next)){$('#detach-folder-dialog').close();renderKeepingDraft();runSync();}else $('#detach-folder-error').textContent='The detachment could not be saved. The folder link is unchanged.';};
+$('#detach-folder-confirm').onclick=()=>{if(!workspaceReady||!detachFolderTarget)return;const {personId,folderId}=detachFolderTarget,next=structuredClone(data),person=next.people.find(p=>p.id===personId),folder=person?.driveFolders?.find(f=>f.id===folderId);if(folder&&folderId===person.residentFolderId){$('#detach-folder-error').textContent='The default patient folder must stay linked.';return;}if(!folder){$('#detach-folder-error').textContent='This folder is no longer attached to this chart.';return;}Object.assign(person,changeFolderLink(person,folder,false));if(save(next)){$('#detach-folder-dialog').close();renderKeepingDraft();runSync();}else $('#detach-folder-error').textContent='The detachment could not be saved. The folder link is unchanged.';};
 $('#detach-folder-dialog').addEventListener('close',()=>{detachFolderTarget=null;$('#detach-folder-subject').textContent='';$('#detach-folder-error').textContent='';});
 function openPersonFolder(id){folderTarget=id;$('#folder-form').reset();$('#folder-error').textContent='';$('#folder-dialog').showModal();}
 function attachFolder(folder){
@@ -478,7 +501,7 @@ function connection(){if(!navigator.onLine)$('#connection').textContent='Offline
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Offline caching unavailable. Use HTTPS or localhost.'));
 
 
-function openUpload(id){
+function openUpload(id,target=null){
   if(uploading){$('#upload-dialog').showModal();return;}
   const person=data.people.find(p=>p.id===id);
   if(!person){toast('This person was removed.');return;}
@@ -486,7 +509,13 @@ function openUpload(id){
   uploadPersonId=id;$('#upload-form').reset();$('#upload-status').textContent='';$('#upload-person-name').textContent='For '+personName(person);
   const select=$('#upload-folder');select.replaceChildren();
   const defaultOption=element('option','Resident folder in Infirmary-BHR (default)');defaultOption.value='__resident_default__';select.append(defaultOption);
-  for(const folder of person.driveFolders||[]){const option=element('option',folder.name||'Drive folder');option.value=folder.id;select.append(option);}
+  for(const folder of person.driveFolders||[]){
+    if(folder.id!==person.residentFolderId)select.add(new Option(folder.name||'Drive folder',folder.id));
+  }
+  if(target&&target.id!==person.residentFolderId){
+    if(![...select.options].some(option=>option.value===target.id))select.add(new Option(target.name,target.id));
+    select.value=target.id;
+  }else select.value=defaultOption.value;
   $('#upload-dialog').showModal();
 }
 $('#upload-form').onsubmit=async event=>{
@@ -494,7 +523,7 @@ $('#upload-form').onsubmit=async event=>{
   const file=$('#upload-file').files[0],destination=$('#upload-folder').value;let folder=destination;if(!file||!folder)return;
   const uploadEpoch=sessionEpoch;uploading=true;fillSettings();$('#upload-submit').disabled=true;$('#upload-file').disabled=true;$('#upload-folder').disabled=true;$('#upload-status').textContent='Uploading directly to Google Drive… Keep this page open.';
   const actor=getCurrentUser();
-  try{if(destination==='__resident_default__'){const p=data.people.find(p=>p.id===uploadPersonId);if(!p)throw new Error('This person was removed.');const target=await ensureResidentFolder(p);if(uploadEpoch!==sessionEpoch)return;folder=target.id;const next=structuredClone(data),resident=next.people.find(p=>p.id===uploadPersonId);if(!resident)throw new Error('This person was removed.');Object.assign(resident,changeFolderLink(resident,{id:target.id,name:target.name},true));if(!save(next))throw new Error('The resident folder could not be linked.');renderKeepingDraft();}const uploaded=await uploadPersonFile(folder,file);if(uploadEpoch!==sessionEpoch)return;appendActivity('file.uploaded','file',uploaded.id||'unknown-file','File uploaded to Drive folder '+folder,uploadPersonId,actor);runSync();$('#upload-status').textContent='Uploaded to Google Drive: '+file.name;$('#upload-file').value='';toast('File uploaded to Google Drive.');}
+  try{if(destination==='__resident_default__'){const p=data.people.find(p=>p.id===uploadPersonId);if(!p)throw new Error('This person was removed.');const target=await ensureResidentFolder(p);if(uploadEpoch!==sessionEpoch)return;folder=target.id;const next=structuredClone(data),resident=next.people.find(p=>p.id===uploadPersonId);if(!resident)throw new Error('This person was removed.');linkResidentFolder(resident,target);if(!save(next))throw new Error('The resident folder could not be linked.');renderKeepingDraft();}const uploaded=await uploadPersonFile(folder,file);if(uploadEpoch!==sessionEpoch)return;appendActivity('file.uploaded','file',uploaded.id||'unknown-file','File uploaded to Drive folder '+folder,uploadPersonId,actor);runSync();$('#upload-status').textContent='Uploaded to Google Drive: '+file.name;$('#upload-file').value='';toast('File uploaded to Google Drive.');}
   catch(error){if(uploadEpoch===sessionEpoch)$('#upload-status').textContent=error.message;}
   finally{uploading=false;fillSettings();$('#upload-submit').disabled=false;$('#upload-file').disabled=false;$('#upload-folder').disabled=false;}
 };
@@ -566,8 +595,8 @@ initUnsorted({
  link:(id,folder)=>{
   const next=structuredClone(data),person=next.people.find(item=>item.id===id);
   if(!person)throw new Error('This person was removed from the directory.');
-  if(person.driveFolders?.some(item=>item.id===folder.id))return;
-  Object.assign(person,changeFolderLink(person,{id:folder.id,name:folder.name},true));
+  if(person.residentFolderId===folder.id&&person.driveFolders?.some(item=>item.id===folder.id))return;
+  linkResidentFolder(person,folder);
   if(!save(next))throw new Error('Could not link the folder to the record.');
   renderKeepingDraft();
  }
