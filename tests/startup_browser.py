@@ -27,6 +27,7 @@ with sync_playwright() as p:
               const heading=this.querySelector('h1');
               const card=window.splashes.at(-1);
               card.titleFits=heading.scrollWidth<=heading.clientWidth;
+              card.title=heading.textContent;
               card.credit=this.querySelector('.startup-credit').textContent;
               const bar=this.querySelector('.startup-stripes>div');
               const fill=bar.getAnimations().find(a=>a.animationName==='startup-fill');
@@ -58,7 +59,8 @@ with sync_playwright() as p:
             card,=page.evaluate('window.splashes')
             assert card['visible'] and card['fits']
             assert card['version']==page.locator('#about-version').text_content()
-            assert card['titleFits'] and card['credit']=='© Mepkin Abbey 2026.'
+            assert card['titleFits'] and card['credit']=='© Mepkin Abbey 2026'
+            assert card['title'].endswith('The Brother Health Record System')
             if not reduced:
                 start,mid,end=card['fill']
                 assert '100%' in start and '50%' in mid and '100%' not in end and '50%' not in end

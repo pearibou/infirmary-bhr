@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.50
+
+- Remove the trailing periods from the startup title and copyright.
+
 ## 0.31.49
 
 - Improve mobile archive and draft navigation, weekly day selection, rundown reordering, fax layouts, ICD reference browsing and bulk file selection.
