@@ -1,5 +1,5 @@
-import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.32';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.33';
+import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.35';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.35';
 import {initFax,faxSession} from './fax.js?v=0.31.24';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.7';
@@ -24,7 +24,7 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=fy2027';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.32';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.35';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.32';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';

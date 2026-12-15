@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.35 — 2026-12-15
+
+- Render PDFs inside the mobile document window with page navigation and zoom. Keep the native desktop viewer.
+
 ## 0.31.34 — 2026-12-15
 
 - Separate the mobile directory and patient chart, preserve search and scroll position, and add a Documents shortcut.
