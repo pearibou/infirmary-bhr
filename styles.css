@@ -530,3 +530,7 @@ button.more-actions,#drive-list button.more-actions{display:none}
 }
 @keyframes startup-bar{to{background-position:12px 0}}
 @keyframes startup-fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+.menubar #app-menu.in-preferences > button,
+#alert-preferences-dialog [hidden]{display:none}
+.menubar #app-menu #preferences-back{border-bottom:1px solid #999;margin-bottom:3px}

@@ -41,7 +41,9 @@ with sync_playwright() as p:
             assert not sounds,sounds
         unlock_test_drive(page,open_records=False)
         page.locator('#app-menu-toggle').click()
-        page.locator('#preferences-open').click()
+        page.locator('#preferences-open').click();page.locator('[data-preference="startup"]').click()
+        assert not page.locator('#organization-form').is_visible()
+        page.locator('#startup-splash').uncheck()
         option=page.get_by_label('Play startup sound',exact=True)
         assert option.is_checked()
         option.uncheck()
@@ -63,6 +65,8 @@ with sync_playwright() as p:
         assert 'Test finished' in page.locator('#startup-sound-status').inner_text()
         page.reload()
         page.locator('#drive-dialog').wait_for()
+        assert page.locator('#startup').count()==0
+        assert page.evaluate('localStorage.getItem("infirmary.startupSplash")')=='off'
         assert page.evaluate('contexts.length')==0 and not option.is_checked()
         assert not errors,errors
         if allowed:

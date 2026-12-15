@@ -50,7 +50,7 @@ with sync_playwright() as p:
     assert '555 0100 (ext. 42)' in page.locator('#about-organization').inner_text()
     page.locator('#about-dialog [data-close]').click()
     page.locator('#app-menu-toggle').click()
-    page.locator('#preferences-open').click()
+    page.locator('#preferences-open').click();page.locator('[data-preference="organization"]').click()
     for key in ['address','phone','extension','fax','email']:
         assert page.locator('#organization-'+key).input_value()==organization[key]
     assert page.locator('textarea#organization-address').input_value()==organization['address']

@@ -9,7 +9,7 @@ import {createSharedPresence} from './shared-presence.js?v=0.31.1';
 import {initImmunizations,immunizationsSession,openImmunizations} from './immunizations.js?v=0.31.1';
 import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.21';
 import {loadSyncInterval,validSyncInterval,syncDescription,SYNC_PREFERENCE_KEY} from './sync-preferences.js?v=0.31.1';
-import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.14';
+import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.42';
 import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1';
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
@@ -28,7 +28,7 @@ import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDem
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.15';
 import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.32';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
-import {closeAppMenu} from './app-menu.js?v=0.31.31';
+import {closeAppMenu} from './app-menu.js?v=0.31.42';
 import {recordChanges,createEvent,mergeEventLogs} from './events.js?v=0.31.1';
 import {initDesktopNotes,renderDesktopNotes,closeDesktopMenu,prepareStickyEditor,stickyDrawing,clearStickyState} from './sticky.js?v=0.31.32';
 import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.31.1';
