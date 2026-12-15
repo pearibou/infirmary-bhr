@@ -539,9 +539,9 @@ function lockWorkspace(){
   closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);faxSession(false);unsortedSession(false);clearViewer();icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
   if(!hasDriveAccess()){connected=false;clearPhotos();$('#current-user').textContent='';}
   workspaceReady=false;document.body.classList.add('drive-locked');$('.desktop').inert=true;closeDesktopMenu();closeAppMenu();
-  for(const dialog of document.querySelectorAll('dialog'))if(dialog.id!=='drive-dialog'&&dialog.open)dialog.close();
+  for(const dialog of document.querySelectorAll('dialog'))if(dialog.id!=='drive-dialog'&&dialog.id!=='startup'&&dialog.open)dialog.close();
   $('#connection-required').hidden=false;$('#drive-dialog [data-close]').disabled=true;fillSettings();
-  if(!$('#drive-dialog').open&&!choosingFolder)$('#drive-dialog').showModal();
+  if(!$('#startup')&&!$('#drive-dialog').open&&!choosingFolder)$('#drive-dialog').showModal();
 }
 function unlockWorkspace(){const opening=!workspaceReady;workspaceReady=true;setOrganization(data.organization);document.body.classList.remove('drive-locked');$('.desktop').inert=storageFailed;$('#connection-required').hidden=true;$('#drive-dialog [data-close]').disabled=false;fillSettings();vitalsSession(true);documentsSession(true);medicationsSession(true);historySession(true);immunizationsSession(true);calendarSession(true);rundownSession(true);faxSession(true);unsortedSession(true);icdLookupSession(true);refillAlertsSession(true);if(opening)renderKeepingDraft();}
 $('#drive-dialog').addEventListener('cancel',event=>{if(!workspaceReady)event.preventDefault();});
@@ -591,6 +591,9 @@ initImmunizations({people:()=>data.people,personName,activity:(...args)=>{append
 initMedications({alertSettings:()=>alertSettings(data.refillAlertEvents),people:()=>data.people,personName,activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('medications',value),notice:toast,link:(id,link)=>{const next=structuredClone(data),person=next.people.find(person=>person.id===id);if(!person)throw new Error('This person was removed.');person.medicationSheet=link;person.updatedAt=new Date(Math.max(Date.now(),Date.parse(person.updatedAt)+1)).toISOString();if(!save(next))throw new Error('The medication sheet exists, but its directory link could not be saved. Retry after resolving storage.');renderKeepingDraft();runSync();}});
 initRefillAlerts({getSyncInterval:()=>autoSyncSeconds,setSyncInterval:saveSyncInterval,people:()=>data.people,directory:()=>data,personName,busy:value=>externalBusy('refill-alerts',value),sync:async()=>{if(!await runSync())throw new Error('Directory sync failed. Retry before changing shared alert state.');},commit:async entries=>{if(!workspaceReady||!hasDriveAccess())throw new Error('Reconnect first.');const next={...data,refillAlertEvents:mergeAlertEvents(data.refillAlertEvents,entries)};if(!save(next))throw new Error('Could not save alert state.');if(!await runSync())throw new Error('Saved locally; shared sync is pending. Retry directory sync.');}});
 initOrganization({directory:()=>data,busy:value=>externalBusy('organization',value),sync:async()=>{if(!await runSync())throw new Error('Directory sync failed. Retry before changing organization info.');},commit:async organization=>{if(!workspaceReady)throw new Error('Reconnect first.');if(!save({...data,organization}))throw new Error('Organization info could not be saved.');if(!await runSync())throw new Error('Saved in this session; Drive sync is pending. Retry sync before signing out.');}});
+$('#startup')?.addEventListener('close',()=>{
+  if(!workspaceReady&&!choosingFolder&&!$('#drive-dialog').open)$('#drive-dialog').showModal();
+},{once:true});
 lockWorkspace();readyGoogle();
 
 function appendActivity(action,type,id,summary,personId,user=getCurrentUser()){

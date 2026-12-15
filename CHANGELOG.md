@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.36 — 2026-12-15
+
+- Show a brief animated abbey welcome card before sign-in on launch and reload, with a static reduced-motion version.
+
 ## 0.31.35 — 2026-12-15
 
 - Render PDFs inside the mobile document window with page navigation and zoom. Keep the native desktop viewer.
