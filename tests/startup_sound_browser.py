@@ -40,7 +40,10 @@ with sync_playwright() as p:
         option.uncheck()
         assert page.evaluate('sounds')==sounds
         result=page.locator('#startup-result').inner_text()
-        assert ('completed' if allowed else '350 ms') in result,result
+        if allowed:
+            assert 'completed' in result and 'ready in' in result,result
+        else:
+            assert 'suspended for 1,500 ms' in result or 'blocked audible autoplay' in result,result
         test=page.get_by_role('button',name='Test sound',exact=False)
         if allowed:test.click()
         else:test.tap()
@@ -53,5 +56,27 @@ with sync_playwright() as p:
         page.locator('#drive-dialog').wait_for()
         assert page.evaluate('contexts.length')==0 and not option.is_checked()
         assert not errors,errors
+        if allowed:
+            for delay,expected in [(600,'completed'),(-1,'blocked audible autoplay')]:
+                probe=browser.new_page(service_workers='block')
+                prepare_test_page(probe)
+                probe.add_init_script('''if(window===top){
+                  const delay=DELAY;
+                  window.AudioContext=class extends AudioContext{
+                    get state(){return this.ready?super.state:'suspended';}
+                    async resume(){
+                      if(delay<0)throw new DOMException('Denied','NotAllowedError');
+                      await new Promise(resolve=>setTimeout(resolve,delay));
+                      this.ready=true;
+                      return super.resume();
+                    }
+                  };
+                }'''.replace('DELAY',str(delay)))
+                probe.goto('http://127.0.0.1:8000')
+                probe.wait_for_function("document.querySelector('#startup-result').textContent.length>0",timeout=6000)
+                message=probe.locator('#startup-result').text_content()
+                assert expected in message,message
+                if delay>0:assert int(message.split()[-2])>=delay,message
+                probe.close()
         browser.close()
 print('PASS: startup sound, blocked autoplay, automatic cleanup and saved opt-out')
