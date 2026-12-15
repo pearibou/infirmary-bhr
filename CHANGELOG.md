@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.37 — 2026-12-15
+
+- Extend the welcome card to 1.6 seconds with a filling barber pole, updated title and Mepkin Abbey copyright.
+
 ## 0.31.36 — 2026-12-15
 
 - Show a brief animated abbey welcome card before sign-in on launch and reload, with a static reduced-motion version.
