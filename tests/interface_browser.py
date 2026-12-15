@@ -14,7 +14,9 @@ with sync_playwright() as p:
     loc=page.locator
     def mode(value,apply=True):
         loc('#app-menu-toggle').tap()
+        assert loc('#interface-open').inner_text()=='Viewing mode…'
         loc('#interface-open').tap()
+        assert loc('#interface-title').inner_text()=='Viewing mode'
         loc(f'#interface-form [value="{value}"]').check()
         loc('#interface-form button[type=submit]' if apply else '#interface-form [data-close]').tap()
     def layout():

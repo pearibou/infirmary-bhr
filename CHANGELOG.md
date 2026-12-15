@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.40 — 2026-12-15
+
+- Allow 1,500 ms for startup audio, report readiness and browser restrictions, and rename Interface mode to Viewing mode.
+
 ## 0.31.39 — 2026-12-15
 
 - Add an on-demand sound test and show the browser’s startup audio result in Preferences.
