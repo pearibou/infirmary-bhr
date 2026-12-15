@@ -1,5 +1,10 @@
 # Version history
 
+## 0.31.53
+
+- Show running BMI on height and weight entries and in Plot trends. Use measurements available at each observation.
+- Keep the desktop file and Trash drag targets stable across their artwork and labels.
+
 ## 0.31.52
 
 - Center the About emblem on the breezeway. Open recognized BHR files in their own readers and format validated JSON copies as read-only previews.

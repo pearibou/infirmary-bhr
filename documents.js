@@ -81,8 +81,8 @@ export function initDocuments(options){
     const items=[...context.querySelectorAll('button:not(:disabled):not([hidden])')],index=items.indexOf(document.activeElement);
     if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();items[(index+(event.key==='ArrowDown'?1:items.length-1))%items.length]?.focus();}
   });
-  $('#desktop-trash').addEventListener('dragover',event=>{if(dragged){event.preventDefault();event.dataTransfer.dropEffect='move';}});
-  $('#desktop-trash').addEventListener('drop',event=>{if(!dragged)return;event.preventDefault();const file=dragged;endDrag();handleAction(file,'trash');});
+  for(const type of ['dragenter','dragover'])$('#desktop-trash').addEventListener(type,event=>{if(dragged){event.preventDefault();event.dataTransfer.dropEffect='move';}});
+  $('#desktop-trash').addEventListener('drop',event=>{if(!dragged)return;event.preventDefault();event.stopPropagation();const file=dragged;endDrag();handleAction(file,'trash');});
   $('.desktop').addEventListener('dragover',event=>{if(dragged&&!event.target.closest('.desktop-icon,dialog,.window'))event.preventDefault();});
   $('.desktop').addEventListener('drop',event=>{if(!dragged||event.target.closest('.desktop-icon,dialog,.window'))return;event.preventDefault();const file=dragged;endDrag();moveFile(file,'root');});
   window.addEventListener('beforeunload',event=>{if(dirty||noteDrafts.size||busy){event.preventDefault();event.returnValue='';}});
@@ -177,7 +177,7 @@ function fileIcon(file,view=null){
     context.hidden=false;context.style.left=Math.max(0,Math.min(event.clientX,innerWidth-context.offsetWidth-8))+'px';context.style.top=Math.max($('.menubar').getBoundingClientRect().bottom,Math.min(event.clientY,innerHeight-context.offsetHeight-8))+'px';context.querySelector('button').focus();
   };
   button.draggable=allowed(file);
-  button.addEventListener('dragstart',event=>{if(!allowed(file)||event.target.closest('input')){event.preventDefault();return;}dragged=file;document.body.classList.add('dragging-entry');event.dataTransfer.setData('application/x-bhr-drive-file',file.id);event.dataTransfer.effectAllowed='move';});
+  button.addEventListener('dragstart',event=>{if(!allowed(file)||event.target.closest('input')){event.preventDefault();return;}dragged=file;document.body.classList.add('dragging-entry');event.dataTransfer.setData('application/x-bhr-drive-file','move');event.dataTransfer.effectAllowed='move';});
   button.addEventListener('dragend',endDrag);
   if(folder(file)){
     button.addEventListener('dragover',event=>{if(dragged&&dragged.id!==file.id){event.preventDefault();button.classList.add('drop-ready');}});

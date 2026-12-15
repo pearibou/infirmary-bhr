@@ -127,7 +127,7 @@ with sync_playwright() as p:
         for label,value in values.items():form.get_by_label(label,exact=True).fill(value)
         page.locator('#vitals-save').click();page.wait_for_function("!document.querySelector('#vitals-form-dialog').open && !document.querySelector('#vitals-add').disabled")
     add({'Measurement date and time':'2026-11-01T09:00','Pulse · bpm':'72','Systolic':'120','Diastolic':'80','Weight':'154.3','Temperature':'98.6'})
-    add({'Measurement date and time':'2026-11-03T09:00','Pulse · bpm':'80','Systolic':'130','Diastolic':'85'})
+    add({'Measurement date and time':'2026-11-03T09:00','Height':'70','Pulse · bpm':'80','Systolic':'130','Diastolic':'85'})
     before=copy.deepcopy(grids);before_batches=len(batches)
     bar=page.locator('#vitals-dialog .vitals-actions').first.bounding_box();button=page.locator('#vitals-trends').bounding_box();assert button['x']>page.locator('#vitals-refresh').bounding_box()['x']
     page.locator('#vitals-trends').click();assert page.locator('#vital-trends-title').inner_text().startswith('Vital-sign trends — Synthetic John') and 'John Smith' in page.locator('#vital-trends-title').inner_text()
@@ -143,6 +143,9 @@ with sync_playwright() as p:
     page.locator('#vital-trends-graph circle').first.click()
     assert 'Estimated MAP' in page.locator('#vital-trends-point').inner_text() and '93 mmHg' in page.locator('#vital-trends-point').inner_text()
     assert '120/80 mmHg' in page.locator('#vital-trends-point').inner_text()
+    page.locator('#vital-trends-type').select_option('bmi')
+    page.locator('#vital-trends-graph circle').click()
+    assert '22.1 kg/m²' in page.locator('#vital-trends-point').inner_text()
     page.locator('#vital-trends-type').select_option('weight');page.locator('#vital-trends-units').select_option('kg');page.locator('#vital-trends-graph circle').click();assert '69.99 kg' in page.locator('#vital-trends-point').inner_text()
     page.locator('#vital-trends-type').select_option('oxygenSaturation');assert page.locator('#vital-trends-print').is_disabled() and 'No oxygen' in page.locator('#vital-trends-status').inner_text()
     page.locator('#vital-trends-type').select_option('map');page.locator('#vital-trends-dialog').screenshot(path='/tmp/bhr-vital-trends.png')
