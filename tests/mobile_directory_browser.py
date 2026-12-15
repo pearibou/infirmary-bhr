@@ -48,7 +48,7 @@ with sync_playwright() as p:
     assert loc('#chart-back-name').inner_text()=='Resident 14'
     assert loc('.chart-navigation button:visible').count()==6
     assert loc('#detail').evaluate('el=>el.scrollWidth<=el.clientWidth')
-    loc('.mobile-documents-link').tap()
+    loc('.chart-documents-link').tap()
     assert 'Resident 14' in loc('#drive-title').inner_text()
     assert loc('#chart-folder-attach').is_visible()
     assert loc('#chart-folder option').all_text_contents()==['Scans','Reports']
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     loc('#directory-back').tap()
     loc('#people [data-person-id=id15]').tap()
     assert loc('.note-form input').input_value()==''
-    loc('.mobile-documents-link').tap()
+    loc('.chart-documents-link').tap()
     assert loc('#chart-folder').is_hidden() and not loc('#drive-list tr').count()
     assert 'Resident 15' in loc('#drive-title').inner_text()
     loc('#chart-folder-attach').tap()
@@ -91,7 +91,12 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':1250,'height':900})
     page.wait_for_selector('html[data-interface=desktop]')
     assert loc('.directory').is_visible() and loc('#detail').is_visible()
-    assert loc('#directory-back').is_hidden() and loc('.mobile-documents-link').is_hidden()
+    assert loc('#directory-back').is_hidden() and loc('.chart-documents-link').is_visible()
+    loc('#people [data-person-id=id14]').click()
+    loc('.chart-documents-link').click()
+    assert 'Resident 14' in loc('#drive-title').inner_text()
+    assert loc('#chart-folder option').all_text_contents()==['Scans','Reports']
+    loc('#drive-browser [data-close]').click()
     page.set_viewport_size({'width':320,'height':640})
     loc('#directory-back').tap()
     loc('#search').fill('No such name')
@@ -101,7 +106,7 @@ with sync_playwright() as p:
     loc('#person-submit').tap()
     loc('#directory-back').wait_for()
     assert loc('#chart-back-name').inner_text()=='Newtest'
-    loc('.mobile-documents-link').tap()
+    loc('.chart-documents-link').tap()
     assert len(managed)==1 and loc('#chart-folder').input_value()==managed[0]['id']
     assert loc('#chart-folder-attach').is_visible()
     loc('#drive-browser [data-close]').tap()

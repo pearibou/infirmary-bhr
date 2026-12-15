@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.54
+
+- Open patient folders from the Documents button beside Immunizations on desktop.
+
 ## 0.31.53
 
 - Show running BMI on height and weight entries and in Plot trends. Use measurements available at each observation.

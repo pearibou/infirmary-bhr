@@ -482,7 +482,7 @@ button.more-actions,#drive-list button.more-actions{display:none}
 }
 
 /* In Mobile mode, keep one directory and one chart in the existing record window. */
-#chart-back-bar,.chart-navigation button.mobile-documents-link:has(svg){display:none}
+#chart-back-bar{display:none}
 @media screen{
  html[data-interface=mobile] #records-window .workspace{display:flex;flex-direction:column;overflow:hidden;min-height:0}
  html[data-interface=mobile] .workspace>.directory{flex:1;max-height:none;min-height:0;border:0;overflow:auto}

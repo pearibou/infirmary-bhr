@@ -128,7 +128,7 @@ with sync_playwright() as p:
     assert len(book['sheets'])==1 and grids[0]==[]
     page.locator('#medications-dialog [data-close]').click();open_bhr(page)
     page.locator('.person strong').filter(has_text='Synthetic John').click()
-    nav=page.locator('.chart-navigation');assert nav.get_by_role('button').all_text_contents()==['Demographics','Vital Signs','Medications','Medical History','Immunizations']
+    nav=page.locator('.chart-navigation');assert nav.get_by_role('button').all_text_contents()==['Demographics','Vital Signs','Medications','Medical History','Immunizations','Documents']
     nav.get_by_role('button',name='Medications',exact=True).click();page.get_by_role('button',name='+ Add medication list',exact=True).wait_for()
     assert len(book['sheets'])==1 and grids[0]==[] and page.locator('#med-controls').is_hidden()
     grids[0]=[['Synthetic existing content']]
