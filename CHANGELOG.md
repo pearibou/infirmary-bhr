@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.38 — 2026-12-15
+
+- Play a soft 1.2-second D major startup chime when autoplay is available. Preferences can silence it for this browser.
+
 ## 0.31.37 — 2026-12-15
 
 - Extend the welcome card to 1.6 seconds with a filling barber pole, updated title and Mepkin Abbey copyright.
