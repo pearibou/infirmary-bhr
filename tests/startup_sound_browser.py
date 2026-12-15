@@ -14,13 +14,18 @@ with sync_playwright() as p:
         page.add_init_script("""if(window===top){
           window.sounds=[];
           window.contexts=[];
+          window.buffers=[];
+          window.endedAt=0;
           window.AudioContext=class extends AudioContext{
             constructor(...args){super(...args);contexts.push(this);}
+            close(){window.closedAt=performance.now();return super.close();}
           };
           const start=AudioBufferSourceNode.prototype.start;
           AudioBufferSourceNode.prototype.start=function(...args){
             const data=this.buffer.getChannelData(0);
-            sounds.push([this.buffer.duration, data[0], data.at(-1), data.reduce((peak,v)=>Math.max(peak,Math.abs(v)),0)]);
+            buffers.push(data.slice());
+            this.addEventListener('ended',()=>window.endedAt=performance.now());
+            sounds.push([this.buffer.duration, data[0], data.at(-1), data.reduce((peak,v)=>Math.max(peak,Math.abs(v)),0),args[0]]);
             return start.apply(this,args);
           };
         }""")
@@ -29,7 +34,9 @@ with sync_playwright() as p:
         page.wait_for_function("contexts.length===1 && contexts[0].state==='closed'")
         sounds=page.evaluate('sounds')
         if allowed:
-            assert len(sounds)==1 and sounds[0][:3]==[1.2,0,0] and 0.1<sounds[0][3]<1,sounds
+            assert len(sounds)==1 and sounds[0][:3]==[1.5,0,0] and 0.1<sounds[0][3]<1,sounds
+            assert sounds[0][4]>=0.01 and page.evaluate('endedAt>0 && closedAt-endedAt>=275')
+            assert page.evaluate('buffers[0].slice(Math.floor(contexts[0].sampleRate*1.2)).every(v=>v===0)')
         else:
             assert not sounds,sounds
         unlock_test_drive(page,open_records=False)
@@ -50,6 +57,8 @@ with sync_playwright() as p:
         page.wait_for_function("contexts.length===2 && contexts[1].state==='closed'")
         assert len(page.evaluate('sounds'))==len(sounds)+1
         assert page.evaluate('sounds.at(-1)[0]')==1.2
+        if allowed:
+            assert page.evaluate('buffers[1].every((v,i)=>buffers[0][i]===v)')
         assert test.is_enabled() and not option.is_checked()
         assert 'Test finished' in page.locator('#startup-sound-status').inner_text()
         page.reload()
@@ -57,11 +66,12 @@ with sync_playwright() as p:
         assert page.evaluate('contexts.length')==0 and not option.is_checked()
         assert not errors,errors
         if allowed:
-            for delay,expected in [(600,'completed'),(-1,'blocked audible autoplay')]:
+            for delay,expected in [(600,'completed naturally'),(-1,'blocked audible autoplay'),(0,'3-second safety timeout')]:
                 probe=browser.new_page(service_workers='block')
                 prepare_test_page(probe)
                 probe.add_init_script('''if(window===top){
                   const delay=DELAY;
+                  if(delay===0)AudioBufferSourceNode.prototype.start=function(){};
                   window.AudioContext=class extends AudioContext{
                     get state(){return this.ready?super.state:'suspended';}
                     async resume(){
