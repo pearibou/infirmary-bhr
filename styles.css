@@ -127,7 +127,7 @@
 #file-context-menu button:not(:disabled):is(:hover,:focus){background:#111;color:#fff}
 #file-action-dialog{min-height:0;resize:none}
 #file-patient{width:100%;font:inherit;padding:6px;margin-top:8px}
-#file-patient-label[hidden]{display:none}
+#file-patient-label[hidden],#unsorted-action label[hidden]{display:none}
 #file-status{position:fixed;left:12px;bottom:58px;max-width:calc(100vw - 140px);padding:8px;background:#fff;border:1px solid #111;z-index:4;font-size:12px;overflow-wrap:anywhere}
 .chart-documents{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;margin:10px 0 22px}
 .chart-documents button{font-size:12px}

@@ -78,9 +78,13 @@ function promptAction(kind){
  $('unsorted-action-list').replaceChildren(...action.files.map(file=>{
   const item=document.createElement('li');item.textContent=file.name;return item;
  }));
- const picker=$('unsorted-person');picker.replaceChildren(new Option('Choose a person…',''));
- picker.closest('label').hidden=kind!=='attach';
- if(kind==='attach')for(const person of hooks.people())picker.add(new Option(personSelectionLabel(person),person.id));
+ const picker=$('unsorted-person');
+ picker.replaceChildren();
+ picker.closest('label').hidden=picker.disabled=kind!=='attach';
+ if(kind==='attach'){
+  picker.add(new Option('Choose a person…',''));
+  for(const person of hooks.people())picker.add(new Option(personSelectionLabel(person),person.id));
+ }
  $('unsorted-confirm').textContent=kind==='attach'?'Attach':'Move to Trash';
  $('unsorted-action').showModal();
 }
@@ -114,7 +118,7 @@ export function initUnsorted(options){
  $('unsorted-delete').onclick=$('unsorted-menu-delete').onclick=()=>promptAction('trash');
  $('unsorted-confirm').onclick=()=>{
   const request=action;if(!request)return;
-  const person=hooks.people().find(person=>person.id===$('unsorted-person').value);
+  const person=request.kind==='attach'?hooks.people().find(person=>person.id===$('unsorted-person').value):null;
   if(request.kind==='attach'&&!person){$('unsorted-person').focus();return;}
   $('unsorted-action').close();
   run(async check=>{
