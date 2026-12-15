@@ -2,7 +2,7 @@
 import copy,json,re,subprocess,urllib.parse,xml.etree.ElementTree as ET
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page,unlock_test_drive,ignore_event_log_projection
+from browser_helpers import check_mobile_view,prepare_test_page,unlock_test_drive,ignore_event_log_projection
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
     context=browser.new_context(viewport={'width':1440,'height':1100},service_workers='block');page=context.new_page();prepare_test_page(page)
@@ -88,6 +88,8 @@ with sync_playwright() as p:
     page.locator('.rundown-section').last.get_by_role('button',name='Remove section',exact=True).click()
     page.locator('#rundown-add-general').click();page.locator('.rundown-text').last.fill('Synthetic general concern')
     def section_ids():return page.locator('.rundown-section').evaluate_all('els=>els.map(el=>el.dataset.id)')
+    check_mobile_view(page,'#rundown-dialog','.rundown-workspace>section')
+    page.set_viewport_size({'width':390,'height':844})
     initial_order=section_ids()
     page.locator('.rundown-section').first.get_by_role('button',name='Move section up',exact=True).click()
     page.locator('.rundown-section').last.get_by_role('button',name='Move section down',exact=True).click()
@@ -99,6 +101,7 @@ with sync_playwright() as p:
     page.locator('.rundown-section').nth(1).get_by_role('button',name='Move section down',exact=True).click()
     expected_order=[initial_order[0],initial_order[2],initial_order[1]]
     assert section_ids()==expected_order
+    page.set_viewport_size({'width':1440,'height':1100})
     expected_headings=page.locator('.rundown-section-heading input').evaluate_all('els=>els.map(el=>el.value)')
     lost[0]=True;page.locator('#rundown-save').click();page.wait_for_function("document.querySelector('#rundown-status').textContent.includes('kept')")
     assert len(files)==1 and page.locator('#rundown-editor').is_visible()
@@ -119,13 +122,21 @@ with sync_playwright() as p:
         page.set_viewport_size(viewport)
         assert_window_fits()
         page.evaluate("document.querySelector('#rundown-archive').scrollTop=0;document.querySelector('.rundown-workspace>section').scrollTop=0")
+        if viewport['width']==390:
+            assert page.locator('#rundown-archive').is_hidden()
+            page.locator('#rundown-switch-pane').click()
+            assert page.locator('#rundown-reader').is_hidden()
         page.locator('#rundown-archive').hover();page.mouse.wheel(0,400)
         page.wait_for_function("document.querySelector('#rundown-archive').scrollTop>0")
         assert page.locator('.rundown-workspace>section').evaluate('el=>el.scrollTop')==0
         archive_scroll=page.locator('#rundown-archive').evaluate('el=>el.scrollTop')
+        if viewport['width']==390:
+            page.locator('#rundown-switch-pane').click()
         page.locator('#rundown-reader').hover();page.mouse.wheel(0,400)
         page.wait_for_function("document.querySelector('.rundown-workspace>section').scrollTop>0")
+        if viewport['width']==390:page.locator('#rundown-switch-pane').click()
         assert page.locator('#rundown-archive').evaluate('el=>el.scrollTop')==archive_scroll
+        if viewport['width']==390:page.locator('#rundown-switch-pane').click()
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.evaluate("document.querySelectorAll('[data-scroll-fixture]').forEach(el=>el.remove());document.querySelector('#rundown-archive').scrollTop=0;document.querySelector('.rundown-workspace>section').scrollTop=0")
     page.set_viewport_size({'width':1440,'height':1100})

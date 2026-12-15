@@ -94,3 +94,16 @@ def mock_resident_folders(page):
             route.fallback()
     page.route('https://www.googleapis.com/drive/v3/files?*',drive)
     return folders
+
+def check_mobile_view(page,dialog,pane):
+    original=page.viewport_size
+    for width,height in [(320,640),(740,360)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        page.wait_for_selector('html[data-interface=mobile]')
+        for selector in [dialog,pane]:
+            area=page.locator(selector)
+            area.wait_for()
+            dimensions=area.evaluate('e=>[e.scrollWidth,e.clientWidth,e.clientHeight]')
+            assert dimensions[0]<=dimensions[1]+1 and dimensions[2]>=100,(selector,width,dimensions)
+    page.set_viewport_size(original)
+    if original['width']>960:page.wait_for_selector('html[data-interface=desktop]')

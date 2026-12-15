@@ -52,6 +52,7 @@ function applyLayout(){
  const layout=mobile?'mobile':'desktop';
  if(root.dataset.interface===layout)return;
  root.dataset.interface=layout;
+ window.dispatchEvent(new Event('interface-change'));
  document.querySelector('.desktop').scrollTo(0,0);
  window.dispatchEvent(new Event('workspace-bounds-change'));
 }

@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.49
+
+- Improve mobile archive and draft navigation, weekly day selection, rundown reordering, fax layouts, ICD reference browsing and bulk file selection.
+
 ## 0.31.48
 
 - Create a dedicated Drive folder before saving each new person. Keep it linked as the chart upload default and allow explicit uploads to additional linked folders and subfolders.

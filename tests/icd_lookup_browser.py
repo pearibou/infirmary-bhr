@@ -1,6 +1,6 @@
 """Public reference browsing and workspace reservation; all records are synthetic."""
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page,unlock_test_drive
+from browser_helpers import check_mobile_view,prepare_test_page,unlock_test_drive
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1440,'height':1000},service_workers='block');prepare_test_page(page)
@@ -46,6 +46,12 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844})
     page.wait_for_function("!document.body.classList.contains('icd-reference-reserved')")
     assert dialog.evaluate('el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}')
+    assert page.locator('[data-side=left]').is_hidden()
+    page.locator('#icd-list .icd-result').first.click()
+    assert page.locator('#icd-navigation').is_hidden() and page.locator('#icd-detail').is_visible()
+    check_mobile_view(page,'#icd-lookup-dialog','#icd-detail')
+    page.locator('.icd-back').click()
+    assert page.locator('#icd-navigation').is_visible()
     page.set_viewport_size({'width':1440,'height':1000});page.wait_for_function("document.querySelector('#icd-lookup-dialog').dataset.snap==='left'")
     page.locator('#icd-lookup-dialog .window-control').click();page.wait_for_function("!document.body.classList.contains('icd-reference-reserved')")
     page.locator('#window-dock [data-window=icd-lookup-dialog]').click();assert page.locator('body').evaluate("el=>el.classList.contains('icd-reference-reserved')")

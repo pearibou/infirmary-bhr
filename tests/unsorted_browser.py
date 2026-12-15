@@ -2,7 +2,7 @@
 import json
 from urllib.parse import parse_qs,urlparse
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page,unlock_test_drive
+from browser_helpers import check_mobile_view,prepare_test_page,unlock_test_drive
 
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -76,6 +76,11 @@ with sync_playwright() as p:
     touch=page.context.new_cdp_session(page)
     def finger(kind,x=0,y=0):
         touch.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if kind=='touchEnd' else [{'x':x,'y':y}]})
+    rows.first.locator('input').check()
+    check_mobile_view(page,'#unsorted-dialog','#unsorted-dialog .unsorted-table')
+    assert page.locator('#unsorted-count').inner_text()=='1 selected'
+    page.locator('#unsorted-clear').tap()
+    assert not page.locator('#unsorted-list input:checked').count()
     link=rows.first.locator('a')
     link.scroll_into_view_if_needed()
     box=link.bounding_box()

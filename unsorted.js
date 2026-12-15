@@ -10,6 +10,8 @@ let hooks,active=false,epoch=0,busy=false,folder,files=[],gesture,dragging=false
 const status=text=>{$('unsorted-status').textContent=text;};
 function controls(){
  for(const button of document.querySelectorAll('#unsorted-dialog button,#unsorted-action button,#unsorted-action select'))button.disabled=busy;
+ $('unsorted-count').textContent=selected.size+' selected';
+ $('unsorted-clear').disabled=busy||!selected.size;
  $('unsorted-attach').disabled=$('unsorted-delete').disabled=busy||!selected.size;
 }
 function paintSelection(){
@@ -95,6 +97,7 @@ export function initUnsorted(options){
  $('unsorted-icon').ondblclick=open;
  $('unsorted-icon').onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();open();}};
  $('unsorted-upload').onclick=()=>picker.click();
+ $('unsorted-clear').onclick=()=>{selected.clear();paintSelection();};
  $('unsorted-refresh').onclick=()=>run(refresh);
  picker.onchange=()=>{
   const uploads=[...picker.files];picker.value='';
