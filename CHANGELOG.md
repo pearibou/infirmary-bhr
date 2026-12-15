@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.33 — 2026-12-15
+
+- Show the person selector only when attaching files in Unsorted Upload.
+
 ## 0.31.32 — 2026-12-14
 
 - Add touch-and-hold menus, mobile action buttons and compact file rows for patient folders and Unsorted Upload.

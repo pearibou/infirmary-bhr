@@ -95,7 +95,15 @@ with sync_playwright() as p:
     assert not page.locator('#unsorted-list input:checked').count()
     rows.first.locator('.more-actions').tap()
     page.locator('#unsorted-menu').wait_for()
-    page.keyboard.press('Escape')
+    page.locator('#unsorted-menu-delete').tap()
+    picker=page.locator('#unsorted-person')
+    assert picker.is_hidden() and picker.is_disabled() and picker.locator('option').count()==0
+    assert page.locator('#unsorted-action label').is_hidden()
+    page.locator('#unsorted-action [data-close]').tap()
+    page.locator('#unsorted-attach').tap()
+    assert picker.is_visible() and picker.is_enabled()
+    picker.select_option('resident')
+    page.locator('#unsorted-action [data-close]').tap()
     rows.first.locator('input').uncheck()
     page.set_viewport_size({'width':1440,'height':900})
     page.wait_for_selector('html[data-interface=desktop]')
@@ -126,6 +134,7 @@ with sync_playwright() as p:
     assert files['first']['parents']==files['second']['parents']==['resident-folder']
     rows.first.locator('a').click(button='right')
     page.locator('#unsorted-menu-delete').click()
+    assert picker.is_hidden() and picker.locator('option').count()==0
     page.locator('#unsorted-action [data-close]').click()
     assert not files['third'].get('trashed')
     rows.first.locator('td[draggable=true]').drag_to(page.locator('#desktop-trash'))
