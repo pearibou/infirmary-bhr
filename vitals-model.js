@@ -37,6 +37,18 @@ export function bodyMassIndex(height,weight){
  if(!Number.isFinite(meters)||!Number.isFinite(kg)||meters<=0||kg<=0)return null;
  const bmi=kg/(meters*meters);return Number.isFinite(bmi)?bmi:null;
 }
+// Replay measurements in chart order, oldest first. Never use a later reading.
+export function runningBmi(rows){
+ const values=new Map();
+ let height,weight;
+ for(const entry of rows.filter(r=>r.height||r.weight).sort(compareVitals).reverse()){
+  if(entry.height)height=entry;
+  if(entry.weight)weight=entry;
+  const bmi=bodyMassIndex(height,weight);
+  if(bmi!==null)values.set(entry,bmi.toFixed(1));
+ }
+ return values;
+}
 const decimal=n=>String(Math.round(n*10)/10);
 export function heightText(value,unit){const inches=unit==='in'?Number(value):Number(value)/2.54,cm=unit==='cm'?Number(value):Number(value)*2.54,rounded=Math.round(inches*10)/10,feet=Math.floor(rounded/12),remainder=decimal(rounded-feet*12);return unit==='in'?`${feet}′ ${remainder}″ (${decimal(cm)} cm)`:`${decimal(cm)} cm (${feet}′ ${remainder}″)`;}
 export function weightText(value,unit){return unit==='lb'?`${value} lb (${decimal(Number(value)*.45359237)} kg)`:`${value} kg (${decimal(Number(value)/.45359237)} lb)`;}

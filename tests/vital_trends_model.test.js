@@ -15,3 +15,19 @@ test('estimated MAP trends derive rounded values only from valid paired observat
  assert.deepEqual(buildVitalTrend(observations,{type:'map',from:'2026-11-04',to:'2026-11-04'}).series[0].points.map(p=>p.value),[89]);
  assert.equal(buildVitalTrend([observations[4]],{type:'map'}).count,0);assert.equal(JSON.stringify(observations),before);
 });
+test('BMI follows height and weight changes in measurement order, including history before the range',()=>{
+ const observation=(day,data)=>({id:String(day),measuredAt:`2026-11-0${day}T12:00:00Z`,...data});
+ const history=[
+  observation(5,{height:'200',heightUnit:'cm',weight:'80',weightUnit:'kg'}),
+  observation(4,{height:'180',heightUnit:'cm'}),
+  observation(3,{pulse:'80'}),
+  observation(2,{weight:'176',weightUnit:'lb'}),
+  observation(1,{height:'200',heightUnit:'cm'})
+ ];
+ const before=structuredClone(history);
+ const plot=buildVitalTrend(history,{type:'bmi',from:'2026-11-02'});
+ assert.deepEqual(plot.series[0].points.map(p=>[p.id,p.value]),[['2',20],['4',24.6],['5',20]]);
+ assert.equal(buildVitalTrend(history.slice(3),{type:'bmi'}).count,1);
+ assert.equal(buildVitalTrend(history.slice(4),{type:'bmi'}).count,0);
+ assert.deepEqual(history,before);
+});

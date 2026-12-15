@@ -1,4 +1,4 @@
-import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.1';
+import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.53';
 import {organizationBranding} from './organization.js?v=0.31.21';
 // Print documents live only in an ephemeral same-origin frame, never in storage.
 import {readPersonPhoto} from './drive.js?v=0.31.30';

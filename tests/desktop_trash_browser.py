@@ -106,7 +106,7 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844})
     page.get_by_role('button',name='Restore window',exact=True).click() if page.locator('.window.maximized').count() else None
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    page.locator('.person').first.click();trash.click();assert confirm.is_visible();confirm.get_by_role('button',name='Cancel',exact=True).click()
+    page.locator('.person').first.click();page.locator('#minimize-main').click();trash.click();assert confirm.is_visible();confirm.get_by_role('button',name='Cancel',exact=True).click()
     assert not errors,errors
     b.close()
     print('PASS: maximize fills below menu; previous/custom geometry restored; footer pinned through resize; top-right desktop grid; drag cancel/confirm; maximized trash drop; person/note deletion; stale Drive copy cannot resurrect entries; keyboard and mobile alternatives')
