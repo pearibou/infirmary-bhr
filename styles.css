@@ -430,6 +430,8 @@ html[data-interface=mobile] #drive-details{min-height:110px}
  html[data-interface=mobile] #desktop-icons>.desktop-icon{grid-area:auto;max-width:100%;width:100%;padding:4px;touch-action:manipulation}
  html[data-interface=mobile] #desktop-icons>.desktop-icon:not(.drive-file){justify-content:flex-start;padding-top:9px}
  html[data-interface=mobile] #desktop-icons>.desktop-icon:not(.drive-file)>:is(img,svg){width:48px;height:48px;object-fit:contain}
+ html[data-interface=mobile] #desktop-icons>#bhr-icon{height:96px;padding:2px;gap:0}
+ html[data-interface=mobile] #desktop-icons>#bhr-icon>img{width:74px;height:74px}
  html[data-interface=mobile] #desktop-icons>.desktop-icon span{white-space:normal;overflow-wrap:anywhere}
  html[data-interface=mobile] #desktop-icons>#desktop-trash{position:static;order:1}
  html[data-interface=mobile] #window-dock{bottom:0;left:0;width:100%;max-width:none;flex-wrap:nowrap;overflow-x:auto;background:#ccc;gap:5px;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-top:1px solid #111}
@@ -510,7 +512,8 @@ button.more-actions,#drive-list button.more-actions{display:none}
 /* Startup only. Keep the finished emblem identical to the About artwork. */
 #startup{width:min(410px,calc(100vw - 32px));min-width:0;min-height:0;max-height:96dvh;padding:24px 14px 12px;background:white;color:#111;text-align:center;resize:none;box-shadow:4px 4px #111}
 #startup::backdrop{background:repeating-conic-gradient(#87a4bf 0% 25%,#91aec9 0% 50%) 0 0/4px 4px}
-#startup svg{display:block;margin:0 auto 12px;overflow:visible}
+/* The breezeway is centered at x=14 in the 32-unit viewBox. */
+#startup svg{transform:translateX(6.25%);display:block;margin:0 auto 12px;overflow:visible}
 #startup-heading{background:none;padding:0;font-size:min(20px,calc((100vw - 68px)/17.5));white-space:nowrap;line-height:1.25;margin:0 auto 8px}
 #startup-heading span{display:block;font-size:14px;margin-bottom:3px}
 #startup-version{font-size:12px;min-height:15px}

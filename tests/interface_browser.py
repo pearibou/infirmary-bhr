@@ -43,6 +43,9 @@ with sync_playwright() as p:
     loc('#desktop-context-menu').wait_for()
     assert loc('#new-rich-note').is_visible()
     page.keyboard.press('Escape')
+    assert loc('#bhr-icon img').bounding_box()['width']==74
+    assert loc('#desktop-icons > .desktop-icon:not(#bhr-icon) > :is(img,svg)').evaluate_all('items=>items.every(i=>i.getBoundingClientRect().width<74)')
+    assert loc('#bhr-icon').evaluate('b=>b.querySelector("span").getBoundingClientRect().bottom<=b.getBoundingClientRect().bottom')
     icons=loc('#desktop-icons > button')
     assert len(set(icons.nth(i).bounding_box()['x'] for i in range(9)))==3
     assert icons.nth(3).bounding_box()['y']>icons.first.bounding_box()['y']
