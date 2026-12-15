@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.52
+
+- Center the About emblem on the breezeway. Open recognized BHR files in their own readers and format validated JSON copies as read-only previews.
+
 ## 0.31.51
 
 - Restore the larger BHR icon on mobile and center the splash artwork on the breezeway.

@@ -116,6 +116,8 @@ The top bar uses the organization name and logo saved in the private backend dir
 
 Age appears below date of birth, calculated from a complete date in the device timezone; incomplete/invalid dates show no calculated age. Ages refresh while open. February 29 birthdays increment on March 1 in non-leap years.
 
+In the directory viewer, BHR clinical notes and workspace calendars, rundowns and fax cover sheets open in their respective apps. Valid JSON copies up to 2 MB can be read and printed without importing them. Unrecognized JSON stays in the text viewer.
+
 On phones, **Archive** switches Weekly Appts, Community Rundown and Fax Cover Sheet to their saved lists. **Return** restores the current document, including unsaved edits. Use **Jump to day** in a calendar, **Back to list** in ICD-10 Lookup, and **Clear selection** in Unsorted Upload to uncheck files without removing them.
 
 The mobile **Documents** button opens the chart’s first linked Drive folder. Choose another linked folder above the file list, or use **Back** to leave a subfolder. Use **Attach folder…** to add optional links. **Upload here…** targets the displayed folder or subfolder. The chart’s **Upload file…** always starts with the BHR patient folder selected.

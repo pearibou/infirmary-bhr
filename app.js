@@ -1,10 +1,10 @@
-import {browseFolder,clearViewer,initFolderTrash} from './viewer.js?v=0.31.48';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.49';
-import {initFax,faxSession} from './fax.js?v=0.31.49';
+import {browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.52';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.52';
+import {openFaxFile,previewFaxFile,initFax,faxSession} from './fax.js?v=0.31.52';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
 import {initRoster} from './roster.js?v=0.31.46';
 import {icdLookupSession} from './icd-lookup.js?v=0.31.49';
-import {initRundown,rundownSession} from './rundown.js?v=0.31.49';
+import {openRundownFile,previewRundownFile,initRundown,rundownSession} from './rundown.js?v=0.31.52';
 import {createSharedPresence} from './shared-presence.js?v=0.31.1';
 import {initImmunizations,immunizationsSession,openImmunizations} from './immunizations.js?v=0.31.44';
 import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.21';
@@ -14,19 +14,19 @@ import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1'
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.31';
-import {trashDesktopBatch} from './documents.js?v=0.31.45';
+import {trashDesktopBatch} from './documents.js?v=0.31.52';
 import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.30';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.3';
 import {changeFolderLink} from './model.js?v=0.31.1';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
-import {initCalendar,calendarSession} from './calendar.js?v=0.31.49';
+import {openCalendarFile,previewCalendarFile,initCalendar,calendarSession} from './calendar.js?v=0.31.52';
 import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.44';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.48';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.52';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.44';
-import {initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.45';
+import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.52';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
 import {closeAppMenu} from './app-menu.js?v=0.31.49';
 import {recordChanges,createEvent,mergeEventLogs} from './events.js?v=0.31.1';
@@ -582,7 +582,23 @@ $('#sticky-form').onsubmit=event=>{
  else next.desktopNotes.push({id:crypto.randomUUID(),text,...(drawing.length?{drawing}:{}),createdAt:now,updatedAt:now,authorName:user?.name||'Connected staff',...(user?{authorId:user.id}:{}),x:stickyOrigin.x,y:stickyOrigin.y});
  if(save(next)){$('#sticky-dialog').close();stickyEditId=null;stickyBaseline=null;renderDesktopNotes(data.desktopNotes);runSync();}
 };
-initFolderTrash({
+initFileViewer({
+ openNative(file){
+  const meta=file.appProperties;
+  if(!meta)return false;
+  if(meta.bhrDesktop==='1'&&meta.kind==='note')return openClinicalFile(file);
+  if(!file.parents?.includes(getWorkspaceFolder()))return false;
+  if(meta.bhrCalendar==='1')return openCalendarFile(file);
+  if(meta.bhrRundown==='1')return openRundownFile(file);
+  if(meta.bhrFaxCover==='1')return openFaxFile(file);
+  return false;
+ },
+ previews:new Map([
+  ['bhr-rich-note',previewClinicalFile],
+  ['bhr-appointment-calendar',previewCalendarFile],
+  ['bhr-community-rundown',previewRundownFile],
+  ['bhr-fax-cover',previewFaxFile]
+ ]),
  busy:value=>externalBusy('folder-trash',value),
  linked:id=>data.people.some(person=>person.photo?.fileId===id||
   person.demographics?.codeStatusDocument?.fileId===id||

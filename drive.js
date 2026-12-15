@@ -505,7 +505,7 @@ export async function listDriveFiles(folder,includeFolders=false){
  requireFilesAccess();
  const files=[];let pageToken;
  do{
-  const params=new URLSearchParams({q:`'${safeDriveId(folder)}' in parents and trashed = false${includeFolders?'':" and mimeType != 'application/vnd.google-apps.folder'"}`,fields:'nextPageToken,files(id,name,createdTime,mimeType,size,webViewLink)',pageSize:'100',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pageToken?{pageToken}:{})});
+  const params=new URLSearchParams({q:`'${safeDriveId(folder)}' in parents and trashed = false${includeFolders?'':" and mimeType != 'application/vnd.google-apps.folder'"}`,fields:'nextPageToken,files(id,name,createdTime,mimeType,size,webViewLink,appProperties,parents)',pageSize:'100',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(pageToken?{pageToken}:{})});
   const result=await(await api('files?'+params)).json();
   files.push(...result.files);pageToken=result.nextPageToken;
  }while(pageToken);
