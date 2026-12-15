@@ -49,19 +49,13 @@ function renderArchive(){
 async function refresh(check){
  const files=await listFaxCovers();check();archive=files;renderArchive();
 }
-function render(){
- showDocument(Boolean(editing||selected));
- form.hidden=!editing;
- $('fax-reader').hidden=Boolean(editing);
- const reader=$('fax-reader');reader.replaceChildren();
- if(editing){
-  for(const field of form.querySelectorAll('[name]')){
-   const [party,key]=field.name.split('.');
-   field.value=key?editing[party][key]||'':editing[party]||'';
-  }
-  $('fax-date-preview').textContent=formatFaxDate(editing.dateTime);
- }else if(selected){
-  for(const section of faxSections(selected.fax)){
+export function previewFaxFile(fax,reader){
+ validateFax(fax);
+ reader.append(make('h2','Fax Cover Sheet'));
+ renderFax(fax,reader);
+}
+function renderFax(fax,reader){
+  for(const section of faxSections(fax)){
    const block=make('section');
    if(section.fullWidth)block.classList.add('fax-wide');
    if(section.notice)block.classList.add('fax-notice');
@@ -74,6 +68,20 @@ function render(){
    for(const line of section.lines||[])block.append(make('p',line));
    reader.append(block);
   }
+}
+function render(){
+ showDocument(Boolean(editing||selected));
+ form.hidden=!editing;
+ $('fax-reader').hidden=Boolean(editing);
+ const reader=$('fax-reader');reader.replaceChildren();
+ if(editing){
+  for(const field of form.querySelectorAll('[name]')){
+   const [party,key]=field.name.split('.');
+   field.value=key?editing[party][key]||'':editing[party]||'';
+  }
+  $('fax-date-preview').textContent=formatFaxDate(editing.dateTime);
+ }else if(selected){
+  renderFax(selected.fax,reader);
  }else reader.append(make('p','Create a cover sheet or choose one from the archive.'));
  renderArchive();
 }
@@ -101,13 +109,23 @@ function collect(){
  }
  return validateFax(fax);
 }
-async function open(){
+export function openFaxFile(file){
+ if(!active||busy)return false;
+ showWindow(dialog);
+ if(canSwitch())open(file.id);
+ return true;
+}
+async function open(fileId=null){
  if(!active)return;
  showWindow(dialog);
  if(busy)return;
  await run(async check=>{
   const brand=await organizationBranding();check();
   $('fax-brand-name').textContent=brand.name;$('fax-logo').src=brand.logo;
+  if(fileId){
+   const loaded=await readFaxCover(fileId);
+   check();selected=loaded;editing=null;dirty=false;render();
+  }
   await refresh(check);
  });
 }
@@ -126,7 +144,7 @@ export function initFax(options){
   $('fax-editor-parties').append(section);
  }
  $('fax-editor-notice').textContent=FAX_NOTICE;
- $('fax-icon').ondblclick=open;
+ $('fax-icon').ondblclick=()=>open();
  $('fax-icon').onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();open();}};
  $('fax-new').onclick=()=>begin();
  $('fax-copy').onclick=()=>begin(true);

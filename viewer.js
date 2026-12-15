@@ -40,7 +40,7 @@ function endDrag(){
  document.body.classList.remove('dragging-entry');
  trash.classList.remove('unsorted-drop');
 }
-export function initFolderTrash(options){
+export function initFileViewer(options){
  hooks=options;
  trash.addEventListener('dragover',event=>{
   if(!dragAction)return;
@@ -291,7 +291,33 @@ function frame(src,title){
  return item;
 }
 
+// Copies without Drive identity stay read-only. Only validated BHR content
+// goes through the application readers. Other text is always literal.
+function previewCopy(text,doc){
+ let value;
+ try{value=JSON.parse(text);}catch{return false;}
+ const reader=hooks?.previews.get(value?.kind);
+ if(!reader)return false;
+ const root=doc.createElement('article');
+ try{reader(value,root);}catch{return false;}
+ const css=doc.createElement('style');
+ css.textContent=`
+  body{font:15px/1.5 Arial,sans-serif;max-width:48rem;margin:auto;padding:14px;overflow-wrap:anywhere}
+  section{border-top:1px solid #999;margin-top:12px}
+  h2,h3,h4,p{margin:8px 0}
+  div,p,dd{white-space:pre-wrap}
+  dl{display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:4px 12px}
+  dt{font-weight:bold}dd{margin:0}
+  img,svg{width:36px;height:36px;vertical-align:middle;margin-right:8px}
+  .calendar-reading-appointment{border:1px solid #aaa;padding:8px;margin:8px 0}
+ `;
+ doc.head.append(css);
+ doc.body.append(root);
+ return true;
+}
+
 export async function viewDocument(file){
+ if(hooks?.openNative(file))return;
  resetViewer();
  const request=current={file};
  const feedback=$('viewer-feedback'),download=$('viewer-download');
@@ -307,8 +333,9 @@ export async function viewDocument(file){
   if(request===current){feedback.textContent=result;download.disabled=false;}
  };
  const ext=file.name.split('.').pop().toLowerCase();
+ const json=ext==='json'||file.mimeType?.split(';')[0]==='application/json';
  const google=file.mimeType?.startsWith('application/vnd.google-apps.');
- if(!google&&!/^(pdf|png|jpe?g|webp|gif|bmp|avif|txt|csv|log|json|md)$/.test(ext)&&
+ if(!google&&!json&&!/^(pdf|png|jpe?g|webp|gif|bmp|avif|txt|csv|log|json|md)$/.test(ext)&&
     !/^(application\/pdf|image\/|text\/plain)/.test(file.mimeType||'')){
   download.disabled=false;
   feedback.textContent='Drive preview requires access in this browser. If unavailable, use Download.';
@@ -349,10 +376,15 @@ export async function viewDocument(file){
     const box=document.createElement('div');
     box.append(image);stage.append(box);
     image.src=url;
-   }else if(/^(txt|csv|log|json|md)$/.test(ext)||blob.type.startsWith('text/plain')){
+   }else if(json||/^(txt|csv|log|md)$/.test(ext)||blob.type.startsWith('text/plain')){
     const text=await blob.slice(0,2000000).text();
     if(current!==request)return;
     const doc=frame('about:blank',file.name).contentDocument;
+    if(blob.size<=2000000&&(json||text.trimStart().startsWith('{'))&&previewCopy(text,doc)){
+     feedback.textContent='Read-only BHR preview';
+     $('viewer-print').hidden=false;
+     return;
+    }
     const pre=doc.createElement('pre');
     pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
     pre.textContent=text;doc.body.append(pre);

@@ -280,6 +280,18 @@ function noteNavigation(files,index){
   nav.append(button);
  }
 }
+export function openClinicalFile(file){
+ if(!active||busy||openingEditor)return false;
+ openEditor(file);
+ return true;
+}
+export function previewClinicalFile(value,root){
+ validateDocument(value);
+ const by=node('p',value.authorName+' · '+new Date(value.noteAt).toLocaleString());
+ const body=node('div');
+ body.innerHTML=cleanNoteHtml(value.html);
+ root.append(node('h2','Clinical note'),by,body);
+}
 async function openEditor(file=null,target='root',personId=null,chartFiles=null){
   if(!active)return;
   const key=file?'file:'+file.id:personId?'new:person:'+personId:'new';

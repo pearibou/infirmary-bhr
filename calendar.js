@@ -21,8 +21,12 @@ function dayMenu(){
  }
 }
 function setMode(value){showDocument(Boolean(editor));editing=value;$('#calendar-editor').hidden=!editor||!editing;$('#calendar-reading').hidden=!editor||editing;if(editor&&!editing)renderReading();dayMenu();controls();}
-function renderReading(){
- const c=editor.calendar,root=$('#calendar-reading');root.replaceChildren();const header=make('header'),name=make('h2',c.title),week=make('p','Week of '+dateLabel(c.weekStart));header.append(name,week);root.append(header);if(c.notice){const notice=make('div');notice.className='calendar-reading-notice';notice.append(calendarSymbol(document,c.symbol||'star'),make('span',c.notice));root.append(notice);}
+export function previewCalendarFile(c,root){
+ validateCalendar(c);
+ renderReading(c,root);
+}
+function renderReading(c=editor.calendar,root=$('#calendar-reading')){
+ root.replaceChildren();const header=make('header'),name=make('h2',c.title),week=make('p','Week of '+dateLabel(c.weekStart));header.append(name,week);root.append(header);if(c.notice){const notice=make('div');notice.className='calendar-reading-notice';notice.append(calendarSymbol(document,c.symbol||'star'),make('span',c.notice));root.append(notice);}
  for(let day=0;day<7;day++){
   const rows=appointmentsForDay(c.appointments,day),included=dayIncluded(c,day);if(!included&&!rows.length)continue;
   const section=make('section');section.className='calendar-reading-day';section.dataset.day=day;const heading=make('h3',dayNames(c)[day]+' · '+dateLabel(dayDate(c.weekStart,day)));section.append(heading);if(!included){const warning=make('p','Not included in printed copies');warning.className='calendar-reading-excluded';section.append(warning);}
@@ -76,6 +80,15 @@ function removeSavedCalendar(file,label){
  cancel.focus();
 }
 async function refresh(stamp){const loaded=await listAppointmentCalendars();live(stamp);files=loaded;renderArchive();}
+export function openCalendarFile(file){
+ if(!active||busy)return false;
+ showWindow($('#calendar-dialog'));
+ switchTo(async()=>{
+  await openFile(file.id);
+  if(active&&!busy)await run(refresh);
+ });
+ return true;
+}
 async function openFile(id){await run(async stamp=>{status('Opening saved calendar…');const loaded=await readAppointmentCalendar(id);live(stamp);editor=loaded;dirty=false;fill();setMode(false);status('Saved calendar opened');});}
 function switchTo(action){if(busy)return;if(dirty){pendingAction=action;$('#calendar-switch-error').textContent='';$('#calendar-switch-dialog').showModal();return;}Promise.resolve(action()).catch(()=>{});}
 function startNew(){const user=getCurrentUser();if(!user){status('Reconnect Google Drive to identify the calendar editor.');return;}editor={file:null,calendar:newCalendar(user)};dirty=false;fill();setMode(true);status('New calendar — save to keep it in Drive');}

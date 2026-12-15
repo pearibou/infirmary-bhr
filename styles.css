@@ -513,7 +513,8 @@ button.more-actions,#drive-list button.more-actions{display:none}
 #startup{width:min(410px,calc(100vw - 32px));min-width:0;min-height:0;max-height:96dvh;padding:24px 14px 12px;background:white;color:#111;text-align:center;resize:none;box-shadow:4px 4px #111}
 #startup::backdrop{background:repeating-conic-gradient(#87a4bf 0% 25%,#91aec9 0% 50%) 0 0/4px 4px}
 /* The breezeway is centered at x=14 in the 32-unit viewBox. */
-#startup svg{transform:translateX(6.25%);display:block;margin:0 auto 12px;overflow:visible}
+#startup svg,.about-brand img{transform:translateX(6.25%)}
+#startup svg{display:block;margin:0 auto 12px;overflow:visible}
 #startup-heading{background:none;padding:0;font-size:min(20px,calc((100vw - 68px)/17.5));white-space:nowrap;line-height:1.25;margin:0 auto 8px}
 #startup-heading span{display:block;font-size:14px;margin-bottom:3px}
 #startup-version{font-size:12px;min-height:15px}
