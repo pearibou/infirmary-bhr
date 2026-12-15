@@ -496,14 +496,17 @@ button.more-actions,#drive-list button.more-actions{display:none}
 }
 
 /* Startup only. Keep the finished emblem identical to the About artwork. */
-#startup{width:min(410px,calc(100vw - 32px));min-width:0;min-height:0;max-height:96dvh;padding:24px 14px 26px;background:white;color:#111;text-align:center;resize:none;box-shadow:4px 4px #111}
+#startup{width:min(410px,calc(100vw - 32px));min-width:0;min-height:0;max-height:96dvh;padding:24px 14px 12px;background:white;color:#111;text-align:center;resize:none;box-shadow:4px 4px #111}
 #startup::backdrop{background:repeating-conic-gradient(#87a4bf 0% 25%,#91aec9 0% 50%) 0 0/4px 4px}
 #startup svg{display:block;margin:0 auto 12px;overflow:visible}
-#startup-heading{background:none;padding:0;font-size:clamp(18px,5vw,21px);line-height:1.25;margin:0 auto 8px}
+#startup-heading{background:none;padding:0;font-size:min(20px,calc((100vw - 68px)/17.5));white-space:nowrap;line-height:1.25;margin:0 auto 8px}
 #startup-heading span{display:block;font-size:14px;margin-bottom:3px}
 #startup-version{font-size:12px;min-height:15px}
-.startup-stripes{margin:19px auto 0;width:min(210px,80%);height:14px;border:1px solid #111;box-shadow:inset 0 0 0 2px white;background:repeating-linear-gradient(135deg,#111 0 4.243px,#fff 4.243px 8.485px)}
-@media(max-height:310px){
+.startup-stripes{margin:19px auto 0;width:min(210px,80%);height:14px;border:1px solid #111;padding:2px}
+.startup-credit{display:block;margin-top:15px;font-size:10px;color:#555}
+.startup-stripes>div{height:100%;background:repeating-linear-gradient(135deg,#111 0 4.243px,#fff 4.243px 8.485px)}
+@media(max-height:340px){
+ .startup-credit{margin-top:8px}
  #startup{padding:10px}
  #startup svg{width:80px;height:80px;margin-bottom:4px}
  .startup-stripes{margin-top:8px}
@@ -512,7 +515,7 @@ button.more-actions,#drive-list button.more-actions{display:none}
  #startup-abbey{clip-path:url(#startup-tiles)}
  #startup-tiles path{animation:startup-tile 1ms steps(1,end) backwards}
  #startup-arrow{animation:startup-cursor 580ms steps(1,end)}
- .startup-stripes{animation:startup-bar 400ms steps(6,end) 2}
+ .startup-stripes>div{animation:startup-bar 400ms steps(6,end) 4,startup-fill 1500ms linear both}
 }
 @keyframes startup-tile{from{transform:translateX(-40px)}to{transform:none}}
 @keyframes startup-cursor{
@@ -526,3 +529,4 @@ button.more-actions,#drive-list button.more-actions{display:none}
  100%{transform:none}
 }
 @keyframes startup-bar{to{background-position:12px 0}}
+@keyframes startup-fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}

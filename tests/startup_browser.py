@@ -23,6 +23,23 @@ with sync_playwright() as p:
               animated:this.getAnimations({subtree:true}).length>0,
               tiles:this.querySelectorAll('clipPath path').length
             });
+            if(this.id==='startup'){
+              const heading=this.querySelector('h1');
+              const card=window.splashes.at(-1);
+              card.titleFits=heading.scrollWidth<=heading.clientWidth;
+              card.credit=this.querySelector('.startup-credit').textContent;
+              const bar=this.querySelector('.startup-stripes>div');
+              const fill=bar.getAnimations().find(a=>a.animationName==='startup-fill');
+              if(fill){
+                fill.pause();
+                card.fill=[0,750,1500].map(t=>{
+                  fill.currentTime=t;
+                  return getComputedStyle(bar).clipPath;
+                });
+                fill.currentTime=0;
+                fill.play();
+              }
+            }
             if(this.id==='drive-dialog')window.loginTime=performance.now();
             return result;
           };
@@ -41,9 +58,13 @@ with sync_playwright() as p:
             card,=page.evaluate('window.splashes')
             assert card['visible'] and card['fits']
             assert card['version']==page.locator('#about-version').text_content()
+            assert card['titleFits'] and card['credit']=='© Mepkin Abbey 2026.'
+            if not reduced:
+                start,mid,end=card['fill']
+                assert '100%' in start and '50%' in mid and '100%' not in end and '50%' not in end
             assert card['animated']==(not reduced)
             assert card['tiles']==(0 if reduced else 6)
-            assert card['end']-card['start']>=(480 if reduced else 780)
+            assert card['end']-card['start']>=(480 if reduced else 1580)
             assert page.evaluate('window.loginTime')>=card['end']
         if width==360:
             unlock_test_drive(page,open_records=False)
