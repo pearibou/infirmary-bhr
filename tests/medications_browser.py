@@ -2,7 +2,7 @@
 import copy,json,urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser_helpers import open_bhr,prepare_test_page,unlock_test_drive,ignore_event_log_projection
+from browser_helpers import check_mobile_card,open_bhr,prepare_test_page,unlock_test_drive,ignore_event_log_projection
 # Selected public Google discovery schemas, including their transitive types.
 SCHEMAS=json.loads(Path(__file__).with_name('sheets-request-schema.json').read_text())['schemas']
 def validate_request(value,schema,path='request'):
@@ -164,6 +164,7 @@ with sync_playwright() as p:
     for name,frequency in [('Zulu scheduled','Daily'),('Alpha as-needed','PRN'),('Beta as-needed','Q6H prn')]:
         page.locator('#med-add').click();form.get_by_label('Medication name',exact=True).fill(name);form.get_by_label('Frequency',exact=True).fill(frequency);page.locator('#med-form-save').click();page.wait_for_function("!document.querySelector('#medication-form-dialog').open && !document.querySelector('#med-add').disabled")
     assert page.locator('.med-entry h3').all_text_contents()==['Synthetic tablet 10 mg','Zulu scheduled','Alpha as-needed','Beta as-needed']
+    check_mobile_card(page,page.locator('.med-entry').filter(has_text='Zulu scheduled'),'Daily')
     assert page.locator('.med-prn').count()==2 and page.locator('.med-prn-divider').count()==1
     assert page.locator('.med-prn').first.evaluate('el=>getComputedStyle(el).backgroundColor')=='rgb(231, 240, 224)'
     print_body=print_current();assert print_body.index('Zulu scheduled')<print_body.index('Alpha as-needed')

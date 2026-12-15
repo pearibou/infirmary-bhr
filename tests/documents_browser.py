@@ -210,6 +210,18 @@ with sync_playwright() as p:
     files['newest-chart-note']=json.loads(json.dumps(files[noteid]));files['newest-chart-note'].update(id='newest-chart-note',name='Synthetic newest chart entry',createdTime='2099-01-01T00:00:00Z');files['newest-chart-note']['appProperties']['createdAt']='2099-01-01T00:00:00Z';contents['newest-chart-note']={**contents[noteid],'createdAt':'2099-01-01T00:00:00Z'}
     page.locator('.clinical-documents .notes-heading').get_by_role('button',name='↻ Refresh',exact=True).click();page.wait_for_function("document.querySelector('.chart-documents button')?.textContent.includes('Synthetic newest chart entry')")
     assert page.locator('.chart-documents button').first.locator('svg').count()==1 and page.locator('.chart-document-time').first.get_attribute('datetime')=='2099-01-01T00:00:00Z'
+    page.locator('.chart-documents button').first.click()
+    page.locator('#rich-note-view-title').get_by_text('Synthetic newest chart entry').wait_for()
+    assert page.locator('#chart-note-navigation').is_hidden()
+    page.set_viewport_size({'width':390,'height':844})
+    nav=page.locator('#chart-note-navigation')
+    nav.get_by_text('Older').click()
+    nav.get_by_text('2 of 2').wait_for()
+    assert page.locator('#rich-note-view-title').inner_text()=='Synthetic clinical note'
+    nav.get_by_text('Newer').click()
+    nav.get_by_text('1 of 2').wait_for()
+    page.locator('#rich-note-dialog [data-close]').click()
+    page.set_viewport_size({'width':1440,'height':1000})
     files.pop('newest-chart-note');contents.pop('newest-chart-note');page.locator('.clinical-documents .notes-heading').get_by_role('button',name='↻ Refresh',exact=True).click();page.wait_for_function("document.querySelectorAll('.chart-documents button').length===1")
     page.locator('.chart-documents button').filter(has_text='Synthetic clinical note').click()
     page.wait_for_function("document.querySelector('#rich-note-dialog').getAttribute('aria-busy')!=='true'")

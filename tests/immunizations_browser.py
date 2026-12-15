@@ -2,7 +2,7 @@
 import copy,json,urllib.parse,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser_helpers import open_bhr,prepare_test_page,unlock_test_drive,ignore_event_log_projection
+from browser_helpers import check_mobile_card,open_bhr,prepare_test_page,unlock_test_drive,ignore_event_log_projection
 # Selected public Google discovery schemas, including their transitive types.
 SCHEMAS=json.loads(Path(__file__).with_name('sheets-request-schema.json').read_text())['schemas']
 def validate_request(value,schema,path='request'):
@@ -145,6 +145,7 @@ with sync_playwright() as p:
     assert len(entry_rows(sid))==2
     form.get_by_role('button',name='Save immunization',exact=True).click();page.wait_for_function("!document.querySelector('#immunization-form-dialog').open && !document.querySelector('#immunizations-add').disabled")
     assert len(entry_rows(sid))==2
+    check_mobile_card(page,page.locator('.immunization-entry').first,'05/01/2024')
     card=page.locator('.immunization-entry').first;assert '05/01/2024' in card.inner_text()
     card.get_by_role('button',name='Edit…',exact=True).click();form.get_by_label('Date administered',exact=True).fill('02/29/2021');form.get_by_role('button',name='Save immunization',exact=True).click();assert 'Date administered must' in page.locator('#immunization-form-error').inner_text()
     form.get_by_label('Date administered',exact=True).fill('2025');entry_rows(sid)[0][6]='Externally changed';form.get_by_role('button',name='Save immunization',exact=True).click();page.wait_for_function("document.querySelector('#immunization-form-error').textContent.includes('changed')")

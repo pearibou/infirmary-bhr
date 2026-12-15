@@ -558,3 +558,62 @@ button.more-actions,#drive-list button.more-actions{display:none}
  html[data-interface=mobile] #person-form .person-tabs button{flex:1;padding:5px}
  html[data-interface=mobile] #person-form :is(.dem-field-grid,.dem-repeat-row){grid-template-columns:minmax(0,1fr)}
 }
+
+.clinical-card .clinical-toggle,.clinical-summary,#chart-note-navigation{display:none}
+@media screen{
+ html[data-interface=mobile]{
+  & :is(#medications-dialog,#vitals-dialog,#history-dialog,#immunizations-dialog,#demographics-dialog,#rich-note-dialog){padding:12px}
+  & :is(#med-content,#history-content,#demographics-content,#vitals-content,#immunizations-content:has(.immunization-entry)){
+   max-height:none;overflow:visible
+  }
+  & .clinical-card{
+   position:relative;padding:8px 10px;margin:6px 0;border:1px solid #999;
+   background:#fff;overflow-wrap:anywhere;line-height:1.4
+  }
+  & .clinical-card.med-prn{background:#e7f0e0}
+  & .clinical-card:not(.clinical-expanded)>:not(h3,.clinical-summary,.med-pending){display:none}
+  & .clinical-card h3{
+   position:relative;display:block;padding:11px 28px 11px 0;min-height:44px;
+   font-size:16px;line-height:1.35;margin:0
+  }
+  & .clinical-card .clinical-toggle{
+   display:block;position:absolute;inset:0;width:100%;height:100%;text-align:right;
+   background:transparent;box-shadow:none;border:0;padding:0 4px;font-size:16px;color:inherit
+  }
+  & .clinical-toggle::after{content:'▶'}
+  & .clinical-toggle[aria-expanded=true]::after{content:'▼'}
+  & .clinical-summary{display:block;font-size:14px;margin:-4px 0 4px}
+  & .clinical-expanded .clinical-summary{display:none}
+  & .diagnosis-code{padding:2px 4px;background:#e0e6f4;color:#182b59}
+  & :is(.history-entry p,.med-details,.med-instructions,.vitals-comment){font-size:14px}
+  & .med-details{grid-template-columns:fit-content(40%) minmax(0,1fr)}
+  & :is(.history-entry-actions,.med-entry-actions,.vitals-actions) button,
+  & .clinical-card summary,& .dem-keyvalues button{min-height:44px;font-size:14px;overflow-wrap:anywhere;max-width:100%}
+  & .clinical-card summary{padding:10px 0}
+  & .vitals-entry{padding:9px;margin:6px 0}
+  & .vitals-entry h3{margin:0 0 6px;font-size:15px}
+  & .vitals-details{grid-template-columns:fit-content(40%) minmax(0,1fr);gap:3px 8px;font-size:14px;line-height:1.35;margin:6px 0}
+  & .vitals-entry .small{margin:6px 0;font-size:12px}
+  & .vitals-entry .vitals-actions{margin:4px 0 0}
+  & #vitals-dialog>.vitals-actions{
+   position:sticky;top:0;z-index:2;background:#ddd;padding:4px 0;
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px
+  }
+  & #vitals-dialog>.vitals-actions button{justify-content:center;padding:3px;white-space:normal;font-size:13px}
+  & #vitals-trends{font-weight:bold}
+  & #demographics-content p,& .dem-keyvalues{font-size:15px;line-height:1.45}
+  & .dem-keyvalues{grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:0 8px}
+  & .dem-keyvalues :is(dt,dd){padding:8px 0;border-bottom:1px solid #ccc}
+  & .dem-keyvalues dt{font-weight:bold;font-size:14px}
+  & .chart-documents{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  & .chart-document-entry button{width:100%;min-height:44px;font-size:15px}
+  & .chart-document-time{font-size:12px}
+  & .note-viewing #rich-note-body{max-height:none;min-height:0;padding:12px;font-size:16px;line-height:1.6}
+  & .note-viewing #chart-note-navigation:not(:empty){
+   display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;
+   background:#ddd;gap:6px;padding:5px 0;font-size:14px
+  }
+  & #chart-note-navigation button{min-height:44px}
+  & #chart-note-navigation button[hidden]{display:block;visibility:hidden}
+ }
+}
