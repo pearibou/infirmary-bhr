@@ -628,3 +628,19 @@ button.more-actions,#drive-list button.more-actions{display:none}
   & #chart-note-navigation button{width:52px;height:44px;padding:0;font-size:24px;line-height:1}
  }
 }
+
+/* Reserve the intrinsic width of dates and ages, even after column moves. */
+#roster-dialog :is([data-key=dob],[data-key=age]),
+#roster-dialog :is([data-key=dob],[data-key=age]) button{
+ white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums
+}
+@media screen and (max-width:640px){
+ #roster-dialog{width:calc(100vw - 8px);max-width:calc(100vw - 8px);max-height:calc(100dvh - 12px);padding:6px}
+ #roster-title{margin-bottom:6px;padding:3px 2px 6px}
+ #roster-dialog table{font-size:clamp(11px,3.05vw,13px);line-height:1.2}
+ #roster-dialog td{padding:3px}
+ #roster-dialog th button{padding:4px 3px;min-height:36px;font:inherit;font-weight:bold}
+ #roster-dialog [role=status]:empty{display:none}
+ #roster-dialog .button-row{margin-top:6px}
+ #roster-dialog .button-row button{min-height:40px}
+}

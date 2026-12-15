@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.46
+
+- Keep roster dates and ages on a single line after sorting or moving columns, with a more compact phone layout.
+
 ## 0.31.45
 
 - Keep the mobile note arrows flush with the top edge while scrolling. Show each authorized contact in a separate mobile demographics card.

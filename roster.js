@@ -90,7 +90,11 @@ export function initRoster(getPeople,canOpen){
     body.replaceChildren();
     for(const row of list){
       const tr=body.insertRow();
-      for(const value of values(row))tr.insertCell().textContent=value;
+      for(const [i,value] of values(row).entries()){
+        const cell=tr.insertCell();
+        cell.dataset.key=order[i];
+        cell.textContent=value;
+      }
     }
     if(!list.length){
       const empty=body.insertRow().insertCell();
