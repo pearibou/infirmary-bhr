@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.41 — 2026-12-15
+
+- Prepare startup audio during initialization, allow time for output to drain, and distinguish normal completion from a safety timeout.
+
 ## 0.31.40 — 2026-12-15
 
 - Allow 1,500 ms for startup audio, report readiness and browser restrictions, and rename Interface mode to Viewing mode.
