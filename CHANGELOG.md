@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.55
+
+- On iPhone and iPad, print from the main page and keep the document until Done. Start the chime with Tap to continue after the splash animation.
+
 ## 0.31.54
 
 - Open patient folders from the Documents button beside Immunizations on desktop.

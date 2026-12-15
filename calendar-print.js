@@ -1,8 +1,9 @@
+import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {organizationBranding} from './organization.js?v=0.31.21';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {printableCalendar,dayNames,dayIncluded,dayDate,dateLabel,appointmentsForDay} from './calendar-model.js?v=0.31.12';
 let frame=null,generation=0;
-export function clearCalendarPrint(){generation++;frame?.remove();frame=null;}
+export function clearCalendarPrint(){if(frame&&window.bhrIOS)dismissIOSPrint(frame);generation++;frame?.remove();frame=null;}
 const node=(doc,tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export async function printCalendar(calendar,mode){
  // Public projection is made before constructing any print DOM. Private cells,
@@ -30,6 +31,7 @@ export async function printCalendar(calendar,mode){
   const rows=[...table.querySelectorAll('.appointment-row')],remaining=Math.max(0,available-content.scrollHeight-8);
   for(const row of rows)row.style.height=(row.getBoundingClientRect().height+remaining/rows.length)+'px';
   if(content.scrollHeight>available)for(const row of rows)row.style.height='';
+  if(window.bhrIOS)return await printIOS(target,doc,()=>{if(frame===target)clearCalendarPrint();});
   target.contentWindow.addEventListener('afterprint',()=>{if(frame===target)clearCalendarPrint();},{once:true});target.contentWindow.focus();target.contentWindow.print();
  }catch(error){if(frame===target)clearCalendarPrint();throw error;}
 }
