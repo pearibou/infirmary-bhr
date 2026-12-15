@@ -141,7 +141,20 @@ function sections(person,forPrint=false){
  if(!d.policies?.length)out.push({title:'Insurance policies',lines:['None recorded']});
  if(person.info)out.push({title:'Other information',fullWidth:true,lines:[person.info]});return out;
 }
-export function openDemographics(id){const person=hooks.person(id);if(!person)return;currentId=id;$('#demographics-title').textContent='Demographics — '+personSelectionLabel(person);updateWindowTitle($('#demographics-dialog'));const content=$('#demographics-content');content.replaceChildren(make('h2',fullPersonName(person)),make('p','Date of birth: '+personBirthDate(person)),make('p','Allergies: '+allergiesText(person)));for(const section of sections(person)){content.append(make('h3',section.title));if(section.columns){for(const row of section.rows)content.append(make('p',section.columns.map((label,i)=>row[i]?label+': '+row[i]:'').filter(Boolean).join(' · ')));}else if(section.fields){const list=make('dl');list.className='dem-keyvalues';for(const [label,value,fileId] of section.fields){
+export function openDemographics(id){const person=hooks.person(id);if(!person)return;currentId=id;$('#demographics-title').textContent='Demographics — '+personSelectionLabel(person);updateWindowTitle($('#demographics-dialog'));const content=$('#demographics-content');content.replaceChildren(make('h2',fullPersonName(person)),make('p','Date of birth: '+personBirthDate(person)),make('p','Allergies: '+allergiesText(person)));for(const section of sections(person)){content.append(make('h3',section.title));if(section.columns){
+ if(!person.demographics?.contacts?.length)content.append(make('p','None recorded'));
+ else for(const row of section.rows){
+  const card=make('p');
+  card.className='authorized-person';
+  section.columns.forEach((label,i)=>{
+   if(!row[i])return;
+   const line=make('span');
+   line.append(make('strong',label+': '),document.createTextNode(row[i]));
+   card.append(line);
+  });
+  content.append(card);
+ }
+}else if(section.fields){const list=make('dl');list.className='dem-keyvalues';for(const [label,value,fileId] of section.fields){
  const field=make('dd',value);
  if(label==='Supporting document'){
   const button=make('button',value);
