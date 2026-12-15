@@ -3,7 +3,7 @@ import json
 import subprocess
 from urllib.parse import parse_qs,urlparse
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page,unlock_test_drive
+from browser_helpers import check_mobile_view,prepare_test_page,unlock_test_drive
 
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
@@ -68,10 +68,23 @@ with sync_playwright() as p:
     assert page.locator('#fax-date-preview').inner_text()=='Tuesday, 08 December 2026, 19:04 PM'
     form.locator('[name=pages]').fill('3')
     form.locator('[name=message]').fill('Synthetic instructions')
+    original=page.viewport_size
+    page.set_viewport_size({'width':360,'height':740})
+    check_mobile_view(page,'#fax-dialog','.fax-paper')
+    assert sender.bounding_box()['y']>form.locator('section').first.bounding_box()['y']
+    page.locator('#fax-switch-pane').click()
+    assert form.is_hidden()
+    page.locator('#fax-switch-pane').click()
+    assert form.locator('[name=message]').input_value()=='Synthetic instructions'
+    assert page.locator('.fax-paper').evaluate('el=>el.scrollWidth<=el.clientWidth')
     page.locator('#fax-save').click()
     page.get_by_text('Cover sheet saved.',exact=True).wait_for()
     assert len(files)==1
+    boxes=page.locator('#fax-reader section')
+    assert boxes.nth(1).bounding_box()['y']>boxes.first.bounding_box()['y']
+    page.locator('#fax-switch-pane').click()
     page.locator('#fax-archive button').first.click()
+    page.set_viewport_size(original)
     page.wait_for_function("!document.querySelector('#fax-refresh').disabled")
     assert 'Synthetic instructions' in page.locator('#fax-reader').inner_text()
     assert 'Fax #' not in page.locator('#fax-reader section').first.inner_text()

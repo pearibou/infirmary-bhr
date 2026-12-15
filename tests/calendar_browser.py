@@ -2,7 +2,7 @@
 import copy,json,re,subprocess,urllib.parse,xml.etree.ElementTree as ET
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page,unlock_test_drive,ignore_event_log_projection
+from browser_helpers import check_mobile_view,prepare_test_page,unlock_test_drive,ignore_event_log_projection
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
     context=browser.new_context(viewport={'width':1440,'height':1100},service_workers='block');page=context.new_page();prepare_test_page(page)
@@ -104,8 +104,16 @@ with sync_playwright() as p:
     page.locator('#calendar-edit').click()
     page.locator('#calendar-name').fill('Synthetic pending');page.locator('#calendar-new').click();page.locator('#calendar-switch-dialog [data-close]').click();assert page.locator('#calendar-name').input_value()=='Synthetic pending'
     page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    page.locator('#calendar-dialog [data-close]').click();icon.dblclick();assert page.locator('#calendar-name').input_value()=='Synthetic pending'
+    check_mobile_view(page,'#calendar-dialog','.calendar-editor-pane')
+    page.locator('#calendar-jump').select_option('4')
+    assert page.locator('.calendar-editor-pane').evaluate('e=>e.scrollTop>0 && e.scrollWidth<=e.clientWidth')
+    page.locator('#calendar-switch-pane').click()
+    assert page.locator('#calendar-archive').is_visible() and page.locator('#calendar-editor').is_hidden()
+    page.locator('#calendar-switch-pane').click()
+    assert page.locator('#calendar-name').input_value()=='Synthetic pending'
+    page.locator('#calendar-dialog [data-close]').click();page.locator('#minimize-main').click();icon.click();assert page.locator('#calendar-name').input_value()=='Synthetic pending'
     page.locator('#calendar-view-button').click();page.locator('#calendar-switch-discard').click()
+    page.locator('#calendar-switch-pane').click()
     page.locator('#calendar-refresh').click()
     page.wait_for_function("!document.querySelector('#calendar-refresh').disabled")
     page.locator('.calendar-archive-delete').click()
@@ -114,7 +122,7 @@ with sync_playwright() as p:
     page.locator('.calendar-archive-delete').click()
     page.locator('#calendar-delete-confirm').click()
     page.wait_for_function("document.querySelector('#calendar-status').textContent.includes('moved to Google Drive Trash')")
-    assert saved_id not in files and page.locator('#calendar-empty').is_visible()
+    assert saved_id not in files and page.locator('#calendar-archive').is_visible() and page.locator('#calendar-switch-pane').is_hidden()
     page.locator('#calendar-dialog [data-close]').click();page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")
     assert page.locator('#calendar-days').text_content()=='' and page.locator('#calendar-archive').text_content()=='' and page.locator('#calendar-name').input_value()==''
     assert page.locator('#calendar-reading').text_content()==''

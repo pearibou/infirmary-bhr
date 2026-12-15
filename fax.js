@@ -1,3 +1,5 @@
+import {archiveSwitch} from './mobile-archive.js?v=0.31.49';
+const showDocument=archiveSwitch('fax');
 import {getCurrentUser,hasDriveAccess,listFaxCovers,readFaxCover,saveFaxCover,trashFaxCover} from './drive.js?v=0.31.30';
 import {organizationBranding,organizationPhone} from './organization.js?v=0.31.21';
 import {printDocument} from './printing.js?v=0.31.25';
@@ -48,6 +50,7 @@ async function refresh(check){
  const files=await listFaxCovers();check();archive=files;renderArchive();
 }
 function render(){
+ showDocument(Boolean(editing||selected));
  form.hidden=!editing;
  $('fax-reader').hidden=Boolean(editing);
  const reader=$('fax-reader');reader.replaceChildren();

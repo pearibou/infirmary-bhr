@@ -655,3 +655,77 @@ button.more-actions,#drive-list button.more-actions{display:none}
 }
 #chart-folder-label[hidden],#chart-folder-attach[hidden]{display:none}
 #drive-browser:has(#chart-folder-label:not([hidden]),#chart-folder-attach:not([hidden])) #drive-title{white-space:normal;overflow-wrap:anywhere}
+
+/* Auxiliary apps share one document pane on phones. */
+.archive-switch,#calendar-jump,.mobile-selection{display:none}
+@media screen{
+ html[data-interface=mobile]{
+  & :is(#calendar-dialog,#rundown-dialog,#fax-dialog,#icd-lookup-dialog,#unsorted-dialog)[open]{
+   display:flex;flex-direction:column;min-width:0;gap:6px;padding:9px;overflow:auto;
+   overscroll-behavior:contain;overflow-wrap:anywhere;
+   &>.dialog-title{margin:0;padding-bottom:5px;flex:none;font-size:15px}
+   &>.button-row{margin:0;gap:6px;flex:none;flex-wrap:wrap;padding-bottom:env(safe-area-inset-bottom)}
+   &>.button-row button{flex:1 1 auto}
+   &>[role=status]{margin:0;flex:none;font-size:12px}
+   &>[role=status]:empty{display:none}
+   & button:not(.window-control,.more-actions){min-height:42px;font-size:14px;padding:6px 8px;white-space:normal;max-width:100%}
+   & :is(input:not([type=checkbox],[type=file]),textarea,select,.rundown-text){
+    min-width:0;max-width:100%;min-height:42px;font-size:16px;scroll-margin-block:12px
+   }
+   & :is(fieldset,label,section,aside){min-width:0}
+   & :is(.calendar-toolbar,.rundown-toolbar,.fax-tools,.unsorted-tools){
+    display:flex;gap:6px;flex-wrap:wrap;margin:0;flex:none;
+    & button{flex:1 1 auto}
+   }
+   & .archive-switch:not([hidden]){display:block}
+   & :is(.calendar-workspace,.rundown-workspace,.fax-workspace){
+    display:block;flex:1 0 130px;min-height:0;max-height:none;margin:0;overflow:hidden;
+    &>aside,&>:last-child{height:100%;max-height:none;overflow:auto;overscroll-behavior:contain;padding:0;border:none}
+    &>aside h3{margin:6px 0;font-size:15px}
+   }
+   &:not(.archive-open) :is(.calendar-workspace,.rundown-workspace,.fax-workspace)>aside,
+   &:not(.archive-open) :is(#calendar-refresh,#fax-refresh,#rundown-refresh),
+   &.archive-open :is(.calendar-workspace,.rundown-workspace,.fax-workspace)>:last-child,
+   &.archive-open>.button-row button:not([data-close]),
+   &.archive-open :is(#fax-copy,#rundown-copy){display:none}
+  }
+  & #calendar-dialog:not(.archive-open) #calendar-jump{display:block;flex:none;margin:0;width:100%}
+  & #calendar-dialog label{font-size:14px}
+  & :is(.calendar-week-fields,.calendar-public-fields,.calendar-private-fields,.rundown-fields,#fax-reader,#fax-editor-parties){grid-template-columns:minmax(0,1fr)}
+  & .calendar-day-heading{flex-wrap:wrap;gap:4px}
+  & .calendar-day-heading h3{margin:8px 0}
+  & .calendar-reading-day{margin:10px 0}
+  & .calendar-reading-appointment{padding:8px;margin-top:5px}
+  & .calendar-reading-appointment dl{grid-template-columns:fit-content(38%) minmax(0,1fr);font-size:14px;gap:2px 6px}
+  & .calendar-archive-delete,& .rundown-section-heading button{min-width:42px}
+  & #rundown-reader{font-size:16px;padding:10px;line-height:1.5}
+  & #rundown-format{flex-wrap:nowrap;overflow-x:auto;padding:3px 1px;position:sticky;top:0;background:#ddd;z-index:1}
+  & #rundown-format button{min-width:42px;flex:none}
+  & .rundown-text{line-height:1.5;min-height:112px;scroll-margin-top:56px}
+  & .rundown-section-heading{flex-wrap:wrap}
+  & .rundown-section-heading input{flex:1 1 100%;margin:0}
+  & #rundown-dialog .rundown-section-heading button{flex:1;font-size:20px}
+  & #fax-dialog .fax-paper{font-size:15px;line-height:1.4}
+  & .fax-paper dl{grid-template-columns:minmax(0,1fr);gap:1px}
+  & .fax-paper dt{font-weight:bold}
+  & .fax-paper dd{margin-bottom:5px}
+  & #fax-editor-parties section{padding:8px;border:1px solid #999}
+  & #fax-form label{font-size:14px}
+  & #icd-lookup-dialog .icd-actions:has([data-side]),& #icd-resizer{display:none}
+  & #icd-lookup-dialog>.icd-actions:has([data-tab]){display:grid;grid-template-columns:1fr 1.1fr 1.6fr}
+  & #icd-lookup-dialog[open] button[data-tab]{font-size:13px;padding:4px;min-width:0;overflow-wrap:anywhere}
+  & #icd-layout{display:block;flex:1 0 150px}
+  & #icd-navigation,& #icd-detail{height:100%;padding:6px}
+  & #icd-layout:not(.show-detail) #icd-detail,& #icd-layout.show-detail #icd-navigation{display:none}
+  & #icd-layout.show-detail #icd-detail,& #icd-detail .icd-back{display:block}
+  & .icd-detail-toolbar{position:sticky;top:-6px;background:white;padding:5px 0;z-index:1}
+  & #icd-detail .icd-clear{min-width:42px}
+  & #icd-detail nav button,& .icd-result{overflow-wrap:anywhere}
+  & #icd-lookup-dialog[open] .icd-result{font-size:15px;line-height:1.35}
+  & #icd-detail h2{font-size:18px}
+  & #unsorted-dialog .unsorted-tools{display:grid;grid-template-columns:1fr 1fr}
+  & #unsorted-dialog .unsorted-table{flex:1 0 128px;max-height:none;margin:0}
+  & .mobile-selection{display:flex;justify-content:space-between;align-items:center;flex:none;font-size:14px}
+  & #unsorted-action select{max-width:100%;min-height:44px;font-size:16px}
+ }
+}
