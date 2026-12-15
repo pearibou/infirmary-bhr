@@ -1,7 +1,7 @@
 """Exercise mobile chart navigation using only synthetic records."""
 import json
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page, unlock_test_drive
+from browser_helpers import mock_resident_folders,prepare_test_page, unlock_test_drive
 
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page.set_default_timeout(6000)
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
-    prepare_test_page(page)
+    prepare_test_page(page);managed=mock_resident_folders(page)
     people=[dict(id='id'+str(i),name=f'Resident {i:02}',firstName='Resident',lastName=f'{i:02}',notes=[],info='',updatedAt='2026-01-01T00:00:00Z') for i in range(45)]
     people.append(dict(people[0],id='other',firstName='Other',name='Other',lastName='Zulu'))
     people[14]['driveFolders']=[dict(id='folderA',name='Scans'),dict(id='folderB',name='Reports')]
@@ -50,6 +50,7 @@ with sync_playwright() as p:
     assert loc('#detail').evaluate('el=>el.scrollWidth<=el.clientWidth')
     loc('.mobile-documents-link').tap()
     assert 'Resident 14' in loc('#drive-title').inner_text()
+    assert loc('#chart-folder-attach').is_visible()
     assert loc('#chart-folder option').all_text_contents()==['Scans','Reports']
     loc('#drive-list').get_by_text('Scan.pdf').wait_for()
     loc('#drive-list').get_by_text('Archive',exact=False).tap()
@@ -60,6 +61,9 @@ with sync_playwright() as p:
     assert loc('#drive-delete').is_enabled()
     loc('#chart-folder').select_option('folderB')
     loc('#drive-list').get_by_text('Report.pdf').wait_for()
+    loc('#chart-folder-upload').tap()
+    assert loc('#upload-folder').input_value()=='folderB'
+    loc('#upload-dialog [data-close]').tap()
     assert loc('#drive-delete').is_disabled() and loc('#drive-download').is_disabled()
     assert 'Scan.pdf' not in loc('#drive-list').inner_text()
     assert loc('#drive-browser').evaluate('e=>e.scrollWidth<=e.clientWidth')
@@ -97,6 +101,10 @@ with sync_playwright() as p:
     loc('#person-submit').tap()
     loc('#directory-back').wait_for()
     assert loc('#chart-back-name').inner_text()=='Newtest'
+    loc('.mobile-documents-link').tap()
+    assert len(managed)==1 and loc('#chart-folder').input_value()==managed[0]['id']
+    assert loc('#chart-folder-attach').is_visible()
+    loc('#drive-browser [data-close]').tap()
     assert not errors,errors
     browser.close()
 print('PASS: mobile directory, search and scroll restoration, chart switching, new records and desktop layout')

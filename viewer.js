@@ -106,14 +106,12 @@ function folderPicker(chart,root){
  picker.replaceChildren();
  picker.onchange=attach.onclick=null;
  $('chart-folder-label').hidden=!chart||!root;
- attach.hidden=!chart||Boolean(root);
+ attach.hidden=!chart;
  if(!chart)return;
- if(!root){
-  attach.onclick=()=>{browser.close();chart.attach();};
-  return;
- }
+ attach.onclick=()=>{if(!deleting){browser.close();chart.attach();}};
+ if(!root)return;
  for(const item of chart.folders){
-  picker.add(new Option(item.name||'Drive folder',item.id));
+  picker.add(new Option((item.name||'Drive folder')+(item.id===chart.defaultId?' (default)':''),item.id));
  }
  picker.value=root.id;
  picker.onchange=()=>{
@@ -128,6 +126,9 @@ export async function browseFolder(path,chart=null){
  const folder=path.at(-1),stamp=++listing,list=$('drive-list'),download=$('drive-download');
  const feedback=$('drive-feedback'),selected=new Set();
  folderPicker(chart,path[0]);
+ const upload=$('chart-folder-upload');
+ upload.hidden=!chart||!folder;
+ upload.onclick=chart&&folder?()=>{if(!deleting)chart.upload(folder);}:null;
  const name=folder?.name||'Drive folder';
  $('drive-title').textContent=chart?'Documents — '+chart.name+(path.length>1?' / '+name:''):name;
  const link=$('drive-folder-link');
@@ -364,6 +365,8 @@ export async function viewDocument(file){
 
 function resetBrowser(){
  folderPicker(null);
+ $('chart-folder-upload').onclick=null;
+ $('chart-folder-upload').hidden=true;
  endDrag();remove.onclick=null;
  if(confirmTrash.open)confirmTrash.close();
  listing++;

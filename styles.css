@@ -391,8 +391,9 @@ dialog[data-nonmodal="true"]{position:fixed;inset:auto;left:12px;top:calc(var(--
 #drive-details th:last-child{width:80px}
 #chart-folder-label:not([hidden]){display:flex;align-items:center;gap:8px;margin:0;font-size:14px}
 #chart-folder{flex:1;min-width:0;margin:0;font-size:16px;min-height:42px}
-#chart-folder-attach{align-self:flex-start}
-#drive-browser:has(#chart-folder-attach:not([hidden])) :is(#drive-details,.viewer-tools>:not([data-close])){display:none}
+.chart-folder-actions{display:flex;flex-wrap:wrap;gap:6px}
+.chart-folder-actions:has(#chart-folder-attach[hidden]),#chart-folder-upload[hidden]{display:none}
+#drive-browser:has(#chart-folder-label[hidden]):has(#chart-folder-attach:not([hidden])) :is(#drive-details,.viewer-tools>:not([data-close])){display:none}
 html[data-interface=mobile] #drive-browser[open]{padding:10px;overflow:auto}
 html[data-interface=mobile] #drive-browser .dialog-title{margin-bottom:0;padding-bottom:6px;overflow-wrap:anywhere}
 html[data-interface=mobile] #drive-browser .viewer-tools button{font-size:13px;padding:5px;min-height:40px}

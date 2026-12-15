@@ -1,11 +1,11 @@
 """Synthetic optional-allergy states, editor toggling, safe rendering and persistence."""
 from playwright.sync_api import sync_playwright
-from browser_helpers import prepare_test_page,unlock_test_drive
+from browser_helpers import mock_resident_folders,prepare_test_page,unlock_test_drive
 import json
 seed={'version':1,'people':[{'id':'p','name':'Synthetic Brother','info':'','updatedAt':'2026-01-01T00:00:00Z','notes':[]}]}
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
-    page=browser.new_page(viewport={'width':1280,'height':900},service_workers='block');prepare_test_page(page)
+    page=browser.new_page(viewport={'width':1280,'height':900},service_workers='block');prepare_test_page(page);mock_resident_folders(page)
     errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
     page.add_init_script("if(!localStorage.getItem('infirmary.directory.v1'))localStorage.setItem('infirmary.directory.v1',"+json.dumps(json.dumps(seed))+");")
     page.goto('http://127.0.0.1:8000');unlock_test_drive(page)

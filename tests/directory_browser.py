@@ -1,4 +1,4 @@
-from browser_helpers import prepare_test_page,unlock_test_drive,open_drive,fill_death_date
+from browser_helpers import mock_resident_folders,prepare_test_page,unlock_test_drive,open_drive,fill_death_date
 """Synthetic directory grouping, plum deceased entries, middle-name persistence and avatar icon."""
 from playwright.sync_api import sync_playwright
 import json
@@ -9,7 +9,7 @@ with sync_playwright() as p:
         return {'id':id,'name':preferred,'firstName':first,'lastName':last,'preferredName':preferred,'deceased':deceased,'info':'','updatedAt':'2026-01-01T00:00:00Z','notes':[]}
     data={'version':1,'people':[record('a','Zed','Zulu','Brother Alpha'),record('b','Amy','Adams','Brother Zulu'),record('c','Caleb','Zulu','Brother Cedar',True),record('d','David','Adams','Brother Delta',True)]}
     page.add_init_script("if(!localStorage.getItem('infirmary.directory.v1'))localStorage.setItem('infirmary.directory.v1',"+json.dumps(json.dumps(data))+");")
-    prepare_test_page(page)
+    prepare_test_page(page);mock_resident_folders(page)
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,profile=True)
     names=lambda:page.locator('.person strong').all_text_contents()
@@ -55,6 +55,7 @@ with sync_playwright() as p:
     dialog.get_by_label('First name',exact=True).fill('John')
     dialog.get_by_label('Last name',exact=True).fill('Smith')
     dialog.get_by_role('button',name='Add person',exact=True).click()
+    page.locator('#person-dialog').wait_for(state='hidden')
     assert page.locator('.person-header h2').inner_text()=='Brother New'
     assert page.locator('.legal-name').inner_text()=='John Genoa Smith'
     assert page.locator('.person').filter(has_text='Brother New').locator('span').inner_text()=='John Genoa Smith'

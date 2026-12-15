@@ -1,5 +1,5 @@
 import {touchMenu} from './touch-actions.js?v=0.31.32';
-import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.47';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.48';
 import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
 import {showWindow} from './windows.js?v=0.31.31';
 import {personSelectionLabel} from './model.js?v=0.31.1';
