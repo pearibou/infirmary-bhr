@@ -208,6 +208,7 @@ export async function browseFolder(path){
 }
 
 function resetViewer(){
+ current?.dispose?.();
  current=image=null;
  stage.replaceChildren();
  if(url)URL.revokeObjectURL(url);
@@ -292,6 +293,17 @@ export async function viewDocument(file){
   // Never render uploaded HTML or SVG as a same-origin document.
   if(await blob.slice(0,5).text()==='%PDF-'){
    if(current!==request)return;
+   if(document.documentElement.dataset.interface==='mobile'){
+    try{
+     const {showMobilePdf}=await import('./mobile-pdf.js?v=0.31.35');
+     if(current!==request)return;
+     const data=await blob.arrayBuffer();
+     if(current===request)await showMobilePdf(data,stage,feedback,request);
+    }catch{
+     if(current===request)feedback.textContent='PDF preview unavailable. Try Download or Open in Drive.';
+    }
+    return;
+   }
    url=URL.createObjectURL(blob.slice(0,blob.size,'application/pdf'));
    frame(url,file.name);
    feedback.textContent='Use the PDF toolbar to print or zoom.';
