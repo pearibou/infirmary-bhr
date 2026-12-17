@@ -1,5 +1,5 @@
 import {touchMenu} from './touch-actions.js?v=0.31.32';
-import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.52';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.56';
 import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
 import {showWindow} from './windows.js?v=0.31.31';
 import {personSelectionLabel} from './model.js?v=0.31.1';
@@ -31,7 +31,7 @@ function render(){
   row.insertCell().append(check);
   const name=row.insertCell();
   const link=document.createElement('a');link.href='https://drive.google.com/open?id='+encodeURIComponent(file.id);link.target='_blank';link.rel='noopener noreferrer';link.textContent=file.name;link.draggable=false;
-  link.onclick=event=>{event.preventDefault();if(!busy)viewDocument(file);};name.append(link);name.draggable=true;name.title='Drag to Trash';
+  link.onclick=event=>{event.preventDefault();if(!busy)viewDocument(file,parent=>{if(parent===folder&&$('unsorted-dialog').open)run(refresh);});};name.append(link);name.draggable=true;name.title='Drag to Trash';
   name.ondragstart=event=>{
    if(busy){event.preventDefault();return;}
    if(!selected.has(file.id)){selected.clear();selected.add(file.id);paintSelection();}
