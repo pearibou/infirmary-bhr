@@ -788,9 +788,14 @@ button.attachment-add{padding:3px 8px;font-size:12px;min-height:26px}
 .attachment-popup button{font-size:14px}
 .attachment-popup select{width:100%;margin-top:4px}
 .attachment-list{background:white;border:1px inset #aaa;overflow:auto;max-height:40dvh}
-.attachment-list label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px;margin:0;border-bottom:1px solid #ddd;cursor:pointer}
+.attachment-entry{display:flex;border-bottom:1px solid #ddd}
+.attachment-entry label{display:grid;flex:1;min-width:0;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 7px;margin:0;cursor:pointer}
+.attachment-entry label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-entry .attachment-preview{display:grid;place-items:center;width:36px;min-height:32px;padding:0;border:0;box-shadow:none;background:transparent;color:#343434}
+.attachment-entry .attachment-preview:is(:hover,:focus-visible){background:#ddd;color:#111}
+.attachment-entry .attachment-preview:active{background:#111;color:white}
 .attachment-list input{width:18px;height:18px;margin:0}
-.attachment-list label:has(:checked){background:#dce9ff}
+.attachment-entry:has(:checked){background:#dce9ff}
 .attachment-popup p{white-space:pre-wrap;font-size:14px}
 .attachment-context{border-top:1px solid #999;padding:9px 0}
 .attachment-context>div{background:white;padding:8px;margin:6px 0}

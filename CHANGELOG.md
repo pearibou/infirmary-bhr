@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.59
+
+- Preview files inside BHR from the right side of each attachment picker row without changing the selection.
+
 ## 0.31.58
 
 - Refresh the shared Drive module and its importers together so browsers with cached scripts can open the sign-in dialog after updating.

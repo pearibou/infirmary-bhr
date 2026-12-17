@@ -1,4 +1,4 @@
-import {protectAttachments} from './attachments.js?v=0.31.58';
+import {protectAttachments} from './attachments.js?v=0.31.59';
 import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {uploadImageCopy,moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.58';
