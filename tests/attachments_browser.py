@@ -201,6 +201,38 @@ with sync_playwright() as p:
     loc('#drive-delete').tap();loc('#drive-trash-accept').tap()
     loc('#drive-feedback').filter(has_text='1 moved').wait_for()
     assert rows['upload4']['trashed'] and not rows['formal'].get('trashed')
+    loc('#drive-browser [data-close]').tap()
+    page.set_viewport_size({'width':1360,'height':940})
+    file('order','Order.pdf','inbox','application/pdf',size=str(len(pdf)))
+    contents['order']=pdf
+    loc('#detail .record-pencil').click()
+    loc('#person-additional-tab').click()
+    loc('#code-status-attach').click()
+    popup.locator('[data-drive]').click()
+    popup.locator('select').select_option('extra')
+    other=listing.locator('.attachment-entry').filter(has_text='Other.txt')
+    assert other.locator('input').is_disabled()
+    popup.locator('select').select_option('inbox')
+    order=listing.locator('.attachment-entry').filter(has_text='Order.pdf')
+    order.locator('.attachment-preview').click()
+    loc('#viewer-stage iframe').wait_for()
+    loc('#viewer [data-close]').click()
+    assert not order.locator('input').is_checked()
+    order.locator('input').check()
+    popup.locator('[data-attach]').click()
+    loc('#dem-add-policies').click()
+    loc('#dem-policies').get_by_text('Attach documents…').click()
+    popup.locator('[data-drive]').click()
+    popup.locator('select').select_option('extra')
+    other.locator('input').check()
+    popup.locator('[data-attach]').click()
+    assert rows['order']['parents']==['inbox']
+    loc('#person-submit').click()
+    loc('#person-dialog').wait_for(state='hidden')
+    saved=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[0].demographics")
+    assert saved['codeStatusDocument']['fileId']=='order' and rows['order']['parents']==['home']
+    assert saved['policies'][0]['documents'][0]['fileId']=='other' and rows['other']['parents']==['extra']
+    assert len(uploads)==4
     assert not errors,errors
     browser.close()
 print('PASS: pending uploads, retries, selection, rehoming, viewer, both print choices, protection and detaching')

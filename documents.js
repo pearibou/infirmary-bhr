@@ -1,4 +1,4 @@
-import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.59';
+import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.60';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
@@ -221,7 +221,7 @@ async function attachToChart(file,personId){
  const loaded=await readDesktopDocument(file.id);
  if(loaded.file.modifiedTime!==file.modifiedTime||loaded.file.appProperties.personId)throw Error('The note changed. Reopen it first.');
  const refs=validateDocument(loaded.content).attachments||[];
- return refs.length?withAttachments(refs,personId,link,true):link();
+ return refs.length?withAttachments(refs,personId,link,{rehoming:true}):link();
 }
 async function performAction(){
   const file=actionFile,action=actionKind,personId=$('#file-patient').value;
@@ -372,7 +372,7 @@ async function saveEditor(){
        if(refs.length)content.attachments=refs;else delete content.attachments;
        return saveDesktopDocument(target,name,content,entry.file,entry.personId);
       };
-      const saved=entry.files.length?await withAttachments(entry.files,entry.file?.appProperties?.personId||entry.personId,write,false,managed):await write([]);if(epoch!==generation)return;record(entry.file?'updated':'created',saved,entry.personId);dirty=false;noteDrafts.delete(entry.key);editor={file:saved,document:content,target,key:'file:'+saved.id,files:structuredClone(content.attachments||[])};refreshDraftControls();setNoteMode(false);$('#rich-note-error').textContent='Note saved';focusNoteEditor();});
+      const saved=entry.files.length?await withAttachments(entry.files,entry.file?.appProperties?.personId||entry.personId,write,{managed}):await write([]);if(epoch!==generation)return;record(entry.file?'updated':'created',saved,entry.personId);dirty=false;noteDrafts.delete(entry.key);editor={file:saved,document:content,target,key:'file:'+saved.id,files:structuredClone(content.attachments||[])};refreshDraftControls();setNoteMode(false);$('#rich-note-error').textContent='Note saved';focusNoteEditor();});
     await refreshFiles();hooks.chartChanged();
   }catch(error){if(active)$('#rich-note-error').textContent=error.message;}
   finally{setEditorBusy(false);}

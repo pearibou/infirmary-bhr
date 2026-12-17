@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.60
+
+- Select and preview insurance and advance care documents from patient folders or UNSORTED, or upload from the device. Move selected UNSORTED files on record save.
+
 ## 0.31.59
 
 - Preview files inside BHR from the right side of each attachment picker row without changing the selection.
