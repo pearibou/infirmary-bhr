@@ -104,7 +104,139 @@ function selectPerson(id){
   renderDetail();
   showChart();
 }
+function quickNoteCard(person,note,tag='li'){
+    const li=element(tag,undefined,'note');li.tabIndex=0;if(canEditNote(note,getCurrentUser()))makeTrashable(li,{personId:person.id,noteId:note.id},()=>canEditNote(note,getCurrentUser()));else{li.draggable=false;li.title='Only the original author can delete this note';li.addEventListener('dragstart',event=>event.preventDefault());}const meta=element('div',undefined,'note-meta'),time=element('time',formatTime(currentNoteTime(note)));time.dateTime=currentNoteTime(note);
+    meta.append(time,element('span','Entered by '+(note.authorName||'Unattributed (legacy or signed out)'),'note-author'));
+    if(canEditNote(note,getCurrentUser())){const edit=element('button','✎','note-pencil');edit.type='button';edit.setAttribute('aria-label','Edit your note from '+formatTime(currentNoteTime(note)));edit.onclick=()=>openNoteEditor(person.id,note.id);meta.append(edit);}
+    li.append(meta,element('p',currentNoteText(note)));
+    if(note.edits?.length)li.append(element('small','Edited '+formatTime(note.edits.at(-1).editedAt),'muted'));
+    attachmentRow(li,noteLinks(note));
+    return li;
+}
+const archive=$('#quick-archive'),archiveList=$('#archive-list');
+let archiveState;
+function newestFirst(a,b){
+  return Date.parse(currentNoteTime(b))-Date.parse(currentNoteTime(a))||a.id.localeCompare(b.id);
+}
+function clearArchive(){
+  archiveState=null;
+  archiveList.replaceChildren();
+  $('#archive-title').textContent='Quick Note Archive';
+  $('#archive-filters').reset();
+  $('#archive-include').checked=true;
+  $('#archive-status').textContent='';
+  $('#archive-error').textContent='';
+  $('#window-dock [data-window="quick-archive"]')?.remove();
+  archive.close();
+}
+archive.addEventListener('close',()=>{
+  if(!archive.open&&!$('#window-dock [data-window="quick-archive"]'))clearArchive();
+});
+function openArchive(person){
+  if(archiveState?.id!==person.id){
+    clearArchive();
+    archiveState={id:person.id,checked:new Set(),expanded:new Set(),ascending:false};
+    refreshArchive();
+    archiveList.scrollTop=0;
+  }
+  showWindow(archive);
+}
+function refreshArchive(){
+  const state=archiveState;
+  if(!state)return;
+  const person=data.people.find(p=>p.id===state.id);
+  if(!person)return clearArchive();
+  $('#archive-title').textContent='Quick Note Archive — '+personName(person);
+  updateWindowTitle(archive);
+  const ids=new Set(person.notes.map(n=>n.id));
+  for(const set of [state.checked,state.expanded])for(const id of set)if(!ids.has(id))set.delete(id);
+  const scroll=archiveList.scrollTop;
+  state.person=person;
+  state.rows=[...person.notes].sort(newestFirst).map(note=>{
+    const time=currentNoteTime(note),stamp=formatTime(time),files=noteLinks(note);
+    const row=element('div',undefined,'archive-row'),summary=element('div',undefined,'archive-grid');
+    const arrow=element('button'),check=element('input'),date=element('time',stamp);
+    date.dateTime=time;
+    check.type='checkbox';check.checked=state.checked.has(note.id);
+    check.setAttribute('aria-label','Select note from '+stamp);
+    check.onchange=()=>{
+      if(check.checked)state.checked.add(note.id);else state.checked.delete(note.id);
+      archiveStatus();
+    };
+    const text=currentNoteText(note);
+    summary.append(arrow,check,date,element('span',files.length?'📎 '+files.length:'','archive-count'),
+      element('span',text.slice(0,250)+(text.length>250?'…':''),'archive-preview'),
+      element('span',note.authorName?.trim()||'Not recorded','archive-author'));
+    row.append(summary);
+    function toggle(open){
+      if(open)state.expanded.add(note.id);else state.expanded.delete(note.id);
+      arrow.textContent=open?'▼':'▶';
+      arrow.setAttribute('aria-expanded',String(open));
+      arrow.setAttribute('aria-label',(open?'Collapse':'Expand')+' note from '+stamp);
+      if(open)row.append(quickNoteCard(person,note,'div'));
+      else row.querySelector('.note')?.remove();
+    }
+    toggle(state.expanded.has(note.id));
+    arrow.onclick=()=>toggle(!state.expanded.has(note.id));
+    return {note,row,toggle,day:localNoteDate(time).slice(0,10),text:text.toLowerCase()};
+  });
+  orderArchive();
+  archiveList.scrollTop=scroll;
+}
+function orderArchive(){
+  const {rows,ascending}=archiveState;
+  $('#archive-sort').textContent='Date and time '+(ascending?'↑':'↓');
+  archiveList.replaceChildren(...(ascending?[...rows].reverse():rows).map(r=>r.row));
+  filterArchive();
+}
+function filterArchive(){
+  const term=$('#archive-search').value.trim().toLowerCase(),from=$('#archive-from').value,to=$('#archive-to').value;
+  for(const {row,text,day} of archiveState.rows){
+    row.hidden=!!((from&&day<from)||(to&&day>to)||!text.includes(term));
+  }
+  archiveList.scrollTop=0;
+  archiveStatus();
+}
+function archiveStatus(){
+  const {rows,checked,printing}=archiveState;
+  let shown=0,hidden=0,hasFiles=false;
+  for(const {row,note} of rows){
+    if(!row.hidden)shown++;
+    if(checked.has(note.id)){
+      if(row.hidden)hidden++;
+      if(noteLinks(note).length)hasFiles=true;
+    }
+  }
+  $('#archive-status').textContent=shown+' of '+rows.length+' shown · '+checked.size+' selected'+(hidden?' (includes '+hidden+' hidden for print)':'');
+  $('#archive-print').disabled=!checked.size||!!printing;
+  $('#archive-include').parentElement.hidden=!hasFiles;
+}
+$('#archive-filters').onsubmit=e=>e.preventDefault();
+$('#archive-filters').oninput=filterArchive;
+$('#archive-clear').onclick=()=>{$('#archive-filters').reset();filterArchive();};
+$('#archive-sort').onclick=()=>{archiveState.ascending=!archiveState.ascending;orderArchive();};
+$('#archive-collapse').onclick=()=>{
+  for(const {toggle,note} of archiveState.rows)if(archiveState.expanded.has(note.id))toggle(false);
+};
+$('#archive-print').onclick=async()=>{
+  const state=archiveState;
+  if(!workspaceReady||!state||state.printing)return;
+  const notes=state.rows.map(r=>r.note).filter(n=>state.checked.has(n.id));
+  if(state.ascending)notes.reverse();
+  if(!notes.length)return;
+  const epoch=sessionEpoch;
+  state.printing=true;archiveStatus();$('#archive-error').textContent='';
+  try{
+    await printDocument({title:'Clinical quick notes',person:structuredClone(state.person),
+      sections:notes.map(n=>({title:formatTime(currentNoteTime(n))+' · '+(n.authorName||'Not recorded'),lines:[currentNoteText(n)]})),
+      appendPages:attachmentPages(notes.flatMap(noteLinks),$('#archive-include'))});
+    if(epoch===sessionEpoch)appendActivity('note.print_requested','person',state.id,notes.length+' quick notes requested for print',state.id);
+  }catch(error){if(state===archiveState)$('#archive-error').textContent=error.message;}
+  finally{state.printing=false;if(state===archiveState)archiveStatus();}
+};
+
 function renderDetail(){
+  refreshArchive();
   const panel=$('#detail');panel.replaceChildren();const person=data.people.find(p=>p.id===selected);
   $('#chart-back-name').textContent=person?personName(person):'';
   if(!person){const blank=element('div',undefined,'empty');blank.append(element('div','▤','empty-icon'),element('h2','A place for everyday care'),element('p','Add a person to begin, or connect Google Drive to pull an existing directory.'));panel.append(blank);return;}
@@ -151,14 +283,11 @@ function renderDetail(){
   attachmentControls(links,draft.files,person.id,track);
   panel.append(form,links,element('p',getCurrentUser()?'Each note records your Google account. Newest entries appear first.':'Connect Google Drive to attribute notes to your account and enable author-only editing. Signed-out notes remain unattributed.','hint'));
   const notes=element('ol',undefined,'notes');
-  for(const note of [...person.notes].sort((a,b)=>Date.parse(currentNoteTime(b))-Date.parse(currentNoteTime(a))||a.id.localeCompare(b.id))){
-    const li=element('li',undefined,'note');li.tabIndex=0;if(canEditNote(note,getCurrentUser()))makeTrashable(li,{personId:person.id,noteId:note.id},()=>canEditNote(note,getCurrentUser()));else{li.draggable=false;li.title='Only the original author can delete this note';li.addEventListener('dragstart',event=>event.preventDefault());}const meta=element('div',undefined,'note-meta'),time=element('time',formatTime(currentNoteTime(note)));time.dateTime=currentNoteTime(note);
-    meta.append(time,element('span','Entered by '+(note.authorName||'Unattributed (legacy or signed out)'),'note-author'));
-    if(canEditNote(note,getCurrentUser())){const edit=element('button','✎','note-pencil');edit.type='button';edit.setAttribute('aria-label','Edit your note from '+formatTime(currentNoteTime(note)));edit.onclick=()=>openNoteEditor(person.id,note.id);meta.append(edit);}
-    li.append(meta,element('p',currentNoteText(note)));
-    if(note.edits?.length)li.append(element('small','Edited '+formatTime(note.edits.at(-1).editedAt),'muted'));
-    attachmentRow(li,noteLinks(note));
-    notes.append(li);
+  for(const note of [...person.notes].sort(newestFirst).slice(0,10))notes.append(quickNoteCard(person,note));
+  if(person.notes.length>10){
+    const more=element('li',undefined,'quick-more'),button=element('button','View more quick notes… ('+(person.notes.length-10)+')');
+    button.onclick=()=>openArchive(person);
+    more.append(button);notes.append(more);
   }
   if(!person.notes.length)notes.append(element('li','No notes yet. Add the first entry above.','empty'));panel.append(notes,folderSection);
   form.onsubmit=async event=>{
@@ -623,6 +752,7 @@ $('#trash-form').onsubmit=event=>{
 $('#trash-dialog').addEventListener('close',()=>{trashTarget=undefined;$('#trash-entry-label').textContent='';});
 
 function lockWorkspace(){
+  clearArchive();
   quickDrafts.clear();noteEditTarget=null;clearAttachments();
   $('#quick-edit-links').replaceChildren();
   $('.quick-links')?.replaceChildren();
