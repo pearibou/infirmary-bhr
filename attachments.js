@@ -1,7 +1,7 @@
 import {ensureResidentFolder,ensureUnsorted,getDriveSessionEpoch,listDriveFiles,readDriveDocument,uploadPersonFile,moveDriveFile,attachmentSources,attachmentLocation} from './drive.js?v=0.31.58';
 import {noteLinks,validateLinks} from './note-links.js?v=0.31.57';
 import {currentNoteText,currentNoteTime,personName} from './model.js?v=0.31.58';
-import {appendDocumentPages} from './code-status-print.js?v=0.31.58';
+import {validateCodeStatusFile,appendDocumentPages} from './code-status-print.js?v=0.31.58';
 import {cleanNoteHtml} from './documents-model.js?v=0.31.58';
 
 let hooks;
@@ -105,7 +105,7 @@ export function attachmentControls(container,files,personId,change,printBox){
   attachmentRow(container,files,change?file=>{files.splice(files.indexOf(file),1);update();}:null);
   if(change){
    const add=node('button','Add attachments','attachment-add');
-   add.onclick=()=>pick(files,personId,update);
+   add.onclick=()=>pickAttachments(files,personId,items=>{files.push(...items);update();});
    container.append(add);
   }
   if(printBox){
@@ -115,8 +115,8 @@ export function attachmentControls(container,files,personId,change,printBox){
  }
  paint();
 }
-function pick(files,personId,change){
- const box=popup('Add attachments'),epoch=getDriveSessionEpoch();
+export function pickAttachments(files,personId,change,{care=false,record=false}={}){
+ const box=popup(record?(care?'Add advance care documents':'Add insurance documents'):'Add attachments'),epoch=getDriveSessionEpoch();
  box.innerHTML+=`
  <div class="attachment-choices"><button type="button" data-device>Upload from device…</button>
  <input hidden type="file" multiple><button type="button" data-drive>From BHR…</button></div>
@@ -124,10 +124,14 @@ function pick(files,personId,change){
  <div class="attachment-list"></div></section>
  <p role="status"></p><div class="button-row"><button data-attach disabled>Attach</button><button data-cancel>Cancel</button></div>`;
  const find=q=>box.querySelector(q),picker=find('select'),list=find('.attachment-list'),status=find('p'),input=find('input');
+ if(care){
+  input.accept='application/pdf,image/jpeg,image/png';
+  find('.attachment-choices').after(node('small','Select PDFs, JPEGs or PNGs up to 25 MB each.'));
+ }
  const chosen=new Map();
  let request=0,inbox;
  function append(items){
-  if(box.open&&epoch===getDriveSessionEpoch()){files.push(...items);change();}
+  if(box.open&&epoch===getDriveSessionEpoch())change(items);
   box.close();
  }
  find('[data-device]').onclick=()=>input.click();
@@ -138,7 +142,7 @@ function pick(files,personId,change){
  find('[data-attach]').onclick=()=>append([...chosen.values()]);
  function count(){
   find('[data-attach]').disabled=!chosen.size;
-  status.textContent=chosen.size+' selected'+(personId&&[...chosen.values()].some(f=>f.inbox)?' · UNSORTED files move to the patient folder on save.':'');
+  status.textContent=chosen.size+' selected'+((personId||record)&&[...chosen.values()].some(f=>f.inbox)?' · UNSORTED files move to the patient folder on save.':'');
  }
  async function load(){
   const stamp=++request,id=picker.value;
@@ -151,6 +155,10 @@ function pick(files,personId,change){
     const row=node('div',undefined,'attachment-entry'),label=node('label'),check=node('input');
     check.type='checkbox';check.checked=chosen.has(file.id)||files.some(item=>item.id===file.id);
     check.disabled=files.some(item=>item.id===file.id);
+    if(care){
+     try{validateCodeStatusFile({type:file.mimeType,size:Number(file.size)});}
+     catch(error){check.disabled=true;check.title=error.message;}
+    }
     check.onchange=()=>{
      if(check.checked)chosen.set(file.id,{...reference(file),source:id,inbox:id===inbox});
      else chosen.delete(file.id);
@@ -206,7 +214,7 @@ export function attachmentPages(files,include){
 
 // Retain successful uploads in this draft for retry. Undo file moves on failure.
 // Never trash a file as part of an edit, cancellation or rollback.
-export async function withAttachments(files,personId,commit,rehoming=false,managed=null){
+export async function withAttachments(files,personId,commit,{rehoming=false,managed=null,recordFolder=null}={}){
  const epoch=getDriveSessionEpoch(),moved=[];
  const person=personId&&hooks.person(personId);
  const check=()=>{
@@ -214,9 +222,9 @@ export async function withAttachments(files,personId,commit,rehoming=false,manag
  };
  check();
  const needsTarget=rehoming||files.some(f=>f.local||f.inbox);
- let target,inbox;
+ let target=recordFolder,inbox;
  if(needsTarget){
-  if(person){
+  if(person&&!recordFolder){
    const folder=managed||await ensureResidentFolder(person);
    check();hooks.link(personId,folder);target=folder.id;
   }
@@ -237,7 +245,7 @@ export async function withAttachments(files,personId,commit,rehoming=false,manag
     if(parent===target)continue;
     if(rehoming||file.inbox){
      if(parent!==inbox)throw Error('An attachment left UNSORTED. Check its location before continuing.');
-     if(person){
+     if(person||recordFolder){
       await moveDriveFile(inbox,file.id,target,file.name);
       moved.push(file);
      }

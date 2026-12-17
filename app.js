@@ -1,9 +1,9 @@
-import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.59';
+import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.60';
 import {noteLinks,sameLinks} from './note-links.js?v=0.31.57';
 const quickDrafts=new Map();
 let quickSaving=false;
-import {viewDocument,browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.59';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.59';
+import {viewDocument,browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.60';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.60';
 import {openFaxFile,previewFaxFile,initFax,faxSession} from './fax.js?v=0.31.58';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.58';
 import {initRoster} from './roster.js?v=0.31.58';
@@ -18,7 +18,7 @@ import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1'
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.31';
-import {trashDesktopBatch} from './documents.js?v=0.31.59';
+import {trashDesktopBatch} from './documents.js?v=0.31.60';
 import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.58';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.58';
 import {changeFolderLink} from './model.js?v=0.31.58';
@@ -28,9 +28,9 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.58';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.58';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.59';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.60';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.58';
-import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.59';
+import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.60';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
 import {closeAppMenu} from './app-menu.js?v=0.31.49';
 import {recordChanges,createEvent,mergeEventLogs} from './events.js?v=0.31.1';
@@ -220,7 +220,7 @@ $('#person-form').onsubmit=async event=>{
   const form=new FormData(event.target),firstName=form.get('firstName').trim(),middleName=form.get('middleName').trim(),lastName=form.get('lastName').trim(),preferredName=form.get('preferredName').trim();
   const birthDate={month:form.get('birthMonth'),day:form.get('birthDay'),year:form.get('birthYear')},deceased=form.get('deceased')==='on',deathDate=deceased?{month:form.get('deathMonth'),day:form.get('deathDay'),year:form.get('deathYear')}:'';
   const uploads=[];
-  let demographics;try{demographics=readAdditional(uploads);for(const {entry,care} of uploads)if(care)validateCodeStatusFile(entry.file);}catch(error){$('#person-error').textContent=error.message;return;}
+  let demographics;try{demographics=readAdditional(uploads);for(const {entry,care} of uploads)if(care&&entry.file)validateCodeStatusFile(entry.file);}catch(error){$('#person-error').textContent=error.message;return;}
   const fields={demographics,firstName,middleName,lastName,preferredName,birthDate,deceased,deathDate,info:form.get('info').trim(),allergies:(form.get('allergies')||'').trim(),noKnownAllergies:form.get('noKnownAllergies')==='on'};
   const error=(!firstName&&!lastName&&!preferredName)?'Enter at least one name.':birthDateError(birthDate)||deathDateError(fields);
   $('#person-error').textContent=error;if(error)return;
@@ -236,7 +236,7 @@ $('#person-form').onsubmit=async event=>{
       await validatePhoto(file);
       if(saveEpoch!==sessionEpoch)return;
     }
-    if(!person||file||uploads.length){
+    if(!person||file||uploads.some(({entry})=>!entry.remote||entry.remote.inbox)){
       $('#person-error').textContent='Preparing the patient folder in Infirmary-BHR…';
       managedFolder=await ensureResidentFolder({id,...fields,name:personName({...fields,name:''})});
       if(saveEpoch!==sessionEpoch)return;
@@ -249,32 +249,41 @@ $('#person-form').onsubmit=async event=>{
       appendActivity('photo.uploaded','file',uploaded.id,'Profile photo uploaded to Drive folder '+folder,id,photoActor);
       photo={fileId:uploaded.id,folderId:folder};
     }
+    const selectedFiles=new Map();
     if(uploads.length){
       for(const [index,{entry,policy,care}] of uploads.entries()){
-        $('#person-error').textContent='Uploading document '+(index+1)+' of '+uploads.length+'…';
-        const uploaded=await uploadPersonFile(managedFolder.id,entry.file);
+        $('#person-error').textContent='Preparing document '+(index+1)+' of '+uploads.length+'…';
+        const uploaded=entry.remote||await uploadPersonFile(managedFolder.id,entry.file);
         if(saveEpoch!==sessionEpoch)return;
         if(typeof uploaded.id!=='string'||!/^[-\w]+$/.test(uploaded.id))throw new Error('Invalid document file ID.');
         // Reuse successful uploads if another file fails and the user retries.
-        entry.ref={fileId:uploaded.id,name:entry.file.name.slice(0,255)};
-        if(!care)policy.documents.push(entry.ref);
-        else if(!demographics.codeStatusDocument)demographics.codeStatusDocument=entry.ref;
-        else (demographics.advanceCareDocuments??=[]).push(entry.ref);
+        const ref={fileId:uploaded.id,name:(entry.remote||entry.file).name.slice(0,255)};
+        if(entry.remote)selectedFiles.set(uploaded.id,entry.remote);
+        else entry.ref=ref;
+        if(!care)policy.documents.push(ref);
+        else if(!demographics.codeStatusDocument)demographics.codeStatusDocument=ref;
+        else (demographics.advanceCareDocuments??=[]).push(ref);
       }
     }
-    const next=structuredClone(data);person=next.people.find(p=>p.id===id);
-    if(editPersonId&&!person)throw new Error('This record was deleted during the upload. Uploaded files remain in Drive.');
-    if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during the upload. Uploaded files remain in Drive. Reopen the record before saving details.');
-    const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)linkResidentFolder(updated,managedFolder);
-    if(person)next.people[next.people.findIndex(p=>p.id===id)]=updated;else next.people.push(updated);
-    if(save(next)){
+    function commitRecord(){
+      if(saveEpoch!==sessionEpoch)throw Error('Connection changed.');
+      const next=structuredClone(data);person=next.people.find(p=>p.id===id);
+      if(editPersonId&&!person)throw new Error('This record was deleted during the upload. Uploaded files remain in Drive.');
+      if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during the upload. Uploaded files remain in Drive. Reopen the record before saving details.');
+      const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)linkResidentFolder(updated,managedFolder);
+      if(person)next.people[next.people.findIndex(p=>p.id===id)]=updated;else next.people.push(updated);
+      if(!save(next))throw Error('Could not save this record.');
       const editingSame=selected===id;
       selected=id;
       if(!mobileLayout()||!editPersonId){$('#search').value='';directoryOffset=0;}
       if(editingSame)renderKeepingDraft();else render();
       $('#person-dialog').close();
       if(mobileLayout())showChart();
-      event.target.reset();$('#dem-policies').replaceChildren();clearPhotoPreview();$('#person-error').textContent='';}
+      event.target.reset();$('#dem-policies').replaceChildren();clearPhotoPreview();$('#person-error').textContent='';
+    }
+    if(selectedFiles.size){
+      await withAttachments([...selectedFiles.values()],editPersonId,commitRecord,{recordFolder:managedFolder?.id});
+    }else commitRecord();
   }catch(error){if(saveEpoch===sessionEpoch)$('#person-error').textContent=error.message;}
   finally{personSaveBusy=false;fillSettings();for(const control of $('#person-form').elements)control.disabled=false;updateDeathFields();updateAllergyFields();}
 };

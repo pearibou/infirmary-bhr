@@ -50,6 +50,7 @@ with sync_playwright() as p:
     page.get_by_label('Code status',exact=True).fill('Synthetic custom status')
     with page.expect_file_chooser() as attachment:
         page.locator('#code-status-attach').click()
+        page.locator('.attachment-popup [data-device]').click()
     attachment.value.set_files([{'name':'synthetic-orders.pdf','mimeType':'application/pdf','buffer':supporting_pdf},
                                 {'name':'proxy.png','mimeType':'image/png','buffer':Path('icons/icon-512.png').read_bytes()}])
     page.route('https://www.googleapis.com/drive/v3/files/proxy?*',lambda route:route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes()))
@@ -68,9 +69,11 @@ with sync_playwright() as p:
     card={'name':'front.png','mimeType':'image/png','buffer':Path('icons/icon-512.png').read_bytes()}
     with page.expect_file_chooser() as chooser:
         policy.get_by_text('Attach documents…').click()
+        page.locator('.attachment-popup [data-device]').click()
     chooser.value.set_files([card,{**card,'name':'back.png'}])
     page.locator('#dem-add-policies').click()
-    policy.last.locator('input[type=file]').set_input_files({'name':'letter.txt','mimeType':'text/plain','buffer':b'Synthetic'})
+    policy.last.get_by_text('Attach documents…').click()
+    page.locator('.attachment-popup input[type=file]').set_input_files({'name':'letter.txt','mimeType':'text/plain','buffer':b'Synthetic'})
     assert policy.first.locator('li').count()==2
     page.locator('#person-submit').click();page.wait_for_function("!document.querySelector('#person-dialog').open || (!document.querySelector('#person-submit').disabled && document.querySelector('#person-error').textContent)")
     assert not page.locator("#person-dialog").is_visible(),page.locator("#person-error").inner_text()
