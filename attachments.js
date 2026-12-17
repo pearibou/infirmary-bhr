@@ -148,7 +148,7 @@ function pick(files,personId,change){
    if(!box.open||stamp!==request||epoch!==getDriveSessionEpoch())return;
    for(const file of entries){
     if(file.appProperties?.bhrDesktop||file.mimeType==='application/vnd.google-apps.shortcut')continue;
-    const row=node('label'),check=node('input');
+    const row=node('div',undefined,'attachment-entry'),label=node('label'),check=node('input');
     check.type='checkbox';check.checked=chosen.has(file.id)||files.some(item=>item.id===file.id);
     check.disabled=files.some(item=>item.id===file.id);
     check.onchange=()=>{
@@ -156,7 +156,16 @@ function pick(files,personId,change){
      else chosen.delete(file.id);
      count();
     };
-    row.append(check,node('span',file.name),node('small',file.size?Math.ceil(file.size/1024)+' KB':''));
+    label.append(check,node('span',file.name),node('small',file.size?Math.ceil(file.size/1024)+' KB':''));
+    label.title=file.name;
+    // Keep preview outside the label so it never toggles the checkbox.
+    const preview=node('button',undefined,'attachment-preview');
+    preview.title='Preview '+file.name;
+    preview.setAttribute('aria-label',preview.title);
+    preview.setAttribute('aria-haspopup','dialog');
+    preview.innerHTML='<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12 M2 2L8 8 M18 2L12 8 M18 18L12 12 M2 18L8 12"/></svg>';
+    preview.onclick=()=>hooks.view(reference(file));
+    row.append(label,preview);
     list.append(row);
    }
    if(!list.childElementCount)list.append(node('p','No files here.'));

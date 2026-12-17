@@ -80,6 +80,10 @@ with sync_playwright() as p:
     def choose(selector,files):
         loc(selector+' .attachment-add').click()
         popup.locator('input[type=file]').set_input_files(files)
+    # Long filenames must not expand the rows or scroll horizontally.
+    for i in range(20):
+        file('long'+str(i),'Synthetic-'+'0123456789'*10+str(i)+'.txt','home','text/plain')
+        contents['long'+str(i)]=b'Preview without selection'
     field=loc('.note-form input')
     field.fill('Quick observation')
     choose('.quick-links',[png,txt])
@@ -90,9 +94,31 @@ with sync_playwright() as p:
     popup.locator('[data-drive]').click()
     popup.locator('select option').first.wait_for(state='attached')
     assert popup.locator('select option').all_text_contents()==['Default','Other','UNSORTED']
+    listing=popup.locator('.attachment-list')
+    preview=listing.locator('.attachment-preview').last
+    preview.wait_for()
+    for width in [1360,375]:
+        page.set_viewport_size({'width':width,'height':812})
+        preview.scroll_into_view_if_needed()
+        scroll=listing.evaluate('el=>el.scrollTop')
+        assert scroll>0 and listing.evaluate('el=>el.scrollWidth<=el.clientWidth')
+        assert preview.bounding_box()['height']<=44
+        if width==375:preview.tap()
+        else:preview.click()
+        page.frame_locator('#viewer-stage iframe').get_by_text('Preview without selection').wait_for()
+        assert len(page.context.pages)==1
+        loc('#viewer [data-close]').click()
+        assert listing.evaluate('el=>el.scrollTop')==scroll
+        assert not listing.locator('input:checked').count() and popup.locator('[data-attach]').is_disabled()
+    page.set_viewport_size({'width':1360,'height':940})
     for folder in ['extra','inbox']:
         popup.locator('select').select_option(folder)
         popup.locator('input[type=checkbox]').check()
+    popup.locator('.attachment-preview').click()
+    loc('#viewer-stage iframe').wait_for()
+    loc('#viewer [data-close]').click()
+    assert popup.locator('input[type=checkbox]').is_checked()
+    assert '2 selected' in popup.inner_text()
     popup.locator('[data-attach]').click()
     field.press('Enter')
     loc('#toast').filter(has_text='upload failed').wait_for()
