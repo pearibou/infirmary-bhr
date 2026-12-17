@@ -801,3 +801,53 @@ button.attachment-add{padding:3px 8px;font-size:12px;min-height:26px}
 .attachment-context>div{background:white;padding:8px;margin:6px 0}
 html[data-interface=mobile] .attachment-row .attachment-thumb{width:46px;height:46px}
 html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-popup button){min-height:38px;min-width:34px}
+
+/* Quick Note Archive */
+.quick-more{text-align:center}
+.quick-more button,#archive-sort{background:none;border:0;box-shadow:none;text-decoration:underline;font-size:13px;color:#153f7a}
+#quick-archive{width:860px;height:640px;min-height:min(380px,80dvh);padding:12px;overflow:hidden;container-type:inline-size}
+#quick-archive[open]{display:flex;flex-direction:column;gap:8px}
+#quick-archive .dialog-title{margin:0;padding-bottom:8px}
+#archive-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#archive-filters,.archive-bar{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#archive-filters label{display:grid;gap:3px;min-width:0;flex:1}
+#archive-filters label:first-child{flex:2}
+#archive-filters input{min-width:0;width:100%}
+.archive-bar{align-items:center;justify-content:flex-end;font-size:13px}
+.archive-bar :is(label,#archive-status){margin-right:auto}
+#archive-list{flex:1;min-height:0;overflow:auto;background:white;border:1px inset #aaa;overscroll-behavior:contain;scrollbar-gutter:stable}
+.archive-grid{display:grid;align-items:center;grid-template-columns:32px 30px 166px 92px minmax(0,1fr) 20%;font-size:13px;min-height:34px}
+.archive-grid>*{padding:0 4px}
+.archive-head{font-weight:bold;margin-bottom:-8px;border:1px solid #999;background:#ccc;overflow:auto;scrollbar-gutter:stable}
+#archive-sort{grid-column:3;color:inherit;text-align:left;font-weight:bold}
+.archive-row{border-bottom:1px solid #ccc}
+.archive-row:nth-child(even){background:#f1f1f1}
+.archive-row .note{padding:12px;background:white}
+.archive-row button[aria-expanded]{min-height:30px;background:none;box-shadow:none;border:none;font-size:12px}
+.archive-row input[type=checkbox]{width:17px;height:17px;justify-self:center;margin:0}
+.archive-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.archive-author{overflow-wrap:anywhere}
+#archive-error{color:#821515}
+#archive-error:empty{display:none}
+@container (max-width:660px){
+ .archive-grid{grid-template-columns:32px 28px minmax(0,1fr) 46px 26%;font-size:12px}
+ .archive-head span:nth-child(2){font-size:0}
+ .archive-head span:nth-child(2)::after{content:"📎";font-size:14px}
+ .archive-head span:nth-child(3){display:none}
+ .archive-preview{grid-column:3/-1;grid-row:2;padding-bottom:6px;color:#444}
+ .archive-author{grid-column:5;grid-row:1}
+ .archive-row button[aria-expanded],.archive-row input{grid-row:1/3}
+ .archive-row button[aria-expanded]{min-height:44px}
+ .archive-row time,.archive-count,.archive-author{padding-top:6px;padding-bottom:4px}
+ #archive-filters label:first-child{flex-basis:100%}
+ #archive-filters,.archive-bar{gap:4px;font-size:12px}
+ #archive-filters input,#quick-archive .archive-bar button,#archive-clear{font-size:13px;padding:5px}
+ #archive-status{flex:1}
+ #archive-sort{font-size:12px}
+}
+@media (max-height:500px){
+ #quick-archive[open]{gap:4px;padding:6px;overflow:auto}
+ #quick-archive .dialog-title{padding-bottom:2px}
+ #quick-archive .archive-head{margin-bottom:-4px}
+ #archive-list{min-height:110px}
+}

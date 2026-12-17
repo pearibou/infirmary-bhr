@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.61
+
+- Show the newest ten quick notes on the chart. Browse the full Quick Note Archive with expandable rows, author and attachment counts, search, date filters and selected printing.
+
 ## 0.31.60
 
 - Select and preview insurance and advance care documents from patient folders or UNSORTED, or upload from the device. Move selected UNSORTED files on record save.
