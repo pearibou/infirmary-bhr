@@ -12,13 +12,13 @@ Design approved for future implementation in `pearibou/infirmary-bhr`. This plan
 
 Open a separate, resizable window inside BHR. Identify the patient in the title and keep the archive tied to that patient. Include **all** quick notes, including the latest 10, so a single search covers the entire history.
 
-Use compact directory-style rows. Place a disclosure arrow at the far left. The four labeled columns follow it, with **Entered by** third.
+Use compact directory-style rows. Place a disclosure arrow at the far left. Show the attachment count immediately after the date and time, followed by the note preview and **Author** at the far right.
 
-|   | Date and time | Note preview | Entered by | Attachments |
+|   | Date and time | Attachments | Note preview | Author |
 |---|---|---|---|---|
-| ▶ | 12/17/2026 14:32 | Returned from appointment… | A. Example | 📎 2 |
-| ▶ | 12/16/2026 09:15 | Dressing changed this morning… | B. Example | 📎 3 |
-| ▶ | 12/15/2026 18:20 | Reports feeling better today… | Not recorded | |
+| ▶ | 12/17/2026 14:32 | 📎 2 | Returned from appointment… | A. Example |
+| ▶ | 12/16/2026 09:15 | 📎 3 | Dressing changed this morning… | B. Example |
+| ▶ | 12/15/2026 18:20 | | Reports feeling better today… | Not recorded |
 
 - Truncate the preview to one line. Show the original recorded author. For legacy notes with no author, use “Not recorded”. Never infer authorship from the current user or last editor.
 - Show a paperclip and count from attachment metadata. Leave the cell blank for zero.
