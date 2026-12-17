@@ -6,7 +6,7 @@ import {mergeEventLogs,eventLogText,parseEventLogText} from './events.js?v=0.31.
 import {validateDirectory,mergeDirectories} from './model.js?v=0.31.1';
 let token,expires=0,loading,authorizedClient,currentUser,workspaceFolder,workspaceName,legacyRootId,storageEpoch=0;
 const activeRequests=new Set();
-export function disconnect(){staffProfileReady=false;staffProfileFolder=undefined;storageEpoch++;workspaceFolder=undefined;workspaceName=undefined;legacyRootId=undefined;for(const controller of activeRequests)controller.abort(new DOMException('Google Drive connection closed.','AbortError'));activeRequests.clear();token=undefined;expires=0;authorizedClient=undefined;currentUser=undefined;}
+export function disconnect(){knownNoteFiles.clear();staffProfileReady=false;staffProfileFolder=undefined;storageEpoch++;workspaceFolder=undefined;workspaceName=undefined;legacyRootId=undefined;for(const controller of activeRequests)controller.abort(new DOMException('Google Drive connection closed.','AbortError'));activeRequests.clear();token=undefined;expires=0;authorizedClient=undefined;currentUser=undefined;}
 function loadGoogle(){
   if(globalThis.google?.accounts?.oauth2)return Promise.resolve();
   if(loading)return loading;
@@ -226,9 +226,17 @@ export async function desktopFileMetadata(id){
   if(file.trashed||file.appProperties?.bhrDesktop!=='1'||!['folder','note'].includes(file.appProperties?.kind))throw new Error('This is not an available BHR desktop file.');
   return {...file,etag:response.headers.get('etag')};
 }
+// Drive search may lag behind a just-saved note. Keep only IDs for the
+// current session, and re-read the authoritative file before blocking deletion.
+const knownNoteFiles=new Map();
+function rememberNoteLinks(file,content){
+ if(content.attachments?.length)knownNoteFiles.set(file.id,new Set(content.attachments.map(f=>f.id)));
+ else knownNoteFiles.delete(file.id);
+}
 export async function readDesktopDocument(id){
   const file=await desktopFileMetadata(id);
   const content=await(await api(`files/${safeDriveId(id)}?alt=media`)).json();
+  if(Array.isArray(content?.attachments))rememberNoteLinks(file,content);
   return {file,content};
 }
 async function checkDesktopChange(id,baseline,requireOwner=true){
@@ -242,11 +250,18 @@ export async function saveDesktopDocument(parent,name,content,baseline=null,pers
   if(content.authorId!==getCurrentUser().id)throw new Error('The clinical note author cannot be changed.');
   let previous;
   if(baseline){previous=await checkDesktopChange(baseline.id,baseline);const original=validateDocument((await readDesktopDocument(baseline.id)).content);if(original.authorId!==content.authorId||original.createdAt!==content.createdAt)throw new Error('The clinical note author and creation time cannot be changed.');}
-  const metadata={name:name.trim()||'Untitled note',mimeType:'application/json',appProperties:{bhrDesktop:'1',kind:'note',authorId:content.authorId,createdAt:content.createdAt,noteAt:content.noteAt,...((previous?.appProperties?.personId||(!baseline&&personId))?{personId:previous?.appProperties?.personId||personId}:{})},...(!baseline?{parents:[parent]}:{})};
+  // Keep the short ID list private to the Drive app. A longer list is
+  // checked in the JSON itself to stay within Drive's property length limit.
+  const ids=content.attachments?.map(f=>f.id).join(',');
+  const linkMetadata=ids?{bhrNoteLinks:workspaceFolder,bhrLinkIds:ids.length<=100?ids:'*'}:
+    previous?.appProperties?.bhrNoteLinks?{bhrNoteLinks:null,bhrLinkIds:null}:{};
+  const metadata={name:name.trim()||'Untitled note',mimeType:'application/json',appProperties:{bhrDesktop:'1',kind:'note',...linkMetadata,authorId:content.authorId,createdAt:content.createdAt,noteAt:content.noteAt,...((previous?.appProperties?.personId||(!baseline&&personId))?{personId:previous?.appProperties?.personId||personId}:{})},...(!baseline?{parents:[parent]}:{})};
   const boundary='bhrnote_'+crypto.randomUUID(),body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(content)}\r\n--${boundary}--`;
   const response=await driveFetch(`https://www.googleapis.com/upload/drive/v3/files${baseline?'/'+safeDriveId(baseline.id):''}?uploadType=multipart&fields=${documentFields}`,{method:baseline?'PATCH':'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':`multipart/related; boundary=${boundary}`,...(previous?.etag?{'If-Match':previous.etag}:{})},body});
   if(!response.ok)throw new Error(response.status===412?'This note changed in Drive. Reopen it before editing.':'Note save failed. Your draft has been kept.');
-  return response.json();
+  const saved=await response.json();
+  rememberNoteLinks(saved,content);
+  return saved;
 }
 export async function createDesktopFolder(parent,name='New Folder'){
   requireFilesAccess();parent=desktopParent(parent);safeDriveId(parent);
@@ -271,7 +286,9 @@ export async function changeDesktopFile(baseline,change){
     query='&'+new URLSearchParams({addParents:change.parent,removeParents:(file.parents||[]).join(',')});
   }
   if(change.trash){if(folder&&(await listDesktopFiles(file.id,null,true)).length)throw new Error('Only empty folders can be deleted. Move or delete their contents first.');body.trashed=true;}
-  return (await api(`files/${safeDriveId(file.id)}?fields=${documentFields}${query}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(file.etag?{'If-Match':file.etag}:{})},body:JSON.stringify(body)})).json();
+  const changed=await (await api(`files/${safeDriveId(file.id)}?fields=${documentFields}${query}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(file.etag?{'If-Match':file.etag}:{})},body:JSON.stringify(body)})).json();
+  if(change.trash)knownNoteFiles.delete(file.id);
+  return changed;
 }
 
 // Sheets uses the existing full Drive OAuth scope. Tokens stay in this module.
@@ -541,4 +558,52 @@ export async function uploadImageCopy(source,copy){
  }
  await uploadPersonFile(parent,copy,epoch);
  return parent;
+}
+
+// Check current workspace notes before a destructive file operation. Only read
+// formal notes explicitly marked as having file links, never every chart.
+export async function attachmentSources(targets){
+ requireFilesAccess();
+ const root=safeDriveId(workspaceFolder),epoch=storageEpoch;
+ const q="trashed = false and (('"+root+"' in parents and name = 'people_directory.json') or appProperties has { key='bhrNoteLinks' and value='"+root+"' })";
+ const people=[],formal=[];
+ let pageToken;
+ const files=[];
+ do{
+  const params=new URLSearchParams({q,fields:'incompleteSearch,nextPageToken,files(id,name,appProperties)',supportsAllDrives:'true',includeItemsFromAllDrives:'true',pageSize:'100',...(pageToken?{pageToken}:{})});
+  const result=await(await api('files?'+params)).json();
+  if(result.incompleteSearch||!Array.isArray(result.files)||epoch!==storageEpoch)throw Error('Could not verify note attachments. Try again.');
+  files.push(...result.files);pageToken=result.nextPageToken;
+ }while(pageToken);
+ const matches=ids=>targets.some(target=>ids.has(target.id));
+ const candidates=new Map(files.map(file=>[file.id,file]));
+ for(const [id,ids] of knownNoteFiles){
+  if(!matches(ids))continue;
+  if(epoch!==storageEpoch)throw Error('Connection changed.');
+  const metadata=await(await api('files/'+safeDriveId(id)+'?fields='+documentFields+'&supportsAllDrives=true')).json();
+  if(metadata.trashed||metadata.appProperties?.bhrNoteLinks!==root){
+   knownNoteFiles.delete(id);candidates.delete(id);
+  }else candidates.set(id,metadata);
+ }
+ for(const file of candidates.values()){
+  if(epoch!==storageEpoch)throw Error('Connection changed.');
+  if(file.appProperties?.bhrNoteLinks===root&&file.appProperties.kind==='note'){
+   const ids=file.appProperties.bhrLinkIds;
+   if(ids&&ids!=='*'&&!matches(new Set(ids.split(','))))continue;
+   const value=validateDocument(await(await api('files/'+safeDriveId(file.id)+'?alt=media')).json());
+   formal.push({file,value});
+  }else if(file.name==='people_directory.json'){
+   const directory=await(await api('files/'+safeDriveId(file.id)+'?alt=media&supportsAllDrives=true')).json();
+   people.push(...validateDirectory(directory).people);
+  }
+ }
+ if(epoch!==storageEpoch)throw Error('Connection changed.');
+ return {people,formal};
+}
+
+export async function attachmentLocation(id){
+ requireFilesAccess();
+ const file=await(await api('files/'+safeDriveId(id)+'?fields=id,parents,trashed,mimeType,appProperties&supportsAllDrives=true')).json();
+ if(file.trashed||file.parents?.length!==1||file.mimeType==='application/vnd.google-apps.folder'||file.appProperties?.bhrDesktop)throw Error('Attachment unavailable. Check the file in Drive.');
+ return file.parents[0];
 }

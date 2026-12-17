@@ -1,3 +1,4 @@
+import {validateLinks,sameLinks} from './note-links.js?v=0.31.57';
 import {validateOrganization,mergeOrganization} from './organization-model.js?v=0.31.20';
 import {validateAlertEvents,mergeAlertEvents} from './refill-alerts-model.js?v=0.31.1';
 import {validateStickyDrawing} from './sticky-drawing.js?v=0.31.1';
@@ -43,11 +44,12 @@ export function validateDirectory(data) {
     if(p.photo!==undefined&&(!p.photo||typeof p.photo.fileId!=='string'||!/^[\w-]+$/.test(p.photo.fileId)||typeof p.photo.folderId!=='string'||!/^[\w-]+$/.test(p.photo.folderId)))throw new Error('Invalid photo reference.');
     ids.add(p.id); const notes=new Set();
     for(const n of p.notes){if(!n || typeof n.id!=='string' || !n.id || notes.has(n.id) || typeof n.text!=='string' || !n.text.trim() || !validDate(n.createdAt)) throw new Error('Invalid note in directory.'); notes.add(n.id);
+      validateLinks(n.attachments);
       if(n.authorId!==undefined&&(typeof n.authorId!=='string'||!n.authorId||typeof n.authorName!=='string'||!n.authorName.trim()))throw new Error('Invalid note author.');
       if(n.edits!==undefined){
         if(!n.authorId||!Array.isArray(n.edits))throw new Error('Invalid note history.');
         let parent=null;const revisions=new Set();
-        for(const edit of n.edits){if(edit?.noteAt!==undefined&&!validDate(edit.noteAt))throw new Error('Invalid note date revision.');
+        for(const edit of n.edits){validateLinks(edit?.attachments);if(edit?.noteAt!==undefined&&!validDate(edit.noteAt))throw new Error('Invalid note date revision.');
           if(!edit||typeof edit.id!=='string'||!edit.id||revisions.has(edit.id)||edit.parentId!==parent||typeof edit.text!=='string'||!edit.text.trim()||!validDate(edit.editedAt)||edit.editorId!==n.authorId||typeof edit.editorName!=='string'||!edit.editorName.trim())throw new Error('Invalid note revision.');revisions.add(edit.id);parent=edit.id;}
       }
     }
@@ -150,10 +152,11 @@ export function editNote(note,user,text,now=new Date().toISOString(),noteAt=curr
   next.edits.push({id:crypto.randomUUID(),parentId:next.edits.at(-1)?.id??null,text:text.trim(),noteAt:new Date(noteAt).toISOString(),editedAt:now,editorId:user.id,editorName:user.name});return next;
 }
 function mergeNote(a,b){
+  if(!sameLinks(a.attachments,b.attachments))throw Error('Conflicting note attachments. Sync stopped to protect both copies.');
   for(const key of ['id','text','createdAt','authorId','authorName'])if(a[key]!==b[key])throw new Error('Conflicting note IDs or authors. Sync stopped to protect both copies.');
   const revisions=new Map();
   for(const edit of [...(a.edits||[]),...(b.edits||[])]){
-    const old=revisions.get(edit.id);if(old&&[...new Set([...Object.keys(old),...Object.keys(edit)])].some(key=>old[key]!==edit[key]))throw new Error('Conflicting note revision. Sync stopped.');revisions.set(edit.id,edit);
+    const old=revisions.get(edit.id);if(old&&[...new Set([...Object.keys(old),...Object.keys(edit)])].some(key=>key==='attachments'?!sameLinks(old[key],edit[key]):old[key]!==edit[key]))throw new Error('Conflicting note revision. Sync stopped.');revisions.set(edit.id,edit);
   }
   const edits=[];let parent=null;
   while(revisions.size){const children=[...revisions.values()].filter(edit=>edit.parentId===parent);if(children.length!==1)throw new Error('Concurrent note edits conflict. Both copies are retained; resolve before syncing.');const edit=children[0];edits.push(edit);revisions.delete(edit.id);parent=edit.id;}

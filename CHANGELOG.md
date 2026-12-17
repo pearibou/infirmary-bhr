@@ -1,5 +1,10 @@
 # Version history
 
+## 0.31.57
+
+- Add multiple Drive or device attachments to quick and formal clinical notes. Preview files, detach without deleting, and optionally print image and PDF pages.
+- Route chart uploads to the patient's folder and desktop note uploads to UNSORTED. Check note links before deleting repository files.
+
 ## 0.31.56
 
 - Edit pictures in the document viewer. Rotate, flip, straighten, crop, correct perspective with four corners, and adjust brightness, contrast and grayscale. Undo, redo or reset before downloading or saving a separate PNG in the original folder.

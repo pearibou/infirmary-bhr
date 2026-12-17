@@ -1,7 +1,9 @@
+import {validateLinks} from './note-links.js?v=0.31.57';
 // Rich notes use an explicit JSON format, never executable HTML documents.
 export const DOCUMENT_KIND='bhr-rich-note';
 export function validateDocument(value){
   if(!value||value.kind!==DOCUMENT_KIND||value.version!==1||typeof value.html!=='string'||value.html.length>200000||typeof value.authorId!=='string'||!value.authorId||typeof value.authorName!=='string'||!value.authorName.trim()||!validDate(value.createdAt)||!validDate(value.noteAt)||!validDate(value.updatedAt))throw new Error('Invalid BHR note. The Drive file was not changed.');
+  validateLinks(value.attachments);
   return value;
 }
 const validDate=value=>typeof value==='string'&&Number.isFinite(Date.parse(value));

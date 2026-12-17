@@ -1,5 +1,6 @@
+import {protectAttachments} from './attachments.js?v=0.31.57';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
-import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.56';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.57';
 import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
 import {showWindow} from './windows.js?v=0.31.31';
 import {personSelectionLabel} from './model.js?v=0.31.1';
@@ -125,6 +126,7 @@ export function initUnsorted(options){
   if(request.kind==='attach'&&!person){$('unsorted-person').focus();return;}
   $('unsorted-action').close();
   run(async check=>{
+   if(request.kind==='trash'&&await protectAttachments(request.files)){status('Deletion canceled. An attachment is in use.');return;}
    const destination=person&&request.kind==='attach'?await ensureResidentFolder(person):null;
    check();
    if(destination)await hooks.link(person.id,destination);

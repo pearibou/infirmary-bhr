@@ -1,7 +1,11 @@
-import {browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.56';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.56';
+import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.57';
+import {noteLinks,sameLinks} from './note-links.js?v=0.31.57';
+const quickDrafts=new Map();
+let quickSaving=false;
+import {viewDocument,browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.57';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.57';
 import {openFaxFile,previewFaxFile,initFax,faxSession} from './fax.js?v=0.31.52';
-import {validateCodeStatusFile} from './code-status-print.js?v=0.31.16';
+import {validateCodeStatusFile} from './code-status-print.js?v=0.31.57';
 import {initRoster} from './roster.js?v=0.31.46';
 import {icdLookupSession} from './icd-lookup.js?v=0.31.49';
 import {openRundownFile,previewRundownFile,initRundown,rundownSession} from './rundown.js?v=0.31.52';
@@ -14,7 +18,7 @@ import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1'
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.31';
-import {trashDesktopBatch} from './documents.js?v=0.31.53';
+import {trashDesktopBatch} from './documents.js?v=0.31.57';
 import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.30';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.53';
 import {changeFolderLink} from './model.js?v=0.31.1';
@@ -24,9 +28,9 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.44';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.25';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.56';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.57';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.44';
-import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.53';
+import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.57';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
 import {closeAppMenu} from './app-menu.js?v=0.31.49';
 import {recordChanges,createEvent,mergeEventLogs} from './events.js?v=0.31.1';
@@ -138,7 +142,14 @@ function renderDetail(){
   const documents=element('section',undefined,'clinical-documents');panel.append(documents);chartDocuments(documents,person.id);
   if(person.info)panel.append(element('p',person.info,'info'));
   const heading=element('div',undefined,'notes-heading quick-notes-heading');heading.append(element('h3','Clinical quick notes'),element('span',`${person.notes.length} entries`,'muted'));panel.append(heading);
-  const form=element('form',undefined,'note-form'),input=element('input');input.required=true;input.maxLength=10000;input.placeholder='Type a note and press Enter…';input.setAttribute('aria-label','New note');input.autocomplete='off';const submit=element('button','Add');submit.type='submit';form.append(input,submit);panel.append(form,element('p',getCurrentUser()?'Each note records your Google account. Newest entries appear first.':'Connect Google Drive to attribute notes to your account and enable author-only editing. Signed-out notes remain unattributed.','hint'));
+  const form=element('form',undefined,'note-form'),input=element('input');input.required=true;input.maxLength=10000;input.placeholder='Type a note and press Enter…';input.setAttribute('aria-label','New note');input.autocomplete='off';const submit=element('button','Add');submit.type='submit';form.append(input,submit);
+  const draft=quickDrafts.get(person.id)||{files:[],text:''};
+  input.value=draft.text;
+  const track=()=>{draft.text=input.value;if(draft.text||draft.files.length)quickDrafts.set(person.id,draft);else quickDrafts.delete(person.id);};
+  input.addEventListener('input',track);
+  const links=element('div',undefined,'quick-links');
+  attachmentControls(links,draft.files,person.id,track);
+  panel.append(form,links,element('p',getCurrentUser()?'Each note records your Google account. Newest entries appear first.':'Connect Google Drive to attribute notes to your account and enable author-only editing. Signed-out notes remain unattributed.','hint'));
   const notes=element('ol',undefined,'notes');
   for(const note of [...person.notes].sort((a,b)=>Date.parse(currentNoteTime(b))-Date.parse(currentNoteTime(a))||a.id.localeCompare(b.id))){
     const li=element('li',undefined,'note');li.tabIndex=0;if(canEditNote(note,getCurrentUser()))makeTrashable(li,{personId:person.id,noteId:note.id},()=>canEditNote(note,getCurrentUser()));else{li.draggable=false;li.title='Only the original author can delete this note';li.addEventListener('dragstart',event=>event.preventDefault());}const meta=element('div',undefined,'note-meta'),time=element('time',formatTime(currentNoteTime(note)));time.dateTime=currentNoteTime(note);
@@ -146,10 +157,30 @@ function renderDetail(){
     if(canEditNote(note,getCurrentUser())){const edit=element('button','✎','note-pencil');edit.type='button';edit.setAttribute('aria-label','Edit your note from '+formatTime(currentNoteTime(note)));edit.onclick=()=>openNoteEditor(person.id,note.id);meta.append(edit);}
     li.append(meta,element('p',currentNoteText(note)));
     if(note.edits?.length)li.append(element('small','Edited '+formatTime(note.edits.at(-1).editedAt),'muted'));
+    attachmentRow(li,noteLinks(note));
     notes.append(li);
   }
   if(!person.notes.length)notes.append(element('li','No notes yet. Add the first entry above.','empty'));panel.append(notes,folderSection);
-  form.onsubmit=event=>{event.preventDefault();const text=input.value.trim();if(!text)return;const next=structuredClone(data),p=next.people.find(p=>p.id===selected),now=new Date().toISOString(),user=getCurrentUser();p.notes.push({id:crypto.randomUUID(),text,createdAt:now,...(user?{authorId:user.id,authorName:user.name}:{})});p.updatedAt=now;if(save(next)){render();$('.note-form input').focus();$('.notes').scrollTop=0;}};
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const text=input.value.trim();
+    if(!text||quickSaving)return;
+    track();
+    const commit=refs=>{
+      const next=structuredClone(data),p=next.people.find(p=>p.id===person.id),now=new Date().toISOString(),user=getCurrentUser();
+      if(!p||!workspaceReady)throw Error('Reopen this chart before saving.');
+      p.notes.push({id:crypto.randomUUID(),text,createdAt:now,...(refs.length?{attachments:refs}:{}),...(user?{authorId:user.id,authorName:user.name}:{})});
+      p.updatedAt=now;
+      if(!save(next))throw Error('Could not save the quick note.');
+      quickDrafts.delete(person.id);
+      if(refs.length)void runSync(true);
+      if(selected===person.id){render();$('.note-form input')?.focus();$('.notes').scrollTop=0;}
+    };
+    try{
+     if(!draft.files.length)return commit([]);
+     await saveQuickAttachments(draft.files,person.id,commit);
+    }catch(error){toast(error.message);}
+  };
 
 }
 selected=[...data.people].sort(compareDirectoryPeople)[0]?.id;render();
@@ -271,11 +302,44 @@ async function openPhotoViewer(person){
 $('#photo-viewer-dialog').addEventListener('close',()=>{if(!$('#photo-viewer-dialog').open)clearPhotoViewer();});
 function clearPhotos(){clearPhotoViewer();photoGeneration++;for(const pending of photoUrls.values())pending.then(url=>URL.revokeObjectURL(url)).catch(()=>{});photoUrls.clear();}
 function renderKeepingDraft(){const owner=selected,input=$('.note-form input'),draft=input?.value,focused=document.activeElement===input;render();if(owner!==selected)return;if($('.note-form input')&&draft)$('.note-form input').value=draft;if(focused)$('.note-form input')?.focus();}
-function openNoteEditor(personId,noteId){const note=data.people.find(p=>p.id===personId)?.notes.find(n=>n.id===noteId);if(!note||!canEditNote(note,getCurrentUser())){toast('Connect the original author’s Google account to edit this note.');return;}noteEditTarget={personId,noteId,baseline:JSON.stringify(note)};$('#note-edit-text').value=currentNoteText(note);$('#note-edit-time').value=localNoteDate(currentNoteTime(note));$('#note-edit-error').textContent='';$('#note-dialog').showModal();$('#note-edit-text').focus();}
-$('#note-edit-form').onsubmit=event=>{event.preventDefault();try{if(!noteEditTarget)throw new Error('Only the Google account that entered this note can edit it. Reopen the note first.');const {personId,noteId,baseline}=noteEditTarget,next=structuredClone(data),person=next.people.find(p=>p.id===personId),index=person.notes.findIndex(n=>n.id===noteId),note=person.notes[index];if(JSON.stringify(note)!==baseline)throw new Error('This note changed. Reopen it before editing.');person.notes[index]=editNote(note,getCurrentUser(),$('#note-edit-text').value,new Date().toISOString(),new Date($('#note-edit-time').value).toISOString());person.updatedAt=new Date().toISOString();if(save(next)){$('#note-dialog').close();renderKeepingDraft();}}catch(error){$('#note-edit-error').textContent=error.message;}};
+function openNoteEditor(personId,noteId){const note=data.people.find(p=>p.id===personId)?.notes.find(n=>n.id===noteId);if(!note||!canEditNote(note,getCurrentUser())){toast('Connect the original author’s Google account to edit this note.');return;}noteEditTarget={personId,noteId,baseline:JSON.stringify(note),files:structuredClone(noteLinks(note))};
+ $('#quick-include').checked=true;
+ attachmentControls($('#quick-edit-links'),noteEditTarget.files,personId,()=>{},$('#quick-include'));$('#note-edit-text').value=currentNoteText(note);$('#note-edit-time').value=localNoteDate(currentNoteTime(note));$('#note-edit-error').textContent='';$('#note-dialog').showModal();$('#note-edit-text').focus();}
+async function saveQuickAttachments(files,id,commit){
+ const wait=element('dialog');wait.dataset.simple='true';wait.textContent='Saving note and attachments…';
+ wait.oncancel=e=>e.preventDefault();document.body.append(wait);wait.showModal();
+ quickSaving=true;externalBusy('quick-attachments',true);
+ try{await withAttachments(files,id,commit);}
+ finally{quickSaving=false;wait.close();wait.remove();externalBusy('quick-attachments',false);}
+}
+$('#note-dialog').addEventListener('close',()=>{
+ if(!$('#note-dialog').open){noteEditTarget=null;$('#quick-edit-links').replaceChildren();}
+});
+$('#note-edit-form').onsubmit=async event=>{
+ event.preventDefault();
+ const target=noteEditTarget;if(quickSaving)return;
+ if(!target){$('#note-edit-error').textContent='Only the Google account that entered this note can edit it. Reopen the note first.';return;}
+ const {personId,noteId,baseline,files}=target;
+ try{
+  const text=$('#note-edit-text').value,time=new Date($('#note-edit-time').value).toISOString();
+  if(!text.trim())throw Error('A note cannot be empty.');
+  function commit(refs){
+   const next=structuredClone(data),person=next.people.find(p=>p.id===personId),index=person?.notes.findIndex(n=>n.id===noteId),note=person?.notes[index];
+   if(target!==noteEditTarget||JSON.stringify(note)!==baseline)throw Error('This note changed. Reopen it before editing.');
+   const updated=editNote(note,getCurrentUser(),text,new Date().toISOString(),time);
+   if(!sameLinks(noteLinks(note),refs))updated.edits.at(-1).attachments=refs;
+   person.notes[index]=updated;
+   person.updatedAt=new Date().toISOString();
+   if(!save(next))throw Error('Could not save the quick note.');
+   if(updated.edits.at(-1).attachments)void runSync(true);
+   $('#note-dialog').close();renderKeepingDraft();
+  }
+  if(files.length)await saveQuickAttachments(files,personId,commit);else commit([]);
+ }catch(error){$('#note-edit-error').textContent=error.message;}
+};
 function localNoteDate(iso){const date=new Date(iso);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,19);}
 $('#note-trash').onclick=()=>{if(noteEditTarget)document.dispatchEvent(new CustomEvent('trash-request',{detail:{personId:noteEditTarget.personId,noteId:noteEditTarget.noteId}}));};
-$('#note-print').onclick=async()=>{if(!noteEditTarget||!workspaceReady)return;const person=data.people.find(p=>p.id===noteEditTarget.personId),note=person?.notes.find(n=>n.id===noteEditTarget.noteId);if(!note||!canEditNote(note,getCurrentUser()))return;const stamp=sessionEpoch;$('#note-print').disabled=true;try{const date=new Date($('#note-edit-time').value);if(!Number.isFinite(date.getTime()))throw new Error('Enter a valid note date and time.');const text=$('#note-edit-text').value;await printDocument({title:'Clinical quick note',person:structuredClone(person),sections:[{lines:[text]}],subtitle:'Note date: '+date.toLocaleString()+' · Entered by '+note.authorName+(text!==currentNoteText(note)||date.getTime()!==Date.parse(currentNoteTime(note))?' · Unsaved changes':'')});if(stamp===sessionEpoch)appendActivity('note.print_requested','note',note.id,'Quick note print dialog requested',person.id);}catch(error){if(stamp===sessionEpoch)$('#note-edit-error').textContent=error.message;}finally{$('#note-print').disabled=false;}};
+$('#note-print').onclick=async()=>{if(!noteEditTarget||!workspaceReady)return;const person=data.people.find(p=>p.id===noteEditTarget.personId),note=person?.notes.find(n=>n.id===noteEditTarget.noteId);if(!note||!canEditNote(note,getCurrentUser()))return;const stamp=sessionEpoch;$('#note-print').disabled=true;try{const date=new Date($('#note-edit-time').value);if(!Number.isFinite(date.getTime()))throw new Error('Enter a valid note date and time.');const text=$('#note-edit-text').value;await printDocument({appendPages:attachmentPages(noteEditTarget.files,$('#quick-include')),title:'Clinical quick note',person:structuredClone(person),sections:[{lines:[text]}],subtitle:'Note date: '+date.toLocaleString()+' · Entered by '+note.authorName+(text!==currentNoteText(note)||date.getTime()!==Date.parse(currentNoteTime(note))?' · Unsaved changes':'')});if(stamp===sessionEpoch)appendActivity('note.print_requested','note',note.id,'Quick note print dialog requested',person.id);}catch(error){if(stamp===sessionEpoch)$('#note-edit-error').textContent=error.message;}finally{$('#note-print').disabled=false;}};
 for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>document.getElementById(button.dataset.close).close();
 $('#export').onclick=()=>{if(!workspaceReady||!hasDriveAccess()){lockWorkspace();return;}const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=element('a');link.href=url;link.download='people_directory.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 let driveConfig={...window.INFIRMARY_CONFIG},googleReady=false,googleLoading=false,connecting=false,connected=false,pickerReady=false,folderTarget,syncing=false,syncAgain=false,loggingOut=false,syncPromise=null,uploading=false,uploadPersonId,fileBusy=false;
@@ -550,6 +614,10 @@ $('#trash-form').onsubmit=event=>{
 $('#trash-dialog').addEventListener('close',()=>{trashTarget=undefined;$('#trash-entry-label').textContent='';});
 
 function lockWorkspace(){
+  quickDrafts.clear();noteEditTarget=null;clearAttachments();
+  $('#quick-edit-links').replaceChildren();
+  $('.quick-links')?.replaceChildren();
+  if($('.note-form input'))$('.note-form input').value='';
   workspace.removeAttribute('data-chart');
   directoryOffset=directoryList.scrollTop=0;
   $('#search').value='';
@@ -582,6 +650,17 @@ $('#sticky-form').onsubmit=event=>{
  else next.desktopNotes.push({id:crypto.randomUUID(),text,...(drawing.length?{drawing}:{}),createdAt:now,updatedAt:now,authorName:user?.name||'Connected staff',...(user?{authorId:user.id}:{}),x:stickyOrigin.x,y:stickyOrigin.y});
  if(save(next)){$('#sticky-dialog').close();stickyEditId=null;stickyBaseline=null;renderDesktopNotes(data.desktopNotes);runSync();}
 };
+initAttachments({
+ person:id=>workspaceReady&&data.people.find(p=>p.id===id),
+ people:()=>data.people,view:file=>viewDocument(file),
+ link:(id,folder)=>{
+  const next=structuredClone(data),person=next.people.find(p=>p.id===id);
+  if(!person)throw Error('The person is no longer available.');
+  if(person.residentFolderId===folder.id&&person.driveFolders?.some(f=>f.id===folder.id))return;
+  linkResidentFolder(person,folder);
+  if(!save(next))throw Error('Cannot link the patient folder.');
+ }
+});
 initFileViewer({
  openNative(file){
   const meta=file.appProperties;

@@ -54,6 +54,9 @@ with sync_playwright() as p:
     page.on('dialog',lambda dialog:(prompts.append(dialog.message),dialog.dismiss()))
     page.locator('.desktop').click(button='right',position={'x':20,'y':210});page.locator('#new-rich-note').click()
     page.locator('#rich-note-name').fill('Synthetic blank note');page.locator('#rich-note-save').click()
+    assert 'Enter note text' in page.locator('#rich-note-error').inner_text()
+    page.locator('#rich-note-body').fill('Initial text')
+    page.locator('#rich-note-save').click()
     page.wait_for_function("document.querySelector('#rich-note-dialog').classList.contains('note-viewing') && !document.querySelector('#rich-note-edit').disabled");assert page.locator('#rich-note-body').get_attribute('contenteditable')=='false';page.locator('#rich-note-dialog [data-close]').click()
     blank=page.locator('#desktop-icons .drive-file').filter(has_text='Synthetic blank note');blank.wait_for()
     blankid=next(file['id'] for file in files.values() if file['name']=='Synthetic blank note');pending_read=[]
@@ -66,9 +69,9 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#rich-note-dialog').open&&document.querySelector('#rich-note-dialog').getAttribute('aria-busy')!=='true'")
     assert page.evaluate("document.activeElement.id")=='rich-note-body'
     assert page.locator('#rich-note-body').get_attribute('contenteditable')=='false' and page.locator('#rich-note-save').is_hidden() and page.locator('.rich-toolbar').is_hidden()
-    page.keyboard.type('Must not modify saved note');assert page.locator('#rich-note-body').inner_text()==''
+    page.keyboard.type('Must not modify saved note');assert page.locator('#rich-note-body').inner_text()=='Initial text'
     page.locator('#rich-note-edit').click()
-    page.keyboard.type('Editable blank note')
+    page.keyboard.press('Control+a');page.keyboard.type('Editable blank note')
     page.keyboard.press('Enter');page.keyboard.type('Second line');page.keyboard.press('Backspace');page.keyboard.press('Delete')
     assert page.locator('#rich-note-body').inner_text().startswith('Editable blank note')
     assert not page.locator('#file-action-dialog').is_visible() and not prompts,prompts

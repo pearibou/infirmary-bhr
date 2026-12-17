@@ -1,4 +1,4 @@
-from browser_helpers import prepare_test_page,unlock_test_drive,open_drive,fill_death_date
+from browser_helpers import mock_resident_folders,prepare_test_page,unlock_test_drive,open_drive,fill_death_date
 """Only synthetic records and generated image bytes; no real health information."""
 from playwright.sync_api import sync_playwright
 import json, struct, zlib
@@ -27,8 +27,10 @@ with sync_playwright() as p:
         elif req.method=='POST':route.fulfill(json={'id':'directory-file'})
         else:route.fulfill(json={'id':'root','name':'Infirmary-BHR','appProperties':{'bhrWorkspace':'1'},'mimeType':'application/vnd.google-apps.folder','capabilities':{'canAddChildren':True}})
     page.route('https://www.googleapis.com/**',drive)
-    page.add_init_script("localStorage.setItem('infirmary.drive',JSON.stringify({folder:'directory-only',folderName:'Backend directory folder'}))")
+    page.add_init_script("localStorage.setItem('infirmary.drive',JSON.stringify({folder:'root',folderName:'Backend directory folder'}))")
+    mock_resident_folders(page)
     prepare_test_page(page)
+    page.set_default_timeout(10000)
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,profile=False)
     assert page.locator('.person-header .avatar').inner_text()=='LT'
@@ -56,7 +58,7 @@ with sync_playwright() as p:
     assert page.locator('.note').count()==1
     assert page.get_by_role('link',name='Person documents').is_visible()
     assert page.locator('.note-pencil').count()==0
-    open_drive(page);page.locator('#google-connect').click()
+    open_drive(page)
     page.wait_for_function("document.querySelector('#current-user').textContent.includes('Staff Alpha')")
     page.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click()
     page.get_by_label('New note',exact=True).fill('Author observation');page.get_by_label('New note',exact=True).press('Enter')
@@ -78,7 +80,7 @@ with sync_playwright() as p:
     assert page.locator('#note-print svg').count()==1 and page.locator('#note-trash svg').count()==1
     print_routes=[];page.route('**/icons/icon-512.png',lambda route:print_routes.append(route));page.locator('#note-print').click()
     page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.body?.textContent.includes('Corrected observation')")
-    page.evaluate("window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.printCalls++")
+    page.evaluate("()=>{window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.printCalls++;}")
     page.wait_for_timeout(100);print_routes.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes());page.wait_for_function('window.printCalls===1')
     assert 'Clinical quick note' in page.frame_locator('#bhr-print-frame').locator('body').inner_text()
     page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))");page.unroute('**/icons/icon-512.png')
@@ -92,9 +94,9 @@ with sync_playwright() as p:
 
     open_drive(page);page.locator('#disconnect').click()
     account.update(sub='staff-b',name='Staff Beta')
-    page.locator('#google-connect').click()
+    page.wait_for_function("!document.querySelector('#google-connect').disabled")
+    unlock_test_drive(page,profile=False)
     page.wait_for_function("document.querySelector('#current-user').textContent.includes('Staff Beta')")
-    page.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click()
     assert page.locator('.note-pencil').count()==0
     assert page.locator('.note').filter(has_text='Corrected observation').get_attribute('draggable')=='false'
     page.evaluate("document.dispatchEvent(new CustomEvent('trash-request',{detail:{personId:'legacy',noteId:JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[0].notes[1].id}}))")
@@ -118,7 +120,7 @@ with sync_playwright() as p:
     assert uploads==[png]
     assert page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).eventLog.some(event=>event.action==='photo.uploaded')")
     record=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[1]")
-    assert record['photo']=={'fileId':'photo-file-1','folderId':'root'}
+    assert record['photo']=={'fileId':'photo-file-1','folderId':record['residentFolderId']}
     assert 'data:image' not in json.dumps(record) and 'blob:' not in json.dumps(record)
     page.get_by_role('button',name='Edit this record',exact=True).click()
     dialog.get_by_label('First name',exact=True).fill('Test')
@@ -137,8 +139,8 @@ with sync_playwright() as p:
     page.locator('#person-submit').click()
     page.locator('#person-dialog').wait_for(state='hidden')
     replaced=page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[1]")
-    assert replaced['photo']=={'fileId':'photo-file-2','folderId':'person-folder-one'} and len(uploads)==2
-    assert photo_parents==[['root'],['person-folder-one']]
+    assert replaced['photo']=={'fileId':'photo-file-2','folderId':record['residentFolderId']} and len(uploads)==2
+    assert photo_parents==[[record['residentFolderId']]]*2
     page.reload()
     unlock_test_drive(page,profile=False)
     assert page.locator('.note-pencil').count()==0
