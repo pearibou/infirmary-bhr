@@ -11,6 +11,9 @@ export async function appendCodeStatusPages(doc,attachment,check){
  const blob=await readCodeStatusFile(attachment.fileId);
  check();
  validateCodeStatusFile(blob);
+ return appendDocumentPages(doc,blob,check);
+}
+export async function appendDocumentPages(doc,blob,check){
  function append(image){
   const page=doc.createElement('section');
   page.className='code-status-print-page';

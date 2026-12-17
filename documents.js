@@ -1,3 +1,4 @@
+import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.57';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
@@ -57,6 +58,12 @@ export function initDocuments(options){
   $('#new-drive-folder').onclick=()=>{options.closeDesktopMenu();newFolder('root');};
   $('#rich-note-trash').onclick=()=>{if(!editor||busy||openingEditor)return;if(editor.file)handleAction(editor.file,'trash');else $('#discard-note-dialog').showModal();};
   $('#discard-rich-note').onclick=()=>{if(!editor||editor.file||busy)return;noteDrafts.delete(editor.key);dirty=false;editor=null;$('#rich-note-body').replaceChildren();$('#rich-note-name').value='';$('#rich-note-time').value='';noteDialog.close();$('#discard-note-dialog').close();refreshDraftControls();};
+  $('#rich-note-cancel').onclick=()=>{
+   if(!editor||busy)return;
+   if(!editor.file){$('#discard-note-dialog').showModal();return;}
+   dirty=false;noteDrafts.delete(editor.key);refreshDraftControls();
+   openEditor(editor.file,editor.target,editor.personId);
+  };
   $('#rich-note-print').onclick=printEditor;$('#rich-note-edit').prepend(smallIcon('pencil'));$('#rich-note-edit').onclick=()=>{if(active&&editor?.file&&!busy&&!openingEditor&&canManageDocument(editor.file,getCurrentUser())){setNoteMode(true);focusNoteEditor();}};
   $('#rich-note-form').onsubmit=event=>{event.preventDefault();saveEditor();};
   for(const button of document.querySelectorAll('[data-format]')){
@@ -90,7 +97,7 @@ export function initDocuments(options){
 export function documentsSession(ready){
   if(ready){if(!active){active=true;generation++;refreshFiles();}return;}
   if(!active&&!editor&&!desktopFiles.length)return;
-  hideFilename();noteDrafts.clear();openingEditor=false;noteDialog.setAttribute('aria-busy','false');active=false;renaming=false;refreshPending=false;generation++;refreshNumber++;dirty=false;editor=null;desktopFiles=[];contextFile=null;contextView=null;actionFile=null;for(const view of [...folderViews.values()])closeFolder(view);endDrag();closeContext();status('');
+  hideFilename();$('#rich-links').replaceChildren();noteDrafts.clear();openingEditor=false;noteDialog.setAttribute('aria-busy','false');active=false;renaming=false;refreshPending=false;generation++;refreshNumber++;dirty=false;editor=null;desktopFiles=[];contextFile=null;contextView=null;actionFile=null;for(const view of [...folderViews.values()])closeFolder(view);endDrag();closeContext();status('');
   document.querySelectorAll('.drive-file').forEach(item=>item.remove());
   noteNavigation();noteEditing=false;$('#rich-note-view-title').textContent='';$('#rich-note-view-time').textContent='';$('#rich-note-edit').hidden=true;$('#rich-note-form').reset();$('#rich-note-body').replaceChildren();$('#rich-note-author').textContent='';$('#rich-note-error').textContent='';$('#file-action-form').reset();$('#file-patient').replaceChildren();$('#file-action-description').textContent='';$('#file-action-error').textContent='';$('#note-drafts-list').replaceChildren();refreshDraftControls();
   for(const dialog of [noteDialog,$('#file-action-dialog'),$('#note-drafts-dialog'),$('#discard-note-dialog')]){if(dialog.open)dialog.close();document.querySelector(`#window-dock [data-window="${dialog.id}"]`)?.remove();}
@@ -193,7 +200,7 @@ async function handleAction(file,action,view=null){
   if(!allowed(file)){status('Only the creator can change or delete this clinical note.');return;}
   if(action==='rename'){renameInline(file,view);return;}
   actionFile=file;actionKind=action;$('#file-action-error').textContent='';$('#file-action-title').textContent=action==='attach'?'Attach note to patient’s chart':'Send to Trash (delete)';
-  $('#file-action-description').textContent=action==='attach'?'The note stays in its Drive folder and also appears on the selected person’s chart.':'Send “'+file.name+'” to Google Drive Trash? It will disappear from BHR. Only empty folders may be deleted. Recovery is available in Drive Trash.';
+  $('#file-action-description').textContent=action==='attach'?'The note will appear in the selected chart. Its UNSORTED attachments will move to that patient’s folder.':'Send “'+file.name+'” to Google Drive Trash? It will disappear from BHR. Only empty folders may be deleted. Recovery is available in Drive Trash.';
   $('#file-patient-label').hidden=action!=='attach';$('#file-patient').disabled=action!=='attach';$('#file-patient').replaceChildren();
   if(action==='attach'){
     const empty=node('option','Choose a person…');empty.value='';$('#file-patient').append(empty);
@@ -207,12 +214,21 @@ async function handleAction(file,action,view=null){
   }
   if(!$('#file-action-dialog').open)$('#file-action-dialog').showModal();
 }
+async function attachToChart(file,personId){
+ const link=()=>changeDesktopFile(file,{personId});
+ if(file.appProperties.personId)throw Error('This note is already attached to a chart.');
+ if(!file.appProperties.bhrNoteLinks)return link();
+ const loaded=await readDesktopDocument(file.id);
+ if(loaded.file.modifiedTime!==file.modifiedTime||loaded.file.appProperties.personId)throw Error('The note changed. Reopen it first.');
+ const refs=validateDocument(loaded.content).attachments||[];
+ return refs.length?withAttachments(refs,personId,link,true):link();
+}
 async function performAction(){
   const file=actionFile,action=actionKind,personId=$('#file-patient').value;
   if(!file||busy)return;
   $('#file-action-dialog').querySelectorAll('button').forEach(button=>button.disabled=true);
   try{
-    await operation(async epoch=>{const changed=await changeDesktopFile(file,action==='attach'?{personId}:{trash:true});if(epoch!==generation)return;if(action==='trash'){noteDrafts.delete('file:'+file.id);if(editor?.file?.id===file.id){dirty=false;editor=null;$('#rich-note-body').replaceChildren();$('#rich-note-name').value='';$('#rich-note-time').value='';noteDialog.close();}refreshDraftControls();}if(action==='trash'&&folder(file)){const open=folderViews.get(file.id);if(open)closeFolder(open);}record(action==='attach'?'attached':'trashed',changed,action==='attach'?personId:undefined);$('#file-action-dialog').close();});
+    await operation(async epoch=>{const changed=action==='attach'?await attachToChart(file,personId):await changeDesktopFile(file,{trash:true});if(epoch!==generation)return;if(action==='trash'){noteDrafts.delete('file:'+file.id);if(editor?.file?.id===file.id){dirty=false;editor=null;$('#rich-note-body').replaceChildren();$('#rich-note-name').value='';$('#rich-note-time').value='';noteDialog.close();}refreshDraftControls();}if(action==='trash'&&folder(file)){const open=folderViews.get(file.id);if(open)closeFolder(open);}record(action==='attach'?'attached':'trashed',changed,action==='attach'?personId:undefined);$('#file-action-dialog').close();});
     await refreshFiles();hooks.chartChanged();
   }catch(error){if(active)$('#file-action-error').textContent=error.message;}
   finally{$('#file-action-dialog').querySelectorAll('button').forEach(button=>button.disabled=false);}
@@ -300,6 +316,7 @@ async function openEditor(file=null,target='root',personId=null,chartFiles=null)
   const draft=noteDrafts.get(key),epoch=generation,request=++editorRequest;
   noteNavigation();
   dirty=false;editor=null;refreshDraftControls();openingEditor=true;noteDialog.setAttribute('aria-busy','true');
+  $('#rich-note-cancel').hidden=true;$('#rich-links').replaceChildren();$('#rich-include').checked=true;$('#rich-include').parentElement.hidden=true;
   noteEditing=false;$('#rich-note-edit').hidden=true;$('#rich-note-view-title').textContent='';$('#rich-note-view-time').textContent='';$('#rich-note-body').replaceChildren();$('#rich-note-body').contentEditable='false';
   $('#rich-note-name').value=file?.name||'';$('#rich-note-name').disabled=true;$('#rich-note-time').value='';$('#rich-note-time').disabled=true;
   $('#rich-note-author').textContent='';$('#rich-note-error').textContent=file?'Opening note from Google Drive…':'';
@@ -311,7 +328,7 @@ async function openEditor(file=null,target='root',personId=null,chartFiles=null)
     else if(file){const loaded=await readDesktopDocument(file.id);fileMetadata=loaded.file;content=validateDocument(loaded.content);if(content.authorId!==fileMetadata.appProperties.authorId)throw new Error('Note author metadata does not match. The note was not opened.');}
     else {const user=getCurrentUser();if(!user)throw new Error('Reconnect to identify the clinical note author.');const now=new Date().toISOString();content={kind:'bhr-rich-note',version:1,html:'',noteAt:now,createdAt:now,updatedAt:now,authorId:user.id,authorName:user.name};}
     if(epoch!==generation||request!==editorRequest)return;
-    openingEditor=false;noteDialog.setAttribute('aria-busy','false');noteDrafts.delete(key);editor={file:fileMetadata,document:content,target,key,personId};dirty=Boolean(draft);const editable=!fileMetadata||canManageDocument(fileMetadata,getCurrentUser());
+    openingEditor=false;noteDialog.setAttribute('aria-busy','false');noteDrafts.delete(key);editor={file:fileMetadata,document:content,target,key,personId,files:draft?.entry.files??structuredClone(content.attachments||[])};dirty=Boolean(draft);const editable=!fileMetadata||canManageDocument(fileMetadata,getCurrentUser());
     $('#rich-note-name').value=draft?draft.name:fileMetadata?.name||genericName(content.noteAt);$('#rich-note-time').value=draft?draft.time:localDate(content.noteAt);$('#rich-note-body').innerHTML=cleanNoteHtml(draft?draft.html:content.html);$('#rich-note-author').textContent='Entered by '+content.authorName+(editable?'':' · Read-only: only the creator can edit or delete');
     noteDialog.querySelectorAll('button').forEach(button=>button.disabled=false);
     $('#rich-note-name').disabled=!editable;$('#rich-note-time').disabled=!editable;$('#rich-note-body').contentEditable=String(editable);$('#rich-note-save').hidden=!editable;$('#rich-note-trash').hidden=!editable;documentButtons(!editable);$('#rich-note-error').textContent=draft?'Unsaved draft restored. Save note to store these changes in Drive.':'';
@@ -327,6 +344,9 @@ function setNoteMode(editing){
  if(editing)noteNavigation();
  const allowed=Boolean(editor&&(!editor.file||canManageDocument(editor.file,getCurrentUser())));noteEditing=Boolean(editing&&allowed);noteDialog.classList.toggle('note-viewing',!noteEditing);$('#rich-note-name').closest('label').hidden=!noteEditing;$('#rich-note-time').closest('label').hidden=!noteEditing;noteDialog.querySelector('.rich-toolbar').hidden=!noteEditing;
  $('#rich-note-view-title').hidden=noteEditing;$('#rich-note-view-time').hidden=noteEditing;$('#rich-note-view-title').textContent=$('#rich-note-name').value||'Clinical note';$('#rich-note-view-time').textContent=editor?'Note date: '+new Date(editor.document.noteAt).toLocaleString()+' · Created: '+new Date(editor.document.createdAt).toLocaleString()+(editor.document.updatedAt!==editor.document.createdAt?' · Last edited: '+new Date(editor.document.updatedAt).toLocaleString():''):'';
+ const links=$('#rich-links'),body=$('#rich-note-body');
+ if(noteEditing)body.before(links);else body.after(links);
+ attachmentControls(links,editor.files,editor.file?.appProperties?.personId||editor.personId,noteEditing?()=>{dirty=true;refreshDraftControls();}:null,$('#rich-include'));
  $('#rich-note-body').setAttribute('role',noteEditing?'textbox':'document');$('#rich-note-body').setAttribute('aria-readonly',String(!noteEditing));$('#rich-note-body').tabIndex=0;setEditorBusy(false);
 }
 function documentButtons(disabled){for(const button of window.document.querySelectorAll('[data-format]'))button.disabled=disabled;updateFormatButtons();}
@@ -335,19 +355,24 @@ async function saveEditor(){
   const time=$('#rich-note-time').value,date=new Date(time);
   if(!time||!Number.isFinite(date.getTime())){$('#rich-note-error').textContent='Enter a valid date and time.';return;}
   const html=cleanNoteHtml($('#rich-note-body').innerHTML);if(html.length>200000){$('#rich-note-error').textContent='This note is too long. Use fewer than 200,000 characters of formatted content.';return;}
+  if(!$('#rich-note-body').textContent.trim()){$('#rich-note-error').textContent='Enter note text before saving.';return;}
   const entry=editor,name=$('#rich-note-name').value.trim()||genericName(date),content={...entry.document,html,noteAt:date.toISOString(),updatedAt:new Date().toISOString()};
   setEditorBusy(true);$('#rich-note-error').textContent='Saving directly to Google Drive…';
   try{
     await operation(async epoch=>{
-      let target=entry.target;
+      let target=entry.target,managed;
       if(!entry.file&&entry.personId){
         const person=hooks.person(entry.personId);
         if(!person)throw new Error('This person was removed from the directory. The note was not saved.');
-        target=(await ensureResidentFolder(person)).id;
+        managed=await ensureResidentFolder(person);target=managed.id;
         if(epoch!==generation)return;
         if(!hooks.person(entry.personId))throw new Error('This person was removed from the directory. The note was not saved.');
       }
-      const saved=await saveDesktopDocument(target,name,content,entry.file,entry.personId);if(epoch!==generation)return;record(entry.file?'updated':'created',saved,entry.personId);dirty=false;noteDrafts.delete(entry.key);editor={file:saved,document:content,target,key:'file:'+saved.id};refreshDraftControls();setNoteMode(false);$('#rich-note-error').textContent='Note saved';focusNoteEditor();});
+      const write=refs=>{
+       if(refs.length)content.attachments=refs;else delete content.attachments;
+       return saveDesktopDocument(target,name,content,entry.file,entry.personId);
+      };
+      const saved=entry.files.length?await withAttachments(entry.files,entry.file?.appProperties?.personId||entry.personId,write,false,managed):await write([]);if(epoch!==generation)return;record(entry.file?'updated':'created',saved,entry.personId);dirty=false;noteDrafts.delete(entry.key);editor={file:saved,document:content,target,key:'file:'+saved.id,files:structuredClone(content.attachments||[])};refreshDraftControls();setNoteMode(false);$('#rich-note-error').textContent='Note saved';focusNoteEditor();});
     await refreshFiles();hooks.chartChanged();
   }catch(error){if(active)$('#rich-note-error').textContent=error.message;}
   finally{setEditorBusy(false);}
@@ -355,12 +380,12 @@ async function saveEditor(){
 function setEditorBusy(value){
   const allowed=Boolean(editor&&(!editor.file||canManageDocument(editor.file,getCurrentUser()))),editable=allowed&&noteEditing;
   noteDialog.querySelectorAll('button').forEach(button=>button.disabled=value||button.dataset.boundary==='true');
-  $('#rich-note-name').disabled=value||!editable;$('#rich-note-time').disabled=value||!editable;$('#rich-note-body').contentEditable=String(!value&&editable);documentButtons(value||!editable);$('#rich-note-trash').hidden=!allowed;$('#rich-note-save').hidden=!editable;$('#rich-note-edit').hidden=!editor?.file||!allowed||noteEditing;$('#rich-note-print').disabled=value||!editor;
+  $('#rich-note-name').disabled=value||!editable;$('#rich-note-time').disabled=value||!editable;$('#rich-note-body').contentEditable=String(!value&&editable);documentButtons(value||!editable);$('#rich-note-trash').hidden=!allowed;$('#rich-note-save').hidden=!editable;$('#rich-note-cancel').hidden=!editable;$('#rich-note-edit').hidden=!editor?.file||!allowed||noteEditing;$('#rich-note-print').disabled=value||!editor;
 }
 async function printEditor(){
  if(!active||!editor||busy||openingEditor)return;const entry=editor,stamp=generation,time=new Date($('#rich-note-time').value);if(!Number.isFinite(time.getTime())){$('#rich-note-error').textContent='Enter a valid date and time.';return;}
  const name=$('#rich-note-name').value.trim()||'Clinical note',html=cleanNoteHtml($('#rich-note-body').innerHTML),personId=entry.file?.appProperties?.personId||entry.personId,person=personId?hooks.person?.(personId):null;
- setEditorBusy(true);try{await operation(async epoch=>{await printDocument({title:name,person:person?structuredClone(person):null,sections:[{html}],subtitle:'Note date: '+time.toLocaleString()+' · Entered by '+entry.document.authorName+' · Created: '+new Date(entry.document.createdAt).toLocaleString()+(!entry.file||dirty?' · Unsaved draft':'')});if(epoch===generation)hooks.activity('document.print_requested','document',entry.file?.id||'unsaved','Clinical note print dialog requested',personId);});}catch(error){if(stamp===generation)$('#rich-note-error').textContent=error.message;}finally{if(stamp===generation)setEditorBusy(false);}
+ setEditorBusy(true);try{await operation(async epoch=>{await printDocument({appendPages:attachmentPages(entry.files,$('#rich-include')),title:name,person:person?structuredClone(person):null,sections:[{html}],subtitle:'Note date: '+time.toLocaleString()+' · Entered by '+entry.document.authorName+' · Created: '+new Date(entry.document.createdAt).toLocaleString()+(!entry.file||dirty?' · Unsaved draft':'')});if(epoch===generation)hooks.activity('document.print_requested','document',entry.file?.id||'unsaved','Clinical note print dialog requested',personId);});}catch(error){if(stamp===generation)$('#rich-note-error').textContent=error.message;}finally{if(stamp===generation)setEditorBusy(false);}
 }
 export function chartDocuments(container,personId){
  const heading=node('div',undefined,'notes-heading'),title=node('h3','Clinical notes'),refresh=node('button','↻ Refresh');refresh.type='button';const create=node('button','+ New note');create.type='button';create.onclick=()=>openEditor(null,'root',personId);heading.append(title,create,refresh);container.append(heading);

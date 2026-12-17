@@ -1,0 +1,296 @@
+import {ensureResidentFolder,ensureUnsorted,getDriveSessionEpoch,listDriveFiles,readDriveDocument,uploadPersonFile,moveDriveFile,attachmentSources,attachmentLocation} from './drive.js?v=0.31.30';
+import {noteLinks,validateLinks} from './note-links.js?v=0.31.57';
+import {currentNoteText,currentNoteTime,personName} from './model.js?v=0.31.1';
+import {appendDocumentPages} from './code-status-print.js?v=0.31.57';
+import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
+
+let hooks;
+export function initAttachments(options){hooks=options;}
+const node=(tag,text,cls)=>{
+ const item=document.createElement(tag);
+ if(tag==='button')item.type='button';
+ if(text!==undefined)item.textContent=text;
+ if(cls)item.className=cls;
+ return item;
+};
+function popup(title){
+ const box=node('dialog',undefined,'attachment-popup');
+ box.dataset.simple='true';
+ box.setAttribute('aria-label',title);
+ box.append(node('div',title,'dialog-title'));
+ box.onclose=()=>box.remove();
+ document.body.append(box);
+ return box;
+}
+const imageFile=f=>/^image\/(jpeg|png|webp|gif|bmp|avif)$/i.test(f.mimeType)||/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name);
+const pdfFile=f=>f.mimeType==='application/pdf'||/\.pdf$/i.test(f.name);
+const printable=f=>imageFile(f)||pdfFile(f);
+const reference=({id,name,mimeType})=>({id,name,mimeType:mimeType||'application/octet-stream'});
+// Share small thumbnails across chart redraws, without retaining original blobs.
+const previews=new Map(),thumbnailJobs=new WeakMap();
+export function clearAttachments(){
+ previews.clear();visible.disconnect();
+ for(const box of document.querySelectorAll('.attachment-popup')){box.close();box.remove();}
+}
+const visible=new IntersectionObserver(entries=>{
+ for(const entry of entries)if(entry.isIntersecting){
+  visible.unobserve(entry.target);
+  thumbnailJobs.get(entry.target)?.();
+ }
+});
+function thumbnail(file){
+ const button=node('button',undefined,'attachment-thumb');
+ button.title=file.name;button.setAttribute('aria-label','Open '+file.name);
+ button.onclick=()=>hooks.view(file);
+ if(!imageFile(file)){
+  const ext=pdfFile(file)?'PDF':file.name.match(/\.([a-z0-9]{1,4})$/i)?.[1]?.toUpperCase()||'FILE';
+  button.append(node('span',ext,'attachment-page'));
+  return button;
+ }
+ button.textContent='▧';
+ const epoch=getDriveSessionEpoch();
+ const cached=file.id&&previews.get(file.id);
+ if(cached){
+  const copy=node('canvas');copy.width=copy.height=88;
+  copy.getContext('2d').drawImage(cached,0,0);
+  button.replaceChildren(copy);return button;
+ }
+ thumbnailJobs.set(button,async()=>{
+  if(!button.isConnected||epoch!==getDriveSessionEpoch())return;
+  let url;
+  try{
+   const blob=file.local||(await readDriveDocument(file)).blob;
+   if(!button.isConnected||epoch!==getDriveSessionEpoch())return;
+   const img=new Image();
+   img.src=url=URL.createObjectURL(blob);
+   await img.decode();
+   const canvas=node('canvas');canvas.width=canvas.height=88;
+   const size=Math.min(img.naturalWidth,img.naturalHeight);
+   canvas.getContext('2d').drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,88,88);
+   if(epoch===getDriveSessionEpoch()&&button.isConnected){
+    button.replaceChildren(canvas);
+    if(file.id){
+     const cached=node('canvas');cached.width=cached.height=88;
+     cached.getContext('2d').drawImage(canvas,0,0);
+     previews.set(file.id,cached);
+     if(previews.size>80)previews.delete(previews.keys().next().value);
+    }
+   }
+  }catch{button.textContent='?';button.title=file.name+' · Preview unavailable';}
+  finally{if(url)URL.revokeObjectURL(url);}
+ });
+ visible.observe(button);
+ return button;
+}
+export function attachmentRow(container,files,remove){
+ if(!files.length)return;
+ const row=node('div',undefined,'attachment-row');
+ row.append(node('strong','Attachments:'));
+ for(const file of files){
+  const item=node('span',undefined,'attachment-item');
+  item.append(thumbnail(file));
+  if(remove){
+   const x=node('button','×','attachment-remove');
+   x.title='Remove '+file.name+' from this note only';x.setAttribute('aria-label',x.title);
+   x.onclick=()=>remove(file);item.append(x);
+  }
+  row.append(item);
+ }
+ container.append(row);
+}
+export function attachmentControls(container,files,personId,change,printBox){
+ function paint(){
+  container.replaceChildren();
+  const update=()=>{change();paint();};
+  attachmentRow(container,files,change?file=>{files.splice(files.indexOf(file),1);update();}:null);
+  if(change){
+   const add=node('button','Add attachments','attachment-add');
+   add.onclick=()=>pick(files,personId,update);
+   container.append(add);
+  }
+  if(printBox){
+   printBox.parentElement.hidden=!files.some(printable);
+   printBox.parentElement.title='Append images and PDF pages only';
+  }
+ }
+ paint();
+}
+function pick(files,personId,change){
+ const box=popup('Add attachments'),epoch=getDriveSessionEpoch();
+ box.innerHTML+=`
+ <div class="attachment-choices"><button type="button" data-device>Upload from device…</button>
+ <input hidden type="file" multiple><button type="button" data-drive>From BHR…</button></div>
+ <section hidden><label>Folder<select></select></label>
+ <div class="attachment-list"></div></section>
+ <p role="status"></p><div class="button-row"><button data-attach disabled>Attach</button><button data-cancel>Cancel</button></div>`;
+ const find=q=>box.querySelector(q),picker=find('select'),list=find('.attachment-list'),status=find('p'),input=find('input');
+ const chosen=new Map();
+ let request=0,inbox;
+ function append(items){
+  if(box.open&&epoch===getDriveSessionEpoch()){files.push(...items);change();}
+  box.close();
+ }
+ find('[data-device]').onclick=()=>input.click();
+ input.onchange=()=>{
+  if(input.files.length)append([...chosen.values(),...Array.from(input.files,f=>({local:f,name:f.name,mimeType:f.type}))]);
+ };
+ find('[data-cancel]').onclick=()=>box.close();
+ find('[data-attach]').onclick=()=>append([...chosen.values()]);
+ function count(){
+  find('[data-attach]').disabled=!chosen.size;
+  status.textContent=chosen.size+' selected'+(personId&&[...chosen.values()].some(f=>f.inbox)?' · UNSORTED files move to the patient folder on save.':'');
+ }
+ async function load(){
+  const stamp=++request,id=picker.value;
+  list.replaceChildren();status.textContent='Loading…';
+  try{
+   const entries=await listDriveFiles(id);
+   if(!box.open||stamp!==request||epoch!==getDriveSessionEpoch())return;
+   for(const file of entries){
+    if(file.appProperties?.bhrDesktop||file.mimeType==='application/vnd.google-apps.shortcut')continue;
+    const row=node('label'),check=node('input');
+    check.type='checkbox';check.checked=chosen.has(file.id)||files.some(item=>item.id===file.id);
+    check.disabled=files.some(item=>item.id===file.id);
+    check.onchange=()=>{
+     if(check.checked)chosen.set(file.id,{...reference(file),source:id,inbox:id===inbox});
+     else chosen.delete(file.id);
+     count();
+    };
+    row.append(check,node('span',file.name),node('small',file.size?Math.ceil(file.size/1024)+' KB':''));
+    list.append(row);
+   }
+   if(!list.childElementCount)list.append(node('p','No files here.'));
+   count();
+  }catch(error){if(stamp===request)status.textContent=error.message;}
+ }
+ picker.onchange=load;
+ find('[data-drive]').onclick=async()=>{
+  find('[data-drive]').disabled=true;status.textContent='Loading folders…';
+  try{
+   const person=personId&&hooks.person(personId);
+   if(personId&&!person)throw Error('This person is no longer available.');
+   inbox=await ensureUnsorted();
+   if(!box.open||epoch!==getDriveSessionEpoch())return;
+   const folders=[...(person?.driveFolders||[])].filter(f=>f.id!==inbox).sort((a,b)=>Number(b.id===person.residentFolderId)-Number(a.id===person.residentFolderId));
+   for(const folder of folders)picker.add(new Option(folder.name||'Patient folder',folder.id));
+   picker.add(new Option('UNSORTED',inbox));
+   find('section').hidden=false;
+   await load();
+  }catch(error){status.textContent=error.message;find('[data-drive]').disabled=false;}
+ };
+ box.showModal();
+}
+
+export function attachmentPages(files,include){
+ if(!include.checked)return;
+ const pages=files.filter(printable);
+ if(!pages.length)return;
+ return async(doc,check)=>{
+  for(const file of pages){
+   check();
+   const blob=file.local||(await readDriveDocument(file)).blob;
+   check();
+   await appendDocumentPages(doc,pdfFile(file)&&blob.type!=='application/pdf'?blob.slice(0,blob.size,'application/pdf'):blob,check);
+  }
+ };
+}
+
+// Retain successful uploads in this draft for retry. Undo file moves on failure.
+// Never trash a file as part of an edit, cancellation or rollback.
+export async function withAttachments(files,personId,commit,rehoming=false,managed=null){
+ const epoch=getDriveSessionEpoch(),moved=[];
+ const person=personId&&hooks.person(personId);
+ const check=()=>{
+  if(epoch!==getDriveSessionEpoch()||personId&&!hooks.person(personId))throw Error('The record or Drive connection changed. Reopen the note.');
+ };
+ check();
+ const needsTarget=rehoming||files.some(f=>f.local||f.inbox);
+ let target,inbox;
+ if(needsTarget){
+  if(person){
+   const folder=managed||await ensureResidentFolder(person);
+   check();hooks.link(personId,folder);target=folder.id;
+  }
+  if(!person||rehoming||files.some(f=>f.inbox)){
+   inbox=await ensureUnsorted();check();target??=inbox;
+  }
+ }
+ try{
+  for(const file of files){
+   check();
+   if(file.local){
+    const uploaded=await uploadPersonFile(target,file.local);
+    check();
+    if(!uploaded.id)throw Error('Drive did not return an attachment ID.');
+    file.id=uploaded.id;delete file.local;
+   }else if(file.source||rehoming){
+    const parent=await attachmentLocation(file.id);check();
+    if(parent===target)continue;
+    if(rehoming||file.inbox){
+     if(parent!==inbox)throw Error('An attachment left UNSORTED. Check its location before continuing.');
+     if(person){
+      await moveDriveFile(inbox,file.id,target,file.name);
+      moved.push(file);
+     }
+    }else if(parent!==file.source||!hooks.person(personId)?.driveFolders?.some(f=>f.id===parent)){
+     throw Error('A selected file moved. Please choose it again.');
+    }
+   }
+  }
+  check();
+  const refs=files.map(reference);
+  validateLinks(refs);
+  return await commit(refs);
+ }catch(error){
+  for(const file of moved.reverse()){
+   if(epoch!==getDriveSessionEpoch())break;
+   try{await moveDriveFile(target,file.id,inbox,file.name);}
+   catch{error.message+=' Check the attachment location before retrying.';}
+  }
+  throw error;
+ }
+}
+
+export async function protectAttachments(files){
+ const epoch=getDriveSessionEpoch();
+ const remote=await attachmentSources(files);
+ if(epoch!==getDriveSessionEpoch())throw Error('Connection changed.');
+ const links=[];
+ const seen=new Set();
+ function collect(refs,title,show){
+  for(const file of files)if(refs.some(f=>f.id===file.id)){
+   links.push({file,title,show});
+  }
+ }
+ for(const person of [...hooks.people(),...remote.people]){
+  for(const note of person.notes){
+   const key=JSON.stringify([person.id,note.id,note.edits?.at(-1)?.id]);
+   if(seen.has(key))continue;
+   seen.add(key);
+   const refs=noteLinks(note);
+   if(refs.length)collect(refs,personName(person)+' · Quick note · '+new Date(currentNoteTime(note)).toLocaleString(),body=>{
+    body.append(node('p',currentNoteText(note)));attachmentRow(body,refs);
+   });
+  }
+ }
+ for(const {file,value} of remote.formal){
+  const person=hooks.person(file.appProperties.personId);
+  collect(value.attachments||[],(person?personName(person)+' · ':'')+file.name+' · '+new Date(value.noteAt).toLocaleString(),body=>{
+   body.innerHTML=cleanNoteHtml(value.html);attachmentRow(body,value.attachments);
+  });
+ }
+ if(!links.length)return false;
+ const box=popup('Attachment in use');
+ box.append(node('p','No files were deleted. Remove the attachment from the linked note before deleting the file.'));
+ for(const {file,title,show} of links){
+  const row=node('div',undefined,'attachment-context'),view=node('button','View note'),body=node('div');
+  body.hidden=true;
+  view.onclick=()=>{
+   if(!body.hasChildNodes())show(body);
+   body.hidden=!body.hidden;view.textContent=body.hidden?'View note':'Hide note';
+  };
+  row.append(node('strong',file.name),node('p',title),view,body);box.append(row);
+ }
+ const close=node('button','Close');close.onclick=()=>box.close();box.append(close);box.showModal();
+ return true;
+}

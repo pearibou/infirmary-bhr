@@ -28,6 +28,7 @@ with sync_playwright() as p:
         id=url.path.rsplit('/',1)[-1]
         if id=='files' and req.method=='GET':
             query=params.get('q',[''])[0]
+            if 'bhrNoteLinks' in query:route.fulfill(json={'files':[]});return
             if "name = 'UNSORTED'" in query:route.fulfill(json={'files':folders});return
             if "'inbox' in parents" in query:route.fulfill(json={'files':[f for f in files.values() if 'inbox' in f['parents'] and not f.get('trashed')]});return
             if "'resident-folder' in parents" in query:

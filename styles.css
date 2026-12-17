@@ -767,3 +767,32 @@ button.more-actions,#drive-list button.more-actions{display:none}
  #image-editor button{min-height:38px;padding:4px 6px;font-size:13px}
  #image-editor [data-selection] span{width:100%}
 }
+
+/* Note files use the same compact strip in both readers. */
+.attachment-row,.attachment-item,.attachment-choices,.note-print-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.attachment-row{margin:6px 0}
+.attachment-row strong{font-size:12px;font-weight:bold}
+.attachment-item{gap:2px}
+.attachment-row .attachment-thumb{display:grid;place-items:center;width:42px;height:42px;padding:1px;min-height:0;background:white;overflow:hidden}
+.attachment-thumb canvas{width:100%;height:100%}
+.attachment-page{display:grid;place-items:center;width:29px;height:34px;background:linear-gradient(45deg,transparent 49%,#ddd 50%) top right/9px 9px no-repeat,#fff;border:1px solid #222;box-shadow:1px 1px #777;font:bold 10px monospace}
+.attachment-item .attachment-remove{padding:1px;width:24px;min-height:25px;font-size:16px}
+button.attachment-add{padding:3px 8px;font-size:12px;min-height:26px}
+.quick-links{margin:4px 0 0}
+#quick-edit-links,#rich-links:not(:empty){margin:6px 0}
+.note-print-row label.attachment-check{margin:0 auto 0 0;font-size:13px;display:flex;align-items:center;gap:4px}
+.attachment-check input{width:auto;margin:0}
+.attachment-popup{width:min(550px,96vw);padding:14px;resize:none;overflow-wrap:anywhere}
+.attachment-popup [hidden],.attachment-check[hidden]{display:none!important}
+.attachment-choices{margin:10px 0}
+.attachment-popup button{font-size:14px}
+.attachment-popup select{width:100%;margin-top:4px}
+.attachment-list{background:white;border:1px inset #aaa;overflow:auto;max-height:40dvh}
+.attachment-list label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px;margin:0;border-bottom:1px solid #ddd;cursor:pointer}
+.attachment-list input{width:18px;height:18px;margin:0}
+.attachment-list label:has(:checked){background:#dce9ff}
+.attachment-popup p{white-space:pre-wrap;font-size:14px}
+.attachment-context{border-top:1px solid #999;padding:9px 0}
+.attachment-context>div{background:white;padding:8px;margin:6px 0}
+html[data-interface=mobile] .attachment-row .attachment-thumb{width:46px;height:46px}
+html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-popup button){min-height:38px;min-width:34px}

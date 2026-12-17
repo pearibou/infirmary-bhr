@@ -1,3 +1,4 @@
+import {protectAttachments} from './attachments.js?v=0.31.57';
 import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {uploadImageCopy,moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
@@ -171,6 +172,7 @@ export async function browseFolder(path,chart=null){
     busy=deleting=true;hooks.busy(true);update();
     feedback.textContent='Moving files to Trash…';
     try{
+     if(await protectAttachments(targets)){feedback.textContent='Deletion canceled. An attachment is in use.';return;}
      for(const file of targets){
       if(epoch!==session)return;
       try{
@@ -187,7 +189,7 @@ export async function browseFolder(path,chart=null){
       }catch(error){failures.push(file.name+': '+error.message);}
      }
      if(stamp===listing)feedback.textContent=(targets.length-failures.length)+' moved to Google Drive Trash. '+failures.join(' · ');
-    }finally{
+    }catch(error){feedback.textContent=error.message;}finally{
      if(epoch===session){busy=deleting=false;hooks.busy(false);if(stamp===listing)update();}
     }
    };
@@ -336,7 +338,7 @@ function previewCopy(text,doc){
 
 $('viewer-edit').onclick=async()=>{
  const request=current,button=$('viewer-edit'),feedback=$('viewer-feedback');
- if(!request||!image?.naturalWidth||request.closeEditor)return;
+ if(!request||request.file.local||!image?.naturalWidth||request.closeEditor)return;
  button.disabled=true;
  try{
   const {editImage}=await import('./image-editor.js?v=0.31.56');
@@ -364,9 +366,15 @@ export async function viewDocument(file,refresh){
  resetViewer();
  const request=current={file,refresh};
  const feedback=$('viewer-feedback'),download=$('viewer-download');
+ $('viewer-edit').hidden=Boolean(file.local);
  $('viewer-name').textContent=file.name;
+ $('viewer-drive').hidden=Boolean(file.local);
  $('viewer-drive').href='https://drive.google.com/open?id='+encodeURIComponent(file.id);
  updateWindowTitle(viewer);
+ if(document.querySelector('dialog:modal')&&!viewer.matches(':modal')){
+  if(viewer.open)viewer.close();
+  viewer.showModal();
+ }
  showWindow(viewer);
  feedback.textContent='Loading…';
  download.onclick=async()=>{
@@ -378,7 +386,7 @@ export async function viewDocument(file,refresh){
  const ext=file.name.split('.').pop().toLowerCase();
  const json=ext==='json'||file.mimeType?.split(';')[0]==='application/json';
  const google=file.mimeType?.startsWith('application/vnd.google-apps.');
- if(!google&&!json&&!/^(pdf|png|jpe?g|webp|gif|bmp|avif|txt|csv|log|json|md)$/.test(ext)&&
+ if(!file.local&&!google&&!json&&!/^(pdf|png|jpe?g|webp|gif|bmp|avif|txt|csv|log|json|md)$/.test(ext)&&
     !/^(application\/pdf|image\/|text\/plain)/.test(file.mimeType||'')){
   download.disabled=false;
   feedback.textContent='Drive preview requires access in this browser. If unavailable, use Download.';
@@ -386,7 +394,7 @@ export async function viewDocument(file,refresh){
   return;
  }
  try{
-  const data=await readDriveDocument(file);
+  const data=file.local?{blob:file.local,name:file.name}:await readDriveDocument(file);
   if(current!==request)return;
   request.data=data;
   download.disabled=false;
