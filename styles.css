@@ -736,3 +736,34 @@ button.more-actions,#drive-list button.more-actions{display:none}
   & #unsorted-action select{max-width:100%;min-height:44px;font-size:16px}
  }
 }
+
+/* Image adjustments stay local until the user exports a copy. */
+#image-editor[open]{display:flex;flex-direction:column;gap:9px;width:min(940px,98vw);height:min(830px,96dvh);max-height:98dvh;max-width:99vw;padding:12px;resize:none;min-width:0}
+#image-editor [hidden]{display:none!important}
+#image-editor .editor-heading{display:flex;gap:12px;border-bottom:1px solid;padding-bottom:8px;white-space:nowrap}
+#image-editor .editor-heading span{overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#image-editor :is(.editor-row,form){display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#image-editor :is(button,input){font-size:14px;margin:0}
+#image-editor button{min-height:32px;padding:4px 9px}
+#image-editor [data-actions]{justify-content:flex-end}
+#image-editor [data-save]{font-weight:bold}
+#image-editor form label{flex:1;min-width:140px;margin:0}
+#image-editor form input{width:100%}
+#image-editor .editor-stage{flex:1;min-height:155px;display:grid;place-items:center;background:#555;border:2px inset #eee;overflow:hidden}
+#image-editor .editor-paper{position:relative;background:white}
+#image-editor :is(canvas,svg){position:absolute;inset:0;width:100%;height:100%}
+#image-editor .editor-corner{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-width:0;background:none;border:0;box-shadow:none;touch-action:none;cursor:move;padding:0}
+#image-editor .editor-corner::after{content:"";display:block;width:14px;height:14px;margin:auto;background:#fff;border:2px solid #162860;outline:1px solid white;box-shadow:2px 2px 0 #111}
+#image-editor .editor-corner:active::after{background:#ffdc52}
+#image-editor .editor-adjust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:center}
+#image-editor label{margin:0;font-size:13px;display:block}
+#image-editor output{float:right;font-variant-numeric:tabular-nums}
+#image-editor input[type=range]{display:block;width:100%;padding:0;min-height:28px;accent-color:#18387b;box-shadow:none}
+#image-editor input[type=checkbox]{vertical-align:middle;width:18px;height:18px}
+#image-editor [role=status],#image-editor [data-selection]{font-size:13px;overflow-wrap:anywhere}
+@media(max-width:670px){
+ #image-editor[open]{padding:7px;gap:6px}
+ #image-editor .editor-adjust{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+ #image-editor button{min-height:38px;padding:4px 6px;font-size:13px}
+ #image-editor [data-selection] span{width:100%}
+}

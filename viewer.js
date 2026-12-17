@@ -1,6 +1,6 @@
 import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
-import {moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
+import {uploadImageCopy,moveDriveFile,getWorkspaceFolder,listDriveFiles,readDriveDocument} from './drive.js?v=0.31.30';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 
 const $=id=>document.getElementById(id);
@@ -224,7 +224,9 @@ export async function browseFolder(path,chart=null){
     check.onchange=()=>{check.checked?selected.add(file):selected.delete(file);update();};
     selection.append(check);
     touchMenu(row,file.name,selection);
-    button.onclick=()=>viewDocument(file);
+    button.onclick=()=>viewDocument(file,parent=>{
+     if(parent===folder.id&&browser.open&&stamp===listing)browseFolder(path,chart);
+    });
     row.oncontextmenu=event=>{
      if(!selected.has(file)){
       selected.clear();
@@ -241,6 +243,7 @@ export async function browseFolder(path,chart=null){
 }
 
 function resetViewer(){
+ current?.closeEditor?.();
  if(window.bhrIOS)dismissIOSPrint(stage);
  current?.dispose?.();
  current=image=null;
@@ -331,10 +334,35 @@ function previewCopy(text,doc){
  return true;
 }
 
-export async function viewDocument(file){
+$('viewer-edit').onclick=async()=>{
+ const request=current,button=$('viewer-edit'),feedback=$('viewer-feedback');
+ if(!request||!image?.naturalWidth||request.closeEditor)return;
+ button.disabled=true;
+ try{
+  const {editImage}=await import('./image-editor.js?v=0.31.56');
+  if(request!==current)return;
+  request.closeEditor=editImage({
+   image,angle,name:request.file.name,download:save,
+   finish:()=>{request.closeEditor=null;},
+   async upload(copy){
+    if(current!==request)throw Error('Reopen the image.');
+    hooks.busy(true);
+    try{
+     const parent=await uploadImageCopy(request.file,copy);
+     if(current!==request)return;
+     feedback.textContent='Saved '+copy.name+' in the original folder.';
+     request.refresh?.(parent);
+    }finally{hooks.busy(false);}
+   }
+  });
+ }catch{if(current===request)feedback.textContent='Cannot edit this image. Try downloading it instead.';}
+ finally{button.disabled=false;}
+};
+
+export async function viewDocument(file,refresh){
  if(hooks?.openNative(file))return;
  resetViewer();
- const request=current={file};
+ const request=current={file,refresh};
  const feedback=$('viewer-feedback'),download=$('viewer-download');
  $('viewer-name').textContent=file.name;
  $('viewer-drive').href='https://drive.google.com/open?id='+encodeURIComponent(file.id);

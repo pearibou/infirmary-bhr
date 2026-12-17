@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.56
+
+- Edit pictures in the document viewer. Rotate, flip, straighten, crop, correct perspective with four corners, and adjust brightness, contrast and grayscale. Undo, redo or reset before downloading or saving a separate PNG in the original folder.
+
 ## 0.31.55
 
 - On iPhone and iPad, print from the main page and keep the document until Done. Start the chime with Tap to continue after the splash animation.

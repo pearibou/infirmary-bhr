@@ -80,11 +80,12 @@ export function pickFolder({pickerApiKey,projectNumber}){
 
 export function hasDriveAccess(){return Boolean(token && Date.now()<expires);}
 
-export async function uploadPersonFile(folder,file){
+export async function uploadPersonFile(folder,file,expectedEpoch=storageEpoch){
   if(!hasDriveAccess())throw new Error('Reconnect Google Drive before uploading.');
   if(!/^[\w-]+$/.test(folder))throw new Error('Choose a valid attached folder.');
   const metadata=await(await api(`files/${encodeURIComponent(folder)}?fields=id,mimeType,capabilities(canAddChildren)&supportsAllDrives=true`)).json();
   if(metadata.mimeType!=='application/vnd.google-apps.folder'||!metadata.capabilities?.canAddChildren)throw new Error('The attached folder is not writable by this Google account.');
+  if(expectedEpoch!==storageEpoch)throw Error('Connection changed. Reopen the file.');
   const mimeType=file.type||'application/octet-stream';
   const session=await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json','X-Upload-Content-Type':mimeType,'X-Upload-Content-Length':String(file.size)},body:JSON.stringify({name:file.name,parents:[folder],mimeType})});
   if(!session.ok)throw new Error(`Could not start Drive upload (${session.status}).`);
@@ -92,6 +93,7 @@ export async function uploadPersonFile(folder,file){
   if(!location)throw new Error('Google did not return an upload destination.');
   const target=new URL(location);
   if(target.protocol!=='https:'||target.hostname!=='www.googleapis.com'||!target.pathname.startsWith('/upload/drive/'))throw new Error('Unexpected Google upload destination. Upload stopped.');
+  if(expectedEpoch!==storageEpoch)throw Error('Connection changed. Reopen the file.');
   // Stream the browser File directly; no local persistence, app server or GitHub route.
   const result=await driveFetch(target.href,{method:'PUT',headers:{Authorization:`Bearer ${token}`,'Content-Type':mimeType},body:file},300000);
   if(!result.ok)throw new Error(`Drive upload failed (${result.status}). Check the destination before retrying.`);
@@ -525,4 +527,18 @@ export async function moveDriveFile(folder,id,destination,expectedName){
  const params=new URLSearchParams({supportsAllDrives:'true',...(destination?{addParents:safeDriveId(destination),removeParents:safeDriveId(folder)}:{})});
  const etag=response.headers.get('etag');
  await api(`files/${safeDriveId(id)}?${params}`,{method:'PATCH',headers:{'Content-Type':'application/json',...(etag?{'If-Match':etag}:{})},body:JSON.stringify(destination?{}:{trashed:true})});
+}
+
+// Resolve the actual parent at save time, including for chart attachment references.
+export async function uploadImageCopy(source,copy){
+ requireFilesAccess();
+ const epoch=storageEpoch;
+ const response=await api('files/'+safeDriveId(source.id)+'?fields=id,parents,trashed&supportsAllDrives=true');
+ const file=await response.json(),parent=file.parents?.[0];
+ if(epoch!==storageEpoch)throw Error('Connection changed. Reopen the image.');
+ if(file.trashed||!parent||file.parents.length!==1||source.parents?.length&&!source.parents.includes(parent)){
+  throw Error('The original folder is unavailable or changed. Reopen the image or download your copy.');
+ }
+ await uploadPersonFile(parent,copy,epoch);
+ return parent;
 }
