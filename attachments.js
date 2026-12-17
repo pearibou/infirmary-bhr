@@ -1,8 +1,8 @@
-import {ensureResidentFolder,ensureUnsorted,getDriveSessionEpoch,listDriveFiles,readDriveDocument,uploadPersonFile,moveDriveFile,attachmentSources,attachmentLocation} from './drive.js?v=0.31.30';
+import {ensureResidentFolder,ensureUnsorted,getDriveSessionEpoch,listDriveFiles,readDriveDocument,uploadPersonFile,moveDriveFile,attachmentSources,attachmentLocation} from './drive.js?v=0.31.58';
 import {noteLinks,validateLinks} from './note-links.js?v=0.31.57';
-import {currentNoteText,currentNoteTime,personName} from './model.js?v=0.31.1';
-import {appendDocumentPages} from './code-status-print.js?v=0.31.57';
-import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
+import {currentNoteText,currentNoteTime,personName} from './model.js?v=0.31.58';
+import {appendDocumentPages} from './code-status-print.js?v=0.31.58';
+import {cleanNoteHtml} from './documents-model.js?v=0.31.58';
 
 let hooks;
 export function initAttachments(options){hooks=options;}

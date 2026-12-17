@@ -9,6 +9,8 @@ with sync_playwright() as p:
                         reduced_motion='reduce' if reduced else 'no-preference',service_workers='block')
         page.set_default_timeout(7000)
         prepare_test_page(page)
+        # Simulate a cached pre-attachment module. Loading it previously prevented sign-in.
+        page.route("**/drive.js?v=0.31.30",lambda route:route.fulfill(content_type="application/javascript",body="export const staleDrive=true;"))
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.add_init_script("""if(window===top){

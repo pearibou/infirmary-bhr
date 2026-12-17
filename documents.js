@@ -1,12 +1,12 @@
-import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.57';
+import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.58';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
-import {printDocument} from './printing.js?v=0.31.25';
+import {printDocument} from './printing.js?v=0.31.58';
 import {registerWindow,showWindow,updateWindowTitle,bringToFront} from './windows.js?v=0.31.31';
 import {clearTrashSelection} from './trash.js?v=0.31.1';
-import {listDesktopFiles,desktopFileMetadata,readDesktopDocument,saveDesktopDocument,createDesktopFolder,changeDesktopFile,ensureResidentFolder,getCurrentUser} from './drive.js?v=0.31.30';
-import {cleanNoteHtml,validateDocument,canManageDocument} from './documents-model.js?v=0.31.1';
+import {listDesktopFiles,desktopFileMetadata,readDesktopDocument,saveDesktopDocument,createDesktopFolder,changeDesktopFile,ensureResidentFolder,getCurrentUser} from './drive.js?v=0.31.58';
+import {cleanNoteHtml,validateDocument,canManageDocument} from './documents-model.js?v=0.31.58';
 const $=selector=>document.querySelector(selector),noteDialog=$('#rich-note-dialog'),folderTemplate=$('#file-browser-template'),context=$('#file-context-menu');
 let hooks,active=false,generation=0,refreshNumber=0,busy=false,editor=null,contextFile,contextView,actionFile,actionKind,dragged,dirty=false,renaming=false,refreshPending=false,editorRequest=0;
 // Chart links remain readable through the chart, including older root-level notes.

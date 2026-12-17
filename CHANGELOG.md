@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.58
+
+- Refresh the shared Drive module and its importers together so browsers with cached scripts can open the sign-in dialog after updating.
+
 ## 0.31.57
 
 - Add multiple Drive or device attachments to quick and formal clinical notes. Preview files, detach without deleting, and optionally print image and PDF pages.

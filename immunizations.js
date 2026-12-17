@@ -1,11 +1,11 @@
 import {clinicalCard} from './clinical-card.js?v=0.31.44';
-import {hasDriveAccess,getCurrentUser} from './drive.js?v=0.31.30';
-import {readImmunizationList,readAllImmunizationLists,createImmunizationList,addImmunization,updateImmunization,deleteImmunization,resetImmunizationSource} from './immunization-api.js?v=0.31.1';
-import {EDITABLE_IMMUNIZATION_FIELDS,newImmunization,reviseImmunization,compareImmunizations,latestImmunizations,immunizationDateText,immunizationAgeText} from './immunization-model.js?v=0.31.1';
-import {compareDirectoryPeople,personAge,personSelectionLabel} from './model.js?v=0.31.1';
+import {hasDriveAccess,getCurrentUser} from './drive.js?v=0.31.58';
+import {readImmunizationList,readAllImmunizationLists,createImmunizationList,addImmunization,updateImmunization,deleteImmunization,resetImmunizationSource} from './immunization-api.js?v=0.31.58';
+import {EDITABLE_IMMUNIZATION_FIELDS,newImmunization,reviseImmunization,compareImmunizations,latestImmunizations,immunizationDateText,immunizationAgeText} from './immunization-model.js?v=0.31.58';
+import {compareDirectoryPeople,personAge,personSelectionLabel} from './model.js?v=0.31.58';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
-import {printDocument,clearPrint,personBirthDate} from './printing.js?v=0.31.25';
+import {printDocument,clearPrint,personBirthDate} from './printing.js?v=0.31.58';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let hooks,active=false,epoch=0,busy=false,current=null,master=false,context=null,lists=null,draft=null,dirty=false,deleting=null,retrievedAt=null;

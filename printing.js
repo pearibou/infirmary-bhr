@@ -1,10 +1,10 @@
 import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
 import {drawVitalTrend} from './vital-trends-chart.js?v=0.31.53';
-import {organizationBranding} from './organization.js?v=0.31.21';
+import {organizationBranding} from './organization.js?v=0.31.58';
 // Print documents live only in an ephemeral same-origin frame, never in storage.
-import {readPersonPhoto} from './drive.js?v=0.31.30';
-import {cleanNoteHtml} from './documents-model.js?v=0.31.1';
-import {personName,personAgeLine} from './model.js?v=0.31.1';
+import {readPersonPhoto} from './drive.js?v=0.31.58';
+import {cleanNoteHtml} from './documents-model.js?v=0.31.58';
+import {personName,personAgeLine} from './model.js?v=0.31.58';
 let frame=null,generation=0,photoUrl=null,restoreTitle=null;
 export function clearPrint(){if(frame&&window.bhrIOS)dismissIOSPrint(frame);generation++;if(restoreTitle){const {original,suggested}=restoreTitle;if(document.title===suggested)document.title=original;restoreTitle=null;}frame?.remove();frame=null;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;}
 export const fullPersonName=person=>[person.firstName,person.middleName,person.lastName].filter(Boolean).join(' ')||personName(person);

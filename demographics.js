@@ -1,8 +1,8 @@
-import {appendCodeStatusPages} from './code-status-print.js?v=0.31.57';
-import {personSelectionLabel} from './model.js?v=0.31.1';
+import {appendCodeStatusPages} from './code-status-print.js?v=0.31.58';
+import {personSelectionLabel} from './model.js?v=0.31.58';
 import {DEMOGRAPHIC_FIELDS,CONTACT_FIELDS,POLICY_FIELDS,validateDemographics} from './demographics-model.js?v=0.31.43';
-import {bindDocument} from './viewer.js?v=0.31.57';
-import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.25';
+import {bindDocument} from './viewer.js?v=0.31.58';
+import {printDocument,clearPrint,fullPersonName,personBirthDate,allergiesText} from './printing.js?v=0.31.58';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 let hooks,currentId=null,printing=false;
