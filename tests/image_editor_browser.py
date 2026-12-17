@@ -41,7 +41,7 @@ with sync_playwright() as p:
             route.fulfill(json={'id':'copy'})
         else:route.fallback()
     page.route('https://www.googleapis.com/**',drive)
-    page.evaluate("async()=>{const v=await import('./viewer.js?v=0.31.57');await v.browseFolder([{id:'folder',name:'Test folder'}])}")
+    page.evaluate("async()=>{const v=await import('./viewer.js?v=0.31.58');await v.browseFolder([{id:'folder',name:'Test folder'}])}")
     page.locator('#drive-list').get_by_text('Scan.png').click()
     assert not page.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('image-editor.js'))")
     page.locator('#viewer-edit').click()

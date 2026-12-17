@@ -1,9 +1,9 @@
-import {protectAttachments} from './attachments.js?v=0.31.57';
+import {protectAttachments} from './attachments.js?v=0.31.58';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
-import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.57';
-import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.30';
+import {viewDocument,downloadFiles,appendFileDetails} from './viewer.js?v=0.31.58';
+import {ensureUnsorted,listDriveFiles,moveDriveFile,ensureResidentFolder,uploadPersonFile} from './drive.js?v=0.31.58';
 import {showWindow} from './windows.js?v=0.31.31';
-import {personSelectionLabel} from './model.js?v=0.31.1';
+import {personSelectionLabel} from './model.js?v=0.31.58';
 
 const $=id=>document.getElementById(id);
 const selected=new Set();

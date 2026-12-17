@@ -1,5 +1,5 @@
 import {printIOS,dismissIOSPrint} from './ios-print.js?v=0.31.55';
-import {organizationBranding} from './organization.js?v=0.31.21';
+import {organizationBranding} from './organization.js?v=0.31.58';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {printableCalendar,dayNames,dayIncluded,dayDate,dateLabel,appointmentsForDay} from './calendar-model.js?v=0.31.12';
 let frame=null,generation=0;

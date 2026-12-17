@@ -1,4 +1,4 @@
-import {readCodeStatusFile} from './drive.js?v=0.31.30';
+import {readCodeStatusFile} from './drive.js?v=0.31.58';
 
 const pdfBase=new URL('./vendor/pdfjs/',import.meta.url);
 const limit=25*1024*1024;

@@ -1,9 +1,9 @@
 import {archiveSwitch} from './mobile-archive.js?v=0.31.49';
 const showDocument=archiveSwitch('calendar');
 import {CALENDAR_SYMBOLS,calendarSymbol} from './calendar-symbols.js?v=0.31.1';
-import {listAppointmentCalendars,readAppointmentCalendar,saveAppointmentCalendar,trashAppointmentCalendar,getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.30';
+import {listAppointmentCalendars,readAppointmentCalendar,saveAppointmentCalendar,trashAppointmentCalendar,getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.58';
 import {newCalendar,validateCalendar,calendarContent,weekFor,dayNames,dayIncluded,dayDate,dateLabel,appointmentsForDay,DAY_NAMES,APPOINTMENT_FIELDS} from './calendar-model.js?v=0.31.12';
-import {printCalendar,clearCalendarPrint} from './calendar-print.js?v=0.31.12';
+import {printCalendar,clearCalendarPrint} from './calendar-print.js?v=0.31.58';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
 import {showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
 const $=s=>document.querySelector(s),make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
