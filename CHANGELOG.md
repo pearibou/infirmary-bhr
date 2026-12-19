@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.65
+
+- Show readable time zone names in medication schedules, refill estimates, vital signs and trend printouts.
+
 ## 0.31.64
 
 - Click or tap the About emblem to replay the startup animation silently.

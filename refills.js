@@ -1,3 +1,4 @@
+import {zoneLabel} from './time-zone.js?v=0.31.65';
 import {personSelectionLabel} from './model.js?v=0.31.58';
 import {getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.58';
 import {readRefills,saveRefill,deleteRefill} from './refills-api.js?v=0.31.58';
@@ -13,7 +14,7 @@ function status(text){$('#refill-status').textContent=text;}
 function controls(){for(const c of document.querySelectorAll('#refills-dialog button,#refill-form-dialog button,#refill-form-dialog input,#refill-form-dialog textarea,#refill-delete-dialog button'))c.disabled=busy;}
 async function run(work){if(busy)return;const stamp=epoch;alive(stamp);busy=true;hooks.busy(true);controls();try{return await work(stamp);}catch(error){if(stamp===epoch)status(error.message);throw error;}finally{if(stamp===epoch){busy=false;hooks.busy(false);controls();}}}
 function audit(action,entry){hooks.activity('refill.'+action,'refill',entry.id,'Medication refill '+action,personId);}
-async function load(stamp){const meds=await hooks.medications(personId);alive(stamp);if(meds.missing)throw new Error('This medication list is no longer available.');const history=await readRefills(meds);alive(stamp);medContext=meds;context=history;render();status('Last retrieved '+refillTimestamp(new Date())+' · Estimates use '+context.timezone);}
+async function load(stamp){const meds=await hooks.medications(personId);alive(stamp);if(meds.missing)throw new Error('This medication list is no longer available.');const history=await readRefills(meds);alive(stamp);medContext=meds;context=history;render();status('Last retrieved '+refillTimestamp(new Date())+' · Estimates use '+zoneLabel(context.timezone));}
 function fail(error){context=null;$('#refill-content').replaceChildren(node('p','Refill information is unavailable. '+error.message));const retry=node('button','Retry');retry.type='button';retry.onclick=refresh;$('#refill-content').append(retry);}
 function refresh(){if(busy)return;const requestEpoch=epoch;run(stamp=>load(stamp)).catch(error=>{if(active&&epoch===requestEpoch)fail(error);});}
 function detail(list,label,value){list.append(node('dt',label),node('dd',value||'Not recorded'));}

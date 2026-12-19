@@ -1,8 +1,9 @@
+import {zoneLabel,rangeZoneLabel} from './time-zone.js?v=0.31.65';
 import {clinicalCard} from './clinical-card.js?v=0.31.44';
 import {REFILL_EDITABLE,newRefill} from './refills-model.js?v=0.31.1';
 import {readRefills,saveRefill} from './refills-api.js?v=0.31.58';
 import {compareDirectoryPeople,personSelectionLabel} from './model.js?v=0.31.58';
-import {initRefills,refillsSession,openRefills} from './refills.js?v=0.31.58';
+import {initRefills,refillsSession,openRefills} from './refills.js?v=0.31.65';
 import {printDocument,clearPrint} from './printing.js?v=0.31.58';
 import {getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.58';
 import {readMedicationList,readAllMedicationLists,createMedicationList,addMedication,updateMedication,deleteMedication,completeScheduledCourses,resetMedicationSource} from './medications-api.js?v=0.31.58';
@@ -37,6 +38,7 @@ export function initMedications(options){
  hooks=options;$('#medications-icon').ondblclick=()=>openMedications(personById(currentPerson)?currentPerson:null);$('#medications-icon').onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();openMedications(personById(currentPerson)?currentPerson:null);}};$('#med-person').onchange=()=>{if(pending||refillsBusy||formDirty){$('#med-person').value=currentPerson||'';if(formDirty)showWindow(formDialog);return;}openMedications($('#med-person').value||null);};initRefills({alertSettings:options.alertSettings,person:personById,personName:options.personName,activity:options.activity,busy:value=>{refillsBusy=value;hooks.busy(value||pending>0);controls();},medications:id=>readMedicationList(personById(id),knownIds())});$('#med-refills').onclick=()=>{if(!pending&&!refillsBusy&&context&&!context.missing)openRefills(currentPerson);};$('#med-print').onclick=printMedications;$('#med-refresh').onclick=()=>openMedications(currentPerson,true);
  $('#med-active').onclick=()=>{tab='Active';render();};$('#med-discontinued').onclick=()=>{tab='Discontinued';render();};$('#med-add').onclick=()=>openForm();
  $('#med-short-course').onchange=endFields;
+ for(const field of ['endDate','endTime'])$('#medication-form').elements[field].addEventListener('input',endFields);
  $('#medication-form').addEventListener('input',()=>formDirty=true);
  $('#med-details-tab').onclick=()=>showEntryPane(false);
  $('#med-refill-tab').onclick=()=>showEntryPane(true);
@@ -76,7 +78,7 @@ function render(){
   run(async stamp=>{const person=personById(currentPerson);const result=await createMedicationList(person,knownIds(),window.INFIRMARY_CONFIG?.medicationTimeZone||'America/New_York');alive(stamp);await rememberLink(result,stamp);audit('list_created',String(result.sheetId),person.id);await load(person.id,stamp);}).catch(error=>{if(active)failure(error);});
  };area.append(add);$('#med-content').append(area);return;}
  $('#med-active').setAttribute('aria-pressed',String(tab==='Active'));$('#med-discontinued').setAttribute('aria-pressed',String(tab==='Discontinued'));
- $('#med-retrieved').textContent='Last retrieved '+new Date(context.retrievedAt).toLocaleString()+' · Scheduled ends: '+context.timezone;
+ $('#med-retrieved').textContent='Last retrieved '+new Date(context.retrievedAt).toLocaleString()+' · Scheduled ends: '+zoneLabel(context.timezone);
  const rows=context.rows.filter(row=>row.status===tab).sort(compareMedications);
  if(!rows.length)$('#med-content').append(node('p',tab==='Active'?'No active medications.':'No discontinued medications.','empty'));
  let prnSection=false;
@@ -85,14 +87,39 @@ function render(){
   const card=node('article',undefined,'med-entry'+(tab==='Discontinued'?' med-history':'')+(prn?' med-prn':''));card.append(node('h3',entry.medication));
   const info=node('dl',undefined,'med-details');for(const [key,label] of [['dose','Dose'],['route','Route'],['frequency','Frequency'],['indication','Indication'],['prescriber','Prescriber'],['startDate','Start date']])if(entry[key])info.append(node('dt',label),node('dd',entry[key]));card.append(info);
   if(entry.instructions)card.append(node('p',entry.instructions,'med-instructions'));
-  if(entry.scheduledEnd)card.append(node('p','Short course · scheduled end '+entry.scheduledEnd.replace('T',' ')+(entry.scheduledEnd.length===10?' (through this date)':'')+' · '+context.timezone,'small'));
+  if(entry.scheduledEnd)card.append(node('p','Short course · scheduled end '+entry.scheduledEnd.replace('T',' ')+(entry.scheduledEnd.length===10?' (through this date)':'')+' · '+endZone(entry.scheduledEnd),'small'));
   if(medicationDue(entry,new Date(),context.timezone))card.append(node('p','Scheduled end passed—update pending','med-pending'));
   if(tab==='Discontinued'){card.append(node('p','Discontinued: '+(entry.discontinuedAt.replace('T',' ')||'date not recorded'),'small'));if(entry.discontinuationReason)card.append(node('p',entry.discontinuationReason,'small'));if(entry.processedAt)card.append(node('p','Automatic completion processed '+new Date(entry.processedAt).toLocaleString(),'small'));}
   const buttons=node('div',undefined,'med-entry-actions');
   for(const [action,label] of tab==='Active'?[['edit','Edit…'],['discontinue','Discontinue…'],['delete','Delete entry…']]:[['delete','Delete entry…']]){const button=node('button',label);button.type='button';button.disabled=pending>0||refillsBusy;button.onclick=()=>action==='edit'?openForm(entry):openAction(entry,action);buttons.append(button);}const refill=node('button','Refills…');refill.type='button';refill.disabled=pending>0||refillsBusy;refill.onclick=()=>{if(!pending&&!refillsBusy)openRefills(currentPerson,entry.id);};buttons.append(refill);card.append(buttons);clinicalCard(card,[entry.dose,entry.route,entry.frequency,tab==='Discontinued'?'Discontinued':entry.scheduledEnd?'Ends '+entry.scheduledEnd.replace('T',' '):'']);$('#med-content').append(card);
  }
 }
-function endFields(){const enabled=$('#med-short-course').checked;$('#med-end-fields').disabled=!enabled;$('#medication-form').elements.endDate.required=enabled;}
+// Scheduled ends are wall times in the workbook zone, independent of the device.
+function endZone(end){
+ const zone=context.timezone;
+ if(!end)return zoneLabel(zone);
+ const wall=end.length===10?end+'T23:59':end;
+ const guess=Date.parse(wall+'Z');
+ if(!Number.isFinite(guess))return rangeZoneLabel(zone);
+ // Try both sides of a clock change. A skipped or repeated time has no unique label.
+ const matches=new Set();
+ for(const sample of [guess-86400000,guess+86400000]){
+  const offset=Date.parse(localMedicationTime(new Date(sample),zone)+'Z')-sample;
+  const instant=new Date(guess-offset);
+  if(localMedicationTime(instant,zone).startsWith(wall))matches.add(+instant);
+ }
+ return matches.size===1?zoneLabel(zone,new Date([...matches][0])):rangeZoneLabel(zone);
+
+}
+function endFields(){
+ const enabled=$('#med-short-course').checked;
+ const {endDate,endTime}=$('#medication-form').elements;
+ $('#med-end-fields').disabled=!enabled;
+ endDate.required=enabled;
+ if(!context)return;
+ const end=enabled&&endDate.value?endDate.value+(endTime.value?'T'+endTime.value:''):'';
+ $('#med-end-help').textContent='Time zone: '+endZone(end)+'. Without a time, this medication stays active through the end date.';
+}
 function showEntryPane(refills){
  $('#med-details-pane').hidden=refills;
  $('#med-refill-pane').hidden=!refills;
@@ -111,7 +138,7 @@ function openForm(entry=null){
  const person=personById(currentPerson);$('#med-form-title').textContent=(entry?'Edit medication':'Add medication')+' — '+personSelectionLabel(person);updateWindowTitle(formDialog);
  for(const key of EDITABLE_MED_FIELDS)if(!['scheduledEnd'].includes(key))$('#medication-form').elements[key].value=entry?.[key]||'';
  $('#med-short-course').checked=Boolean(entry?.scheduledEnd);$('#medication-form').elements.endDate.value=entry?.scheduledEnd.slice(0,10)||'';$('#medication-form').elements.endTime.value=entry?.scheduledEnd.split('T')[1]?.slice(0,5)||'';endFields();
- $('#med-end-help').textContent='Timezone: '+context.timezone+'. Without a time, this medication stays active through the end date.';$('#med-form-error').textContent='';showWindow(formDialog);$('#medication-form').elements.medication.focus();
+ $('#med-form-error').textContent='';showWindow(formDialog);$('#medication-form').elements.medication.focus();
 }
 function formDisabled(value){
  for(const control of $('#medication-form').elements){
