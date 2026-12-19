@@ -19,6 +19,6 @@ export function buildRefillAlerts(people,lists,events=[],now=new Date()){
  if(!reasons.length)continue;const requestKey=JSON.stringify([person.id,med.id,refill.id,'request',fingerprint([refill.lastFilled,refill.daysSupply,refill.rxNumber])]);
  const request=[...events].reverse().find(e=>['request','cancel-request'].includes(e.kind)&&e.issue===requestKey),pending=request?.kind==='request'?request:null;
  const issues=reasons.map(([code,label,material])=>{const key=JSON.stringify([person.id,med.id,refill.id,code,fingerprint(material)]),related=events.filter(e=>e.issue===key),ack=[...related].reverse().find(e=>e.kind==='ack'),reminder=[...related].reverse().find(e=>e.kind==='remind'),deferred=Boolean(reminder&&today<reminder.until),reminderDue=Boolean(reminder&&!deferred&&(!ack||ack.createdAt<reminder.createdAt));return {key,code,label,ack,reminder,deferred,unread:!deferred&&(!ack||reminderDue)};});
- alerts.push({personId:person.id,medicationId:med.id,refillId:refill.id,medication:med.medication,pharmacy:refill.pharmacy,days:estimate.days,estimate:estimate.label,timezone:list.timezone,today,issues,pending,requestKey,unread:issues.some(i=>i.unread)});
+ alerts.push({personId:person.id,medicationId:med.id,refillId:refill.id,medication:med.medication,dose:med.dose,route:med.route,frequency:med.frequency,rxNumber:refill.rxNumber,pharmacy:refill.pharmacy,days:estimate.days,estimate:estimate.label,timezone:list.timezone,today,issues,pending,requestKey,unread:issues.some(i=>i.unread)});
  }}return alerts;
 }
