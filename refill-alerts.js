@@ -4,7 +4,7 @@ import {readAllRefillLists} from './refills-api.js?v=0.31.58';
 import {getCurrentUser,hasDriveAccess} from './drive.js?v=0.31.58';
 import {buildRefillAlerts,alertSettings,newAlertEvent,validateAlertSettings} from './refill-alerts-model.js?v=0.31.62';
 import {showWindow} from './windows.js?v=0.31.31';
-import {openRefills} from './refills.js?v=0.31.58';
+import {openRefills} from './refills.js?v=0.31.65';
 const $=s=>document.querySelector(s),node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 let scanTask=null,scanAgain=false;
 let hooks,active=false,epoch=0,loading=false,saving=false,acting=false,notice='',lists=[],errors=[],alerts=[],checked=0,action=null,prefsBaseline,timer;

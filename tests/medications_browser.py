@@ -142,6 +142,12 @@ with sync_playwright() as p:
     assert any('setDataValidation' in req for batch in batches for req in batch)
     assert page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[0].medicationSheet")=={'spreadsheetId':'workbook','sheetId':sid}
     page.locator('#med-add').click();form=page.locator('#medication-form')
+    assert 'Scheduled ends: Eastern ' in page.locator('#med-retrieved').inner_text()
+    page.locator('#med-short-course').check()
+    for date,expected in [('2026-12-19','Eastern Standard Time'),('2026-07-19','Eastern Daylight Time')]:
+        form.get_by_label('End date',exact=True).fill(date)
+        assert expected in page.locator('#med-end-help').inner_text()
+    page.locator('#med-short-course').uncheck()
     form.get_by_label('Medication name',exact=True).fill('Synthetic tablet 10 mg');form.get_by_label('Dose',exact=True).fill('One synthetic tablet');form.get_by_label('Frequency',exact=True).fill('Daily');form.get_by_label('Indication',exact=True).fill('Synthetic indication');form.get_by_label('Prescriber',exact=True).fill('Synthetic clinician')
     lost_add[0]=True;page.locator('#med-form-save').click();page.wait_for_function("document.querySelector('#med-form-error').textContent.includes('lost')")
     assert form.get_by_label('Medication name',exact=True).input_value()=='Synthetic tablet 10 mg'
