@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.63
+
+- Give quick note previews more room and center archive headings and attachment counts.
+
 ## 0.31.62
 
 - Always offer Quick Note Archive access. Show available dose, route, frequency and prescription number on refill alerts.

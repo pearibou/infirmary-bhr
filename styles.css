@@ -817,15 +817,17 @@ html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-p
 .archive-bar{align-items:center;justify-content:flex-end;font-size:13px}
 .archive-bar :is(label,#archive-status){margin-right:auto}
 #archive-list{flex:1;min-height:0;overflow:auto;background:white;border:1px inset #aaa;overscroll-behavior:contain;scrollbar-gutter:stable}
-.archive-grid{display:grid;align-items:center;grid-template-columns:32px 30px 166px 92px minmax(0,1fr) 20%;font-size:13px;min-height:34px}
+.archive-grid{display:grid;align-items:center;grid-template-columns:32px 30px 166px 72px minmax(0,1fr) 20%;font-size:13px;min-height:34px}
 .archive-grid>*{padding:0 4px}
-.archive-head{font-weight:bold;margin-bottom:-8px;border:1px solid #999;background:#ccc;overflow:auto;scrollbar-gutter:stable}
-#archive-sort{grid-column:3;color:inherit;text-align:left;font-weight:bold}
+.archive-head{text-align:center;font-weight:bold;margin-bottom:-8px;border:1px solid #999;background:#ccc;overflow:auto;scrollbar-gutter:stable}
+#archive-sort{grid-column:3;color:inherit;text-align:center;font-weight:bold}
 .archive-row{border-bottom:1px solid #ccc}
 .archive-row:nth-child(even){background:#f1f1f1}
 .archive-row .note{padding:12px;background:white}
 .archive-row button[aria-expanded]{min-height:30px;background:none;box-shadow:none;border:none;font-size:12px}
 .archive-row input[type=checkbox]{width:17px;height:17px;justify-self:center;margin:0}
+.archive-head span:nth-child(2){font-size:11px;padding:0}
+.archive-count{text-align:center;white-space:nowrap;padding:0}
 .archive-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .archive-author{overflow-wrap:anywhere}
 #archive-error{color:#821515}

@@ -45,6 +45,15 @@ with sync_playwright() as p:
     rows=loc('.archive-row')
     assert rows.count()==300 and 'Observation 299' in rows.first.inner_text()
     assert 'Synthetic Staff' in rows.first.inner_text() and 'Not recorded' in rows.last.inner_text()
+    assert rows.last.evaluate('''row=>{
+        const headers=[...document.querySelectorAll('.archive-head > *')];
+        const cells=[...row.querySelector('.archive-grid').children].slice(2);
+        const center=el=>el.getBoundingClientRect().left+el.offsetWidth/2;
+        return headers.every((h,i)=>getComputedStyle(h).textAlign==='center' &&
+            Math.abs(center(h)-center(cells[i]))<1 && h.scrollWidth<=h.clientWidth)
+            && getComputedStyle(cells[1]).textAlign==='center'
+            && cells[1].offsetWidth<=72 && cells[2].offsetWidth>cells[1].offsetWidth;
+    }''')
     rows.first.locator('input').check()
     rows.first.locator('button').click()
     rows.first.locator('.note-pencil').click()
