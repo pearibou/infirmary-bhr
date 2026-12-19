@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.64
+
+- Click or tap the About emblem to replay the startup animation silently.
+
 ## 0.31.63
 
 - Give quick note previews more room and center archive headings and attachment counts.

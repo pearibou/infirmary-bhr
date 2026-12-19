@@ -65,6 +65,11 @@ with sync_playwright() as p:
     assert 'Brother Health Records System' in about.inner_text() and '© Mepkin Abbey 2026' in about.inner_text()
     version=json.loads(Path('package.json').read_text())['version'];assert page.locator('#about-version').inner_text()=='Version '+version
     assert about.locator('img').get_attribute('src')=='icons/bhr-product.svg' and about.locator('img').bounding_box()['width']==120
+    for key in ['Enter','Space']:
+        about.locator('#about-emblem').press(key)
+        assert about.locator('#startup-tiles path').count()==6
+        about.locator('#about-emblem svg').wait_for(state='detached')
+        assert about.locator('img').is_visible()
     about.locator('img').evaluate('i=>i.decode()');about.screenshot(path='/tmp/bhr-about.png')
     page.pdf(path='/tmp/bhr-about.pdf',format='Letter');printed=subprocess.check_output(['pdftotext','/tmp/bhr-about.pdf','-'],text=True)
     assert 'Brother Health Records System' in ' '.join(printed.split()) and 'Directory' not in printed and 'Google Drive' not in printed
@@ -80,6 +85,9 @@ with sync_playwright() as p:
         box=menu.bounding_box();assert box['x']>=0 and box['x']+box['width']<=width
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.keyboard.press('Escape')
-        toggle.click();page.locator('#about-open').click();assert about.is_visible() and page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.keyboard.press('Escape');assert about.is_hidden()
+        toggle.click();page.locator('#about-open').click();assert about.is_visible() and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        about.locator('#about-emblem').click()
+        assert about.locator('#startup-arrow').evaluate('el=>el.getAnimations().length===1')
+        page.keyboard.press('Escape');assert about.is_hidden()
     browser.close()
 print('Application menu checks passed')
