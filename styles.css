@@ -216,7 +216,10 @@
 
 .window-right-controls{display:flex;align-items:center;gap:5px}#bhr-icon{padding:4px;gap:4px}#bhr-icon img{width:56px;height:56px;object-fit:contain;flex-shrink:0}#bhr-icon span{font-weight:bold}#event-log-icon{display:flex;align-items:center;gap:7px}#event-log-icon svg{width:18px;height:18px;flex-shrink:0}.folder-entry{display:flex;align-items:center;gap:8px}.folder-entry .folder-link{min-width:0}.detach-folder{color:#a52c31;background:transparent;border:0;box-shadow:none;padding:1px 4px;min-height:24px;font-size:18px;font-weight:bold;flex-shrink:0}.detach-folder:hover{background:#f2dddd}.detach-folder:active{color:#fff;background:#a52c31}#detach-folder-dialog{width:min(420px,calc(100vw - 24px));min-height:0}#detach-folder-error{color:#8a1717}
 
-#app-menu #about-open{border-top:1px solid #999;margin-top:3px}.about-dialog{width:min(380px,calc(100vw - 24px));min-height:0;max-height:85dvh;resize:none;overflow:auto}.about-brand{background:#fff;border:1px solid #999;padding:24px 20px;text-align:center;margin-top:16px}.about-brand img{display:block;width:120px;height:120px;margin:0 auto 20px}.about-brand h2{font-size:22px;line-height:1.3;margin:0 auto 16px;max-width:280px}.about-brand p{font-size:12px;margin:10px 0}.about-brand .about-copyright{margin-top:20px}.about-dialog .button-row{justify-content:center;margin-top:18px}.about-dialog .button-row button{min-width:74px}
+#app-menu #about-open{border-top:1px solid #999;margin-top:3px}.about-dialog{width:min(380px,calc(100vw - 24px));min-height:0;max-height:85dvh;resize:none;overflow:auto}.about-brand{background:#fff;border:1px solid #999;padding:24px 20px;text-align:center;margin-top:16px}#about-emblem{display:block;width:120px;height:120px;margin:0 auto 20px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
+#about-emblem img,#about-emblem svg{display:block;width:120px;height:120px;overflow:visible}
+#about-emblem img:has(+svg){display:none}
+@media(prefers-reduced-motion:reduce){#about-emblem{cursor:default}}.about-brand h2{font-size:22px;line-height:1.3;margin:0 auto 16px;max-width:280px}.about-brand p{font-size:12px;margin:10px 0}.about-brand .about-copyright{margin-top:20px}.about-dialog .button-row{justify-content:center;margin-top:18px}.about-dialog .button-row button{min-width:74px}
 @media print{body:has(#about-dialog[open])>:not(#about-dialog){display:none!important}body:has(#about-dialog[open]) #about-dialog{position:static;display:block;width:380px;max-width:100%;max-height:none;height:auto;margin:0 auto;padding:0;border:0;box-shadow:none;overflow:visible;background:white}body:has(#about-dialog[open]) #about-dialog::backdrop{display:none}body:has(#about-dialog[open]) #about-dialog .dialog-title,body:has(#about-dialog[open]) #about-dialog .button-row{display:none}body:has(#about-dialog[open]) .about-brand{border:0;margin:0}}
 
 #drive-dialog.drive-connected{outline:2px solid #287648;outline-offset:1px;box-shadow:3px 3px #111,0 0 14px 4px #489e6580}#drive-connection-badge{color:#245f3b;font-size:12px;font-weight:bold;margin:10px 0;padding:5px 8px;border:1px solid #80a88b;background:#eef7ef}#drive-connection-badge[hidden]{display:none}
@@ -517,7 +520,7 @@ button.more-actions,#drive-list button.more-actions{display:none}
 #startup{width:min(410px,calc(100vw - 32px));min-width:0;min-height:0;max-height:96dvh;padding:24px 14px 12px;background:white;color:#111;text-align:center;resize:none;box-shadow:4px 4px #111}
 #startup::backdrop{background:repeating-conic-gradient(#87a4bf 0% 25%,#91aec9 0% 50%) 0 0/4px 4px}
 /* The breezeway is centered at x=14 in the 32-unit viewBox. */
-#startup svg,.about-brand img{transform:translateX(6.25%)}
+#startup svg,#about-emblem{transform:translateX(6.25%)}
 #startup svg{display:block;margin:0 auto 12px;overflow:visible}
 #startup-heading{background:none;padding:0;font-size:min(20px,calc((100vw - 68px)/17.5));white-space:nowrap;line-height:1.25;margin:0 auto 8px}
 #startup-heading span{display:block;font-size:14px;margin-bottom:3px}
