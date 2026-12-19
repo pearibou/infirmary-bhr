@@ -5,7 +5,7 @@ Design approved for future implementation in `pearibou/infirmary-bhr`. This plan
 ## Main patient record
 
 - Display the 10 most recent quick notes by entry timestamp, newest first. Preserve the current note layout, editing, attachment thumbnails and controls.
-- When more than 10 exist, place a small centered link after the last note inside the scrolling list. Use **View more quick notes… (137)** for 137 additional notes. Hide the link when there are no older notes.
+- Always show a centered archive link at the end of the list. Use **Go to archive…** for 0–9 notes and **View more quick notes…** for 10 or more. Append the count of additional notes in parentheses only when positive.
 - Limit rendering to those 10 notes. Keep the complete history intact, including existing print and export behavior.
 
 ## Quick Note Archive window

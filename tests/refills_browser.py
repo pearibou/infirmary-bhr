@@ -132,7 +132,7 @@ with sync_playwright() as p:
     assert any('setDataValidation' in req for batch in batches for req in batch)
     assert page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[0].medicationSheet")=={'spreadsheetId':'workbook','sheetId':sid}
     page.locator('#med-add').click();form=page.locator('#medication-form')
-    form.get_by_label('Medication name',exact=True).fill('Synthetic tablet 10 mg');form.get_by_label('Dose',exact=True).fill('One synthetic tablet');form.get_by_label('Frequency',exact=True).fill('Daily');form.get_by_label('Indication',exact=True).fill('Synthetic indication');form.get_by_label('Prescriber',exact=True).fill('Synthetic clinician')
+    form.get_by_label('Medication name',exact=True).fill('Synthetic tablet 10 mg');form.get_by_label('Dose',exact=True).fill('One synthetic tablet');form.get_by_label('Route',exact=True).fill('PO');form.get_by_label('Frequency',exact=True).fill('Daily');form.get_by_label('Indication',exact=True).fill('Synthetic indication');form.get_by_label('Prescriber',exact=True).fill('Synthetic clinician')
     lost_add[0]=True;page.locator('#med-form-save').click();page.wait_for_function("document.querySelector('#med-form-error').textContent.includes('lost')")
     assert form.get_by_label('Medication name',exact=True).input_value()=='Synthetic tablet 10 mg'
     assert len(entry_rows(sid))==1
@@ -166,6 +166,8 @@ with sync_playwright() as p:
     page.locator('#refill-alert-toggle').click();page.wait_for_function("document.querySelector('#refill-alert-toggle').getAttribute('aria-busy')==='false'")
     assert page.locator('.refill-alert-card').count()==1 and page.locator('#refill-alert-count').inner_text()=='1'
     assert page.locator('#refill-alert-mark').is_visible()
+    assert page.locator('.refill-alert-card strong + .refill-alert-regimen').inner_text()=='One synthetic tablet · PO · Daily'
+    assert 'Pharmacy: SYNTHETIC PRIVATE PHARMACY · Rx # 000-SYNTHETIC-RX' in page.locator('.refill-alert-card').inner_text()
     page.get_by_role('button',name='Refill history…',exact=True).click()
     page.get_by_role('button',name='+ Record refill',exact=True).click()
     page.locator('#refill-form').get_by_label('Rx number',exact=True).fill('Synthetic alert refill')

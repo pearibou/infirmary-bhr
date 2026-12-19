@@ -17,7 +17,7 @@ with sync_playwright() as p:
         dict(id='archivephoto',name='Hidden.png',mimeType='image/png'),
         dict(id='archivetext',name='Hidden.txt',mimeType='text/plain')])
     notes[-1].update(authorName='Synthetic Staff',authorId='synthetic-staff')
-    people=[dict(id='p'+str(n),name='Resident '+str(n),info='',updatedAt='2026-01-01T00:00:00Z',notes=notes[:n]) for n in [0,10,11,300]]
+    people=[dict(id='p'+str(n),name='Resident '+str(n),info='',updatedAt='2026-01-01T00:00:00Z',notes=notes[-n:] if n else []) for n in [0,10,11,300]]
     seed=json.dumps(dict(version=1,people=people))
     page.add_init_script("if(window===top)localStorage.setItem('infirmary.directory.v1',"+json.dumps(seed)+");")
     page.goto('http://127.0.0.1:8000')
@@ -34,7 +34,12 @@ with sync_playwright() as p:
     for n in [0,10,11,300]:
         loc(f'#people [data-person-id=p{n}]').click()
         assert loc('.notes .note').count()==min(n,10)
-        assert loc('.quick-more').count()==int(n>10)
+        expected='Go to archive…' if n<10 else 'View more quick notes…'
+        assert loc('.quick-more').inner_text().startswith(expected)
+        if n<=10:
+            loc('.quick-more button').click()
+            assert loc('.archive-row').count()==n
+            loc('#quick-archive [data-close]').click()
         if n>10:assert loc('.quick-more').inner_text().endswith(f'({n-10})')
     loc('.quick-more button').click()
     rows=loc('.archive-row')

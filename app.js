@@ -13,7 +13,7 @@ import {createSharedPresence} from './shared-presence.js?v=0.31.58';
 import {initImmunizations,immunizationsSession,openImmunizations} from './immunizations.js?v=0.31.58';
 import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.58';
 import {loadSyncInterval,validSyncInterval,syncDescription,SYNC_PREFERENCE_KEY} from './sync-preferences.js?v=0.31.1';
-import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.58';
+import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.62';
 import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1';
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
@@ -284,12 +284,13 @@ function renderDetail(){
   panel.append(form,links,element('p',getCurrentUser()?'Each note records your Google account. Newest entries appear first.':'Connect Google Drive to attribute notes to your account and enable author-only editing. Signed-out notes remain unattributed.','hint'));
   const notes=element('ol',undefined,'notes');
   for(const note of [...person.notes].sort(newestFirst).slice(0,10))notes.append(quickNoteCard(person,note));
-  if(person.notes.length>10){
-    const more=element('li',undefined,'quick-more'),button=element('button','View more quick notes… ('+(person.notes.length-10)+')');
-    button.onclick=()=>openArchive(person);
-    more.append(button);notes.append(more);
-  }
-  if(!person.notes.length)notes.append(element('li','No notes yet. Add the first entry above.','empty'));panel.append(notes,folderSection);
+  if(!person.notes.length)notes.append(element('li','No notes yet. Add the first entry above.','empty'));
+  const extra=person.notes.length-10;
+  const more=element('li',undefined,'quick-more');
+  const archiveButton=element('button',extra<0?'Go to archive…':'View more quick notes…'+(extra>0?' ('+extra+')':''));
+  archiveButton.onclick=()=>openArchive(person);
+  more.append(archiveButton);notes.append(more);
+  panel.append(notes,folderSection);
   form.onsubmit=async event=>{
     event.preventDefault();
     const text=input.value.trim();

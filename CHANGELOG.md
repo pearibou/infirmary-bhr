@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.62
+
+- Always offer Quick Note Archive access. Show available dose, route, frequency and prescription number on refill alerts.
+
 ## 0.31.61
 
 - Show the newest ten quick notes on the chart. Browse the full Quick Note Archive with expandable rows, author and attachment counts, search, date filters and selected printing.
