@@ -62,6 +62,7 @@ with sync_playwright() as p:
     add('2026-07-02','10.10');add('2026-05-01','0.20')
     assert loc('#expense-view tbody tr').first.inner_text().startswith('05/01/2026')
     assert '$10.30' in loc('.expense-total').inner_text()
+    assert loc('#expense-line').evaluate('el=>getComputedStyle(el).borderTopStyle')=='solid'
     assert loc('#expense-line input').evaluate_all('nodes=>new Set(nodes.map(n=>n.offsetTop)).size===1'),loc('#expense-line input').evaluate_all('nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON())')
     loc('#expense-save').click()
     loc('#expense-status').filter(has_text='draft is still open').wait_for()
@@ -76,6 +77,11 @@ with sync_playwright() as p:
     paper=page.frame_locator('#bhr-print-frame')
     text=paper.locator('body').inner_text()
     assert all(s in text for s in ['Synthetic Infirmary','Synthetic Author','Beginning date','Ending date','05/01/2026','07/02/2026','$10.30']) and 'Notes' not in text,text
+    assert paper.locator('.expense-signature').count()==1
+    assert paper.locator('.fields').evaluate('''dl=>{
+        const [author,department,submission,start,end]=[...dl.querySelectorAll('dt')].map(d=>d.getBoundingClientRect());
+        return start.x>submission.right && start.x===end.x && start.y===author.y && end.y===department.y;
+    }''')
     assert paper.locator('tbody tr').last.evaluate('el=>getComputedStyle(el).backgroundColor')=='rgb(238, 238, 238)'
     loc('#expense-edit').click()
     loc('#expense-view button').first.click()
@@ -84,7 +90,9 @@ with sync_playwright() as p:
     loc('#expense-notes').fill('Synthetic note');loc('#expense-save').click()
     loc('#expense-status').filter(has_text='Report saved').wait_for()
     assert '$11.31' in loc('.expense-total').inner_text()
+    loc('#expense-signature').uncheck()
     loc('#expense-print').click();page.wait_for_function('window.printed===2')
+    assert not paper.locator('.expense-signature').count()
     assert 'Synthetic note' in paper.locator('body').inner_text()
     check_mobile_view(page,'#expense-dialog','#expense-paper')
     loc('#expense-edit').click()

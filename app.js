@@ -1,4 +1,4 @@
-import {initExpenses,expenseSession,openExpenseFile} from './expenses.js?v=0.31.66';
+import {initExpenses,expenseSession,openExpenseFile} from './expenses.js?v=0.31.67';
 import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.60';
 import {noteLinks,sameLinks} from './note-links.js?v=0.31.57';
 const quickDrafts=new Map();
