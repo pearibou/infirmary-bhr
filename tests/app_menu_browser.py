@@ -42,13 +42,15 @@ with sync_playwright() as p:
     assert toggle.get_attribute('aria-expanded')=='true'
     page.keyboard.press('Escape');assert not menu.is_visible()
     toggle.focus();page.keyboard.press('ArrowDown')
+    assert page.locator('#interface-open').evaluate('e=>e===document.activeElement')
+    page.locator('#advanced-open').focus();page.keyboard.press('ArrowRight')
     assert page.locator('#drive-open').evaluate('el=>el===document.activeElement')
     page.keyboard.press('ArrowDown')
     assert page.locator('#export').evaluate('el=>el===document.activeElement')
     with page.expect_download() as download:page.keyboard.press('Enter')
     assert download.value.suggested_filename=='people_directory.json'
     assert not menu.is_visible()
-    toggle.click();page.locator('#drive-open').click()
+    toggle.click();page.locator('#advanced-open').click();page.locator('#drive-open').click()
     assert page.locator('#drive-dialog').is_visible() and not menu.is_visible()
     assert page.locator('#drive-dialog').evaluate("e=>e.classList.contains('drive-connected') && getComputedStyle(e).outlineWidth==='5px'")
     assert page.locator('#drive-connection-badge').inner_text()=='● Connected to Google Drive'

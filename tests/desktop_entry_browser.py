@@ -38,7 +38,7 @@ with sync_playwright() as p:
  page.locator('#manual-sync').click();page.wait_for_function("document.querySelector('#manual-sync').getAttribute('aria-busy')==='false'");assert store[0]['people'][0]['folderLinkStates'][0]['attached'] is True
  assert not any('/care-folder' in url for method,url in writes)
  assert any(e['action']=='folder.detached' for e in store[0].get('eventLog',[]))
- page.locator('#close-main').click();page.locator('#app-menu-toggle').click();assert page.locator('#event-log-icon svg').count()==1;page.locator('#event-log-icon').click();assert page.locator('#event-log-dialog').is_visible() and page.locator('#app-menu').is_hidden();page.locator('#event-log-dialog [data-close]').click();assert page.locator('#records-window').is_hidden()
+ page.locator('#close-main').click();page.locator('#app-menu-toggle').click();assert page.locator('#event-log-icon svg').count()==1;page.locator('#advanced-open').click();page.locator('#event-log-icon').click();assert page.locator('#event-log-dialog').is_visible() and page.locator('#app-menu').is_hidden();page.locator('#event-log-dialog [data-close]').click();assert page.locator('#records-window').is_hidden()
  page.locator('#logout-power').click();page.locator('#confirm-logout').click();page.wait_for_function("document.body.classList.contains('drive-locked')")
  assert not page.locator('#drive-dialog').evaluate("e=>e.classList.contains('drive-connected')")
  page.route('https://www.googleapis.com/drive/v3/files?*staff_profile_*',lambda route:route.fulfill(json={'files':[{'id':'synthetic-staff-profile'}]}))

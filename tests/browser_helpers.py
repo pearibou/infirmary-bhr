@@ -22,7 +22,7 @@ def prepare_test_page(page):
 def open_drive(page):
     if not page.locator('#drive-dialog').is_visible():
         if not page.locator('#app-menu').is_visible():page.locator('#app-menu-toggle').click()
-        page.locator('#drive-open').click()
+        page.locator('#advanced-open').click();page.locator('#drive-open').click()
 # General UI fixtures use "root" as the ID of an already-prepared workspace.
 # storage_browser.py and storage.test.js exercise actual My Drive/container IDs.
 def open_bhr(page):
@@ -30,7 +30,7 @@ def open_bhr(page):
     if page.locator("#records-window").get_attribute("hidden") is not None:page.locator("#bhr-icon").dblclick()
 def open_event_log(page):
     if not page.locator("#app-menu").is_visible():page.locator("#app-menu-toggle").click()
-    page.locator("#event-log-icon").click()
+    page.locator('#advanced-open').click();page.locator("#event-log-icon").click()
 def unlock_test_drive(page,profile=True,open_records=True):
     if not page.locator('body').evaluate("el=>el.classList.contains('drive-locked')"):
         if open_records:open_bhr(page)

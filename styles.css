@@ -554,9 +554,9 @@ button.more-actions,#drive-list button.more-actions{display:none}
 @keyframes startup-bar{to{background-position:12px 0}}
 @keyframes startup-fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 
-.menubar #app-menu.in-preferences > button,
+.menubar #app-menu.in-submenu > button,
 #alert-preferences-dialog [hidden]{display:none}
-.menubar #app-menu #preferences-back{border-bottom:1px solid #999;margin-bottom:3px}
+.menubar #app-menu :is(#preferences-back,#advanced-back){border-bottom:1px solid #999;margin-bottom:3px}
 
 /* Keep primary actions reachable while scrolling long mobile forms. */
 @media screen{
@@ -857,3 +857,55 @@ html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-p
  #quick-archive .archive-head{margin-bottom:-4px}
  #archive-list{min-height:110px}
 }
+
+/* Expense Reports */
+#expense-dialog{width:1160px;height:740px;overflow:hidden;padding:12px}
+#expense-dialog[open]{display:flex;flex-direction:column;gap:10px}
+#expense-dialog .dialog-title{margin:0;padding-bottom:6px}
+#expense-dialog [hidden],#advanced-menu[hidden]{display:none}
+.expense-tools{display:flex;gap:6px;flex-wrap:wrap}
+#expense-close{margin-left:auto}
+#expense-actions{justify-content:flex-end}
+#expense-status{font-size:13px}
+#expense-status:empty{display:none}
+.expense-workspace{flex:1;display:grid;grid-template-columns:165px minmax(0,1fr);gap:10px;min-height:0}
+.expense-workspace aside,#expense-paper{overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.expense-workspace h3{margin:5px 0 10px}
+#expense-archive button{width:100%;text-align:left;margin-bottom:6px;font-size:13px;white-space:normal}
+#expense-archive [aria-current]{background:#222;color:white}
+#expense-paper{container-type:inline-size;background:white;border:1px inset #999;padding:12px}
+#expense-form{background:#eee;padding:10px;border:1px solid #bbb}
+.expense-meta,#expense-line{display:grid;gap:6px;align-items:end;grid-template-columns:1fr 1fr 170px}
+#expense-line{margin-top:14px;grid-template-columns:146px 1fr 1.7fr 1fr 90px auto}
+#expense-reset{margin-top:6px}
+#expense-paper label{min-width:0;font-size:12px;font-weight:bold}
+#expense-paper input,#expense-paper textarea{display:block;min-width:0;width:100%;font-size:14px;padding:6px;margin-top:4px}
+#expense-view dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
+#expense-view dt{font-weight:bold}
+#expense-view dd{margin:0}
+.expense-scroll{overflow:auto}
+#expense-view table{width:100%;min-width:680px;border-collapse:collapse;font-size:13px}
+#expense-view :is(td,th){border:1px solid #aaa;padding:6px;text-align:left;vertical-align:top}
+#expense-view th{background:#ddd}
+#expense-view tr:nth-child(even){background:#f1f1f1}
+#expense-view tr.editing{outline:2px solid #333;outline-offset:-2px}
+#expense-view :is(td,th):nth-child(5){text-align:right;white-space:nowrap}
+#expense-view td:is(:first-child,:nth-child(6)){white-space:nowrap;width:1%}
+#expense-view td button{font-size:12px;padding:4px;margin:0 2px}
+#expense-view p{white-space:pre-wrap}
+.expense-total{text-align:right;font-weight:bold;font-size:16px}
+@container(max-width:710px){
+ .expense-meta,#expense-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #expense-line label:nth-child(3),.expense-meta label:last-child{grid-column:1/-1}
+ #expense-paper input{font-size:16px}
+}
+html[data-interface=mobile]{
+ & #expense-dialog[open]{padding:8px;gap:6px;overflow:auto}
+ & #expense-dialog button:not(.window-control){min-height:38px;padding:5px 8px}
+ & #expense-switch-pane:not([hidden]){display:block}
+ & .expense-workspace{display:block;flex:1 0 125px}
+ & .expense-workspace>*{height:100%}
+ & #expense-dialog.archive-open :is(#expense-paper,#expense-actions),
+ & #expense-dialog:not(.archive-open) .expense-workspace aside{display:none}
+}
+#expense-line :is(input,button){height:36px}

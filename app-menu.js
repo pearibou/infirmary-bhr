@@ -1,24 +1,35 @@
 // System 7 application menu; existing action handlers remain on the menu items.
 const toggle=document.querySelector('#app-menu-toggle'),menu=document.querySelector('#app-menu');
-const prefs=document.querySelector('#preferences-open'),sub=document.querySelector('#preferences-menu');
-const items=()=>[...(sub.hidden?menu:sub).querySelectorAll(':scope > [role="menuitem"]:not(:disabled)')];
-function submenu(open){
-  sub.hidden=!open;
-  prefs.setAttribute('aria-expanded',String(open));
-  menu.classList.toggle('in-preferences',open);
-  if(open)sub.querySelector('[data-preference]').focus();
-  else if(!menu.hidden)prefs.focus();
+const parents=[...menu.querySelectorAll('[aria-haspopup="menu"]')];
+let current=menu;
+const items=()=>[...current.querySelectorAll(':scope > [role="menuitem"]:not(:disabled)')];
+function submenu(parent){
+  if(current!==menu){
+    current.hidden=true;
+    const previous=parents.find(item=>item.getAttribute('aria-controls')===current.id);
+    previous.setAttribute('aria-expanded','false');
+    current=menu;
+    menu.classList.remove('in-submenu');
+    if(!menu.hidden)previous.focus();
+  }
+  if(!parent)return;
+  current=document.getElementById(parent.getAttribute('aria-controls'));
+  current.hidden=false;
+  parent.setAttribute('aria-expanded','true');
+  menu.classList.add('in-submenu');
+  current.querySelector('button:not(:first-child):not(:disabled)')?.focus();
 }
-prefs.onclick=()=>submenu(true);
-const back=document.querySelector('#preferences-back');
-back.onclick=()=>submenu(false);
-export function closeAppMenu(restoreFocus=false){menu.hidden=true;submenu(false);toggle.setAttribute('aria-expanded','false');if(restoreFocus)toggle.focus();}
+for(const parent of parents){
+  parent.onclick=()=>submenu(parent);
+  document.getElementById(parent.getAttribute('aria-controls')).firstElementChild.onclick=()=>submenu();
+}
+export function closeAppMenu(restoreFocus=false){menu.hidden=true;submenu();toggle.setAttribute('aria-expanded','false');if(restoreFocus)toggle.focus();}
 function openMenu(position){menu.hidden=false;toggle.setAttribute('aria-expanded','true');if(position!==undefined){const enabled=items();enabled.at(position)?.focus();}}
 toggle.addEventListener('click',()=>menu.hidden?openMenu():closeAppMenu());
 toggle.addEventListener('keydown',event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();openMenu(event.key==='ArrowDown'?0:-1);}else if(event.key==='Escape'){event.preventDefault();closeAppMenu(true);}});
 menu.addEventListener('keydown',event=>{
-  if(event.key==='ArrowRight'&&event.target===prefs){event.preventDefault();submenu(true);return;}
-  if(!sub.hidden&&['ArrowLeft','Escape'].includes(event.key)){event.preventDefault();submenu(false);return;}
+  if(event.key==='ArrowRight'&&parents.includes(event.target)){event.preventDefault();submenu(event.target);return;}
+  if(current!==menu&&['ArrowLeft','Escape'].includes(event.key)){event.preventDefault();submenu();return;}
   const enabled=items(),index=enabled.indexOf(document.activeElement);
   if(event.key==='Escape'){event.preventDefault();closeAppMenu(true);return;}
   let next;
@@ -28,7 +39,7 @@ menu.addEventListener('keydown',event=>{
   if(event.key==='End')next=enabled.length-1;
   if(next!==undefined){event.preventDefault();enabled[next]?.focus();}
 });
-for(const item of menu.querySelectorAll('[role="menuitem"]'))if(item!==prefs&&item!==back)item.addEventListener('click',()=>closeAppMenu(item.id==='export'));
+for(const item of menu.querySelectorAll('[role="menuitem"]'))if(!parents.includes(item)&&!item.id.endsWith('-back'))item.addEventListener('click',()=>closeAppMenu(item.id==='export'));
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.application-menu'))closeAppMenu();});
 document.addEventListener('focusin',event=>{if(!event.target.closest('.application-menu'))closeAppMenu();});
 
