@@ -90,6 +90,8 @@ with sync_playwright() as p:
     page.locator('#calendar-edit').click();page.locator('#calendar-saturday').check();page.locator('#calendar-sunday').check();page.locator('#calendar-symbols').get_by_role('button',name='Stethoscope',exact=True).click();page.locator('#calendar-symbols').screenshot(path='/tmp/bhr-calendar-symbols.png');text=print_mode('administrator');assert 'Synthetic Saturday' in text and 'Synthetic Sunday' in text;assert text.index('Synthetic Sunday')<text.index('Synthetic public name')<text.index('Synthetic Saturday')
     # A conflicting calendar must retain the working draft and refuse overwrite.
     files[saved_id]['modifiedTime']='2099-01-01T00:00:00Z';page.locator('#calendar-edit').click();page.locator('#calendar-name').fill('Synthetic retained draft');page.locator('#calendar-save').click();page.wait_for_function("document.querySelector('#calendar-status').textContent.includes('changed in Drive')");assert page.locator('#calendar-name').input_value()=='Synthetic retained draft'
+    page.locator('#calendar-recover-copy').click()
+    assert page.locator('#calendar-name').input_value()=='Copy of Synthetic retained draft'
     page.locator('#calendar-new').click();page.locator('#calendar-switch-discard').click();assert page.locator('#calendar-name').input_value()=='Outgoing Medical Appts'
     page.locator('#calendar-archive button').first.click();page.wait_for_function("document.querySelector('#calendar-name').value==='Synthetic appointments'")
     assert contents[saved_id]['symbol']=='stethoscope'

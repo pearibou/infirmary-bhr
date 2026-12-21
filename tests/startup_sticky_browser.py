@@ -11,18 +11,20 @@ with sync_playwright() as p:
         page.route('**/config.js*',lambda route:route.fulfill(content_type='application/javascript',body="window.INFIRMARY_CONFIG={clientId:'test.apps.googleusercontent.com'}"))
         def api(route):
             url=route.request.url
-            if '/oauth2/' in url:route.fulfill(json={'sub':name,'name':name})
+            if '/oauth2/' in url:route.fulfill(json={'sub':name.replace(' ','-'),'name':name})
             elif fail[0]:route.fulfill(status=500,json={'error':{'message':'Synthetic backend failure'}})
+            elif 'staff_profile_' in url:route.fulfill(json={'files':[{'id':'staff'}]})
+            elif '/files/staff?' in url:route.fulfill(json={'version':1,'subject':name.replace(' ','-'),'issuer':'https://accounts.google.com','displayName':name})
             elif route.request.method=='PATCH':backend['data']=copy.deepcopy(route.request.post_data_json);route.fulfill(json={'id':'directory'})
             elif 'alt=media' in url:route.fulfill(json=backend['data'])
             elif 'files?q=' in url:route.fulfill(json={'files':[{'id':'directory'}]})
             else:route.fulfill(json={'id':'root','name':'Infirmary-BHR','appProperties':{'bhrWorkspace':'1'},'mimeType':'application/vnd.google-apps.folder','capabilities':{'canAddChildren':True}})
-        page.route('https://www.googleapis.com/**',api);ignore_event_log_projection(page);page.goto('http://127.0.0.1:8000');return context,page
+        page.route('https://www.googleapis.com/**',api);ignore_event_log_projection(page);page.goto('http://127.0.0.1:8000');page.locator('#drive-dialog').wait_for();return context,page
     context,a=setup('Synthetic Staff A')
     assert a.locator('#drive-dialog').is_visible() and a.locator('.desktop').evaluate('el=>el.inert')
     assert a.locator('#drive-dialog [data-close]').is_disabled()
     a.keyboard.press('Escape');assert a.locator('#drive-dialog').is_visible()
-    a.locator('#google-connect').click();a.locator('#use-drive-root').click()
+    a.locator('#google-connect').click();a.locator('#drive-dialog details summary').click();a.locator('#use-drive-root').click()
     a.wait_for_function("document.querySelector('#drive-status').textContent.includes('Synthetic backend failure')")
     assert a.locator('body').evaluate("el=>el.classList.contains('drive-locked')")
     fail[0]=False;a.locator('#sync').click()
@@ -51,7 +53,7 @@ with sync_playwright() as p:
     rect=card.bounding_box();a.mouse.move(rect['x']+60,rect['y']+20);a.mouse.down();a.mouse.move(rect['x']+80,rect['y']+25,steps=4);a.mouse.move(440,top+150,steps=10);a.mouse.up()
     assert card.bounding_box()['x']>200
     a.locator('#manual-sync').click();a.wait_for_function("document.querySelector('#manual-sync').getAttribute('aria-busy')==='false'")
-    context2,b=setup('Synthetic Staff B');b.locator('#google-connect').click();b.locator('#use-drive-root').click();b.wait_for_function("!document.body.classList.contains('drive-locked')");b.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click()
+    context2,b=setup('Synthetic Staff B');b.locator('#google-connect').click();b.locator('#drive-dialog details summary').click();b.locator('#use-drive-root').click();b.wait_for_function("!document.body.classList.contains('drive-locked')");b.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click()
     assert b.locator('.sticky-note').is_visible() and 'Synthetic Staff A' in b.locator('.sticky-note').inner_text()
     # Any connected staff member can edit a shared sticky, draw, or minimize locally.
     b.locator('.sticky-note .sticky-edit').click();b.locator('#sticky-text').fill('Synthetic revised handoff')
@@ -78,10 +80,10 @@ with sync_playwright() as p:
     b.locator('#manual-sync').click();b.wait_for_function("document.querySelector('#manual-sync').getAttribute('aria-busy')==='false'")
     a.locator('#manual-sync').click();a.wait_for_function("document.querySelector('#manual-sync').getAttribute('aria-busy')==='false'")
     assert a.locator('.sticky-note').count()==0
-    a.reload();assert a.locator('#drive-dialog').is_visible() and a.locator('.desktop').evaluate('el=>el.inert')
+    a.reload();a.locator('#drive-dialog').wait_for();assert a.locator('#drive-dialog').is_visible() and a.locator('.desktop').evaluate('el=>el.inert')
     a.locator('#google-connect').click();a.wait_for_function("!document.body.classList.contains('drive-locked')");a.locator('#drive-dialog').get_by_role('button',name='Close',exact=True).click();open_bhr(a)
     assert a.locator('.deceased-row').count()==0 and a.get_by_role('button',name='Show deceased people').is_visible()
-    open_drive(a);a.locator('#disconnect').click();assert a.locator('body').evaluate("el=>el.classList.contains('drive-locked')")
+    open_drive(a);a.locator('#disconnect').click();a.locator('body.drive-locked').wait_for()
     a.keyboard.press('Escape');assert a.locator('#drive-dialog').is_visible()
     browser.close()
     print('PASS: hard startup/sync-failure/escape/reload/disconnect gate; partial death date precision; collapsible persistent deceased section; desktop menu; pastel shared notes; movement; cross-user Drive handoff; trash deletion sync')

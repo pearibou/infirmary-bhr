@@ -162,6 +162,7 @@ with sync_playwright() as p:
     page.locator('#rundown-edit').click();page.locator('.rundown-text').first.fill('Synthetic conflict draft');files[original_id]['modifiedTime']='2099-01-01T00:00:00Z'
     page.locator('#rundown-save').click();page.wait_for_function("document.querySelector('#rundown-status').textContent.includes('changed in Drive')")
     assert page.locator('.rundown-text').first.inner_text()=='Synthetic conflict draft' and contents[original_id]==original
+    assert page.locator('#rundown-recover-copy').is_visible()
     # Sanitizer keeps controlled highlights but drops executable markup and arbitrary styles.
     safe=page.evaluate("async()=>{const {cleanNoteHtml}=await import('./documents-model.js?v=0.31.1');return cleanNoteHtml('<script>bad()</script><span style=background-color:yellow onclick=bad()>Safe</span><img src=x onerror=bad()>',{highlight:true})}")
     assert 'onclick' not in safe and 'script' not in safe and 'img' not in safe and 'background-color' in safe

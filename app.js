@@ -9,7 +9,7 @@ import {openFaxFile,previewFaxFile,initFax,faxSession} from './fax.js?v=0.31.58'
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.58';
 import {initRoster} from './roster.js?v=0.31.58';
 import {icdLookupSession} from './icd-lookup.js?v=0.31.49';
-import {openRundownFile,previewRundownFile,initRundown,rundownSession} from './rundown.js?v=0.31.58';
+import {openRundownFile,previewRundownFile,initRundown,captureRundown,rundownDraftOpen,rundownSession} from './rundown.js?v=0.31.69';
 import {createSharedPresence} from './shared-presence.js?v=0.31.58';
 import {initImmunizations,immunizationsSession,openImmunizations} from './immunizations.js?v=0.31.58';
 import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.58';
@@ -24,7 +24,7 @@ import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} fr
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.65';
 import {changeFolderLink} from './model.js?v=0.31.58';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
-import {openCalendarFile,previewCalendarFile,initCalendar,calendarSession} from './calendar.js?v=0.31.58';
+import {openCalendarFile,previewCalendarFile,initCalendar,captureCalendar,calendarDraftOpen,calendarSession} from './calendar.js?v=0.31.69';
 import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.58';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
@@ -502,7 +502,33 @@ function selectLinkedWorkspace(){
   driveConfig={...driveConfig,folder:requested,folderName:undefined,existingWorkspace:true};
 }
 
+// This owner survives a Drive 401, which clears the access token and profile.
+let verifiedOwner=null,recovery=null;
+function preserveEditors(){
+ if(!workspaceReady||!verifiedOwner||sessionCleared)return;
+ const drafts=[captureCalendar(),captureRundown()].filter(Boolean);
+ if(drafts.length)recovery={...verifiedOwner,drafts};
+}
+function verifyRecovery(folder){
+ if(!recovery)return;
+ if(getCurrentUser()?.id!==recovery.user)throw Error('Reconnect with the original Google account to resume editing.');
+ if(folder!==recovery.folder)throw Error('Reconnect to the original Infirmary-BHR folder to resume editing.');
+}
+function resumeEditors(){
+ verifiedOwner={user:getCurrentUser().id,folder:getWorkspaceFolder()};
+ if(!recovery)return;
+ verifyRecovery(verifiedOwner.folder);
+ if($('#drive-dialog').open)$('#drive-dialog').close();
+ // Restore the previously focused window last.
+ for(const draft of recovery.drafts.sort((a,b)=>Number(a.front)-Number(b.front)))draft.restore();
+ recovery=null;fillSettings();
+}
+window.addEventListener('beforeunload',event=>{
+ if(recovery){event.preventDefault();event.returnValue='';}
+});
 function fillSettings(){
+  $('#resume-message').hidden=!recovery;
+  $('#google-connect-label').textContent=recovery?'Reconnect with Google':'Continue with Google';
   $('#sync-status').hidden=!syncing;$('#auto-sync-status').textContent=syncDescription(autoSyncSeconds);
   const driveActive=connected&&hasDriveAccess(),driveReady=driveActive&&workspaceReady;$('#drive-dialog').classList.toggle('drive-connected',driveReady);$('#drive-connection-badge').hidden=!driveActive;const connectionLabel=driveReady?'● Connected to Google Drive':'Google signed in · finish directory sync';if($('#drive-connection-badge').textContent!==connectionLabel)$('#drive-connection-badge').textContent=connectionLabel;
   $('#sync-folder-name').textContent=driveConfig.folder?(driveConfig.folderName||'Directory folder selected'):'No directory folder selected';
@@ -520,10 +546,10 @@ function fillSettings(){
   updateAccountMenu(workspaceReady&&hasDriveAccess()?getCurrentUser():null);
   updateSessionPresence(workspaceReady&&hasDriveAccess()?(getCurrentUser()||{id:'current-session',name:'Connected Google account'}):null);
   $('#manual-sync').setAttribute('aria-busy',String(syncing));
-  $('#choose-sync-folder').disabled ||= syncing||workspaceReady;
-  $('#open-shared-workspace').disabled ||= workspaceReady;
+  $('#choose-sync-folder').disabled ||= syncing||workspaceReady||!!recovery;
+  $('#open-shared-workspace').disabled ||= workspaceReady||!!recovery;
   $('#shared-workspace-link').disabled=syncing||workspaceReady;
-  $('#use-drive-root').disabled ||= syncing||workspaceReady;
+  $('#use-drive-root').disabled ||= syncing||workspaceReady||!!recovery;
   $('#disconnect').disabled=syncing;
 }
 fillSettings();
@@ -557,8 +583,12 @@ $('#google-connect').onclick=async()=>{
   // A ready SDK lets OAuth open directly from this click, avoiding popup blockers.
   if(!googleReady){await readyGoogle();return;}
   const authEpoch=sessionEpoch;connecting=true;fillSettings();$('#drive-status').textContent='Complete sign-in in the Google window. Close it to cancel.';
-  try{await authorize(driveConfig.clientId);if(authEpoch!==sessionEpoch){disconnect();return;}connected=true;sessionCleared=false;clearPhotos();const user=await loadCurrentUser();$('#current-user').textContent='Google account: '+(user.email||user.googleName);if(authEpoch!==sessionEpoch){$('#current-user').textContent='';return;}selectLinkedWorkspace();appendActivity('drive.connected','directory',driveConfig.folder||'unselected','Google Drive connection established');renderKeepingDraft();$('#drive-status').textContent='Signed in. Open the shared Infirmary-BHR folder supplied by your administrator.';if(driveConfig.folder&&!workspaceReady)await runSync();}
-  catch(error){if(authEpoch!==sessionEpoch)return;disconnect();connected=false;$('#drive-status').textContent=error.message;}
+  try{await authorize(driveConfig.clientId);if(authEpoch!==sessionEpoch){disconnect();return;}connected=true;sessionCleared=false;clearPhotos();const user=await loadCurrentUser();$('#current-user').textContent='Google account: '+(user.email||user.googleName);if(authEpoch!==sessionEpoch){$('#current-user').textContent='';return;}if(recovery){
+    verifyRecovery(recovery.folder);
+    driveConfig.folder=recovery.folder;
+  }else selectLinkedWorkspace();
+  appendActivity('drive.connected','directory',driveConfig.folder||'unselected','Google Drive connection established');renderKeepingDraft();$('#drive-status').textContent='Signed in. Open the shared Infirmary-BHR folder supplied by your administrator.';if(driveConfig.folder&&!workspaceReady)await runSync();}
+  catch(error){if(authEpoch!==sessionEpoch)return;disconnect();connected=false;$('#current-user').textContent='';$('#drive-status').textContent=error.message;}
   finally{connecting=false;fillSettings();}
 };
 async function chooseFolder(dialog){
@@ -581,6 +611,7 @@ function clearProtectedWorkspace(removeStorage=true){
     if(localStorage.getItem(KEY)!==null)throw new Error('Browser records could not be cleared.');
     try{localStorage.setItem(LOGOUT_KEY,crypto.randomUUID());}catch{} // Removal itself also notifies other tabs.
   }
+  recovery=null;verifiedOwner=null;
   $('#staff-profile-panel').hidden=true;$('#shared-workspace-link').value='';$('#staff-display-name').value='';sessionEpoch++;sessionCleared=true;syncAgain=false;choosingFolder=false;disconnect();connected=false;
   clearPhotos();clearPhotoPreview();clearTrashSelection();finishEntryDrag();clearStickyState();stickyEditId=null;stickyBaseline=null;
   data=emptyDirectory();dataWorkspace=undefined;selected=undefined;editPersonId=null;recordBaseline=undefined;noteEditTarget=undefined;folderTarget=undefined;uploadPersonId=undefined;trashTarget=undefined;
@@ -603,7 +634,13 @@ function disconnectWorkspace(logout=false){
   $('#current-user').textContent='';renderKeepingDraft();fillSettings();$('#connection').textContent='Local workspace';$('#drive-status').textContent=logout?'Logged out. Connect Google Drive to open BHR again.':'Disconnected. Connect Google Drive to reopen the workspace.';lockWorkspace();
 }
 $('#disconnect').onclick=async()=>{await sharedPresence.leave();disconnectWorkspace();};
-$('#logout-power').onclick=()=>{if(!workspaceReady)return;$('#logout-dialog').showModal();$('#logout-dialog [data-close]').focus();};
+$('#logout-power').onclick=()=>{
+  if(!workspaceReady)return;
+  const drafts=calendarDraftOpen()||rundownDraftOpen();
+  $('#logout-draft-warning').hidden=!drafts;
+  $('#confirm-logout').textContent=drafts?'Discard and log out':'Log out';
+  $('#logout-dialog').showModal();$('#logout-dialog [data-close]').focus();
+};
 $('#confirm-logout').onclick=async()=>{
   if(loggingOut)return;
   if(personSaveBusy||uploading||fileBusy){toast('Wait for the current upload or record save to finish before logging out.');return;}
@@ -649,7 +686,9 @@ async function performSync(automatic=false){
   const epoch=sessionEpoch;syncing=true;fillSettings();$('#drive-status').textContent='Syncing with Google Drive…';
   try{
     if(!getCurrentUser())throw new Error('Sign in again to identify your Google account.');
+    verifyRecovery(driveConfig.folder);
     const storage=await (driveConfig.folder!=='root'?useSharedWorkspace(driveConfig.folder):ensureWorkspaceFolder(driveConfig.folder));if(epoch!==sessionEpoch)return;
+    verifyRecovery(storage.id);
     if(driveConfig.folder!==storage.id||driveConfig.folderName!==storage.name){driveConfig.folder=storage.id;driveConfig.folderName=storage.name;rememberSettings();appendActivity('directory.selected','directory',storage.id,'Infirmary-BHR storage folder ready');}
     if(dataWorkspace&&dataWorkspace!=='root'&&dataWorkspace!==storage.id&&(data.people.length||data.desktopNotes?.length))throw new Error('This device has records from another workspace. Reconnect the original folder and log out before choosing a different workspace.');
     dataWorkspace=storage.id;
@@ -660,7 +699,11 @@ async function performSync(automatic=false){
     const next=mergeDirectories(data,merged),changed=JSON.stringify(next)!==JSON.stringify(data);
     if(!save(next,true))throw new Error('Drive synced, but local storage failed. Export records before closing.');
     if(loggingOut&&JSON.stringify(next)!==JSON.stringify(merged))throw new Error('Records changed during final sync. Retry logout to send the latest changes.');
-    if(connected&&hasDriveAccess())unlockWorkspace();
+    if(connected&&hasDriveAccess()){
+      verifyRecovery(getWorkspaceFolder());
+      unlockWorkspace();
+      resumeEditors();
+    }
     if(changed){selected=selected||[...data.people].sort(compareDirectoryPeople)[0]?.id;renderKeepingDraft();}
     $('#connection').textContent='Last synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});$('#drive-status').textContent='Synced. '+syncDescription(autoSyncSeconds)+'.';
     void sharedPresence.refresh();refreshFiles();return true;
@@ -673,7 +716,12 @@ function scheduleAutoSync(){clearInterval(autoSyncTimer);if(autoSyncSeconds)auto
 function saveSyncInterval(seconds){validSyncInterval(seconds);localStorage.setItem(SYNC_PREFERENCE_KEY,String(seconds));autoSyncSeconds=seconds;scheduleAutoSync();fillSettings();}
 scheduleAutoSync();
 // Access expiry must still lock records when periodic sync is disabled.
-setInterval(()=>{if(workspaceReady&&!hasDriveAccess())lockWorkspace();},1000);
+setInterval(()=>{
+ if(workspaceReady&&!hasDriveAccess())lockWorkspace();
+ else if(!workspaceReady&&connected&&!connecting&&!hasDriveAccess()){
+  connected=false;disconnect();$('#current-user').textContent='';$('#staff-profile-panel').hidden=true;fillSettings();
+ }
+},1000);
 // Refresh derived ages after midnight without replacing an in-progress note.
 setInterval(()=>{const p=data.people.find(p=>p.id===selected),field=$('.age');if(field&&p){field.textContent=personAgeLine(p);}},60000);
 function linkResidentFolder(person,folder){
@@ -754,6 +802,11 @@ $('#trash-form').onsubmit=event=>{
 $('#trash-dialog').addEventListener('close',()=>{trashTarget=undefined;$('#trash-entry-label').textContent='';});
 
 function lockWorkspace(){
+  preserveEditors();
+  verifiedOwner=null;
+  if(workspaceReady&&!hasDriveAccess()&&!sessionCleared){
+    sessionEpoch++;syncAgain=false;disconnect();
+  }
   clearArchive();
   quickDrafts.clear();noteEditTarget=null;clearAttachments();
   $('#quick-edit-links').replaceChildren();
