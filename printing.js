@@ -47,6 +47,11 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  thead{display:table-header-group}th,td{text-align:left;vertical-align:top;border:0.6pt solid #888;padding:4pt;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
  th{background:#eee}tr{break-inside:avoid}.stamp{font-size:7.5pt;color:#444;margin-top:8pt}
  `;doc.head.append(style);
+ if(layout==='expenses'){
+  const style=el(doc,'style');
+  style.textContent='tbody tr:nth-child(even){background:#eee;print-color-adjust:exact}th:last-child,td:last-child{text-align:right}tr{break-inside:avoid}section:nth-child(3){text-align:right}section p{white-space:pre-wrap}';
+  doc.head.append(style);
+ }
  if(layout==='fax'){
   const faxStyle=el(doc,'style');
   faxStyle.textContent='@page{size:Letter;margin:13mm}body{max-width:189mm}.demographics{align-items:stretch;row-gap:7pt}.demographics section:not(.fax-print-notice){border:1px solid #888;padding:6pt;margin:0}.demographics section h2{margin-top:0}.fax-print-notice{font-size:8.5pt;border-top:1px solid #aaa;padding-top:4pt}.fax-print-notice h2{font-size:8.5pt}.fax-label-end{white-space:nowrap}';

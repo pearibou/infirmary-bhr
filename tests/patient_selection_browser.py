@@ -30,7 +30,7 @@ with sync_playwright() as p:
  page.locator('.person').nth(2).focus();page.keyboard.press('Enter');assert page.locator('#detail h2').inner_text()=='Synthetic Person 10'
  assert page.locator('.person').nth(2).evaluate('el=>el===document.activeElement')
  # Opening the Event Log still shows the complete current audit history.
- page.locator('#app-menu-toggle').click();page.locator('#event-log-icon').click()
+ page.locator('#app-menu-toggle').click();page.locator('#advanced-open').click();page.locator('#event-log-icon').click()
  assert page.locator('#event-log-text').inner_text().count('Synthetic record updated')==2500
  page.locator('#event-log-dialog [data-close]').click()
  open_drive(page);page.locator('#disconnect').click()

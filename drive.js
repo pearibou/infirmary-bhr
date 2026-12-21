@@ -607,3 +607,90 @@ export async function attachmentLocation(id){
  if(file.trashed||file.parents?.length!==1||file.mimeType==='application/vnd.google-apps.folder'||file.appProperties?.bhrDesktop)throw Error('Attachment unavailable. Check the file in Drive.');
  return file.parents[0];
 }
+
+// Expense archives are separate workspace documents, never part of a resident record.
+const expenseFields='id,name,parents,modifiedTime,trashed,appProperties';
+function expenseGuard(){
+ requireFilesAccess();
+ const epoch=storageEpoch,root=workspaceFolder;
+ if(!root)throw Error('Sync Infirmary-BHR first.');
+ return ()=>{
+  if(epoch!==storageEpoch||root!==workspaceFolder)throw Error('Workspace changed. Reopen Expense Reports.');
+ };
+}
+export async function listExpenses(id){
+ const check=expenseGuard(),files=[];
+ const q=`'${workspaceFolder}' in parents and trashed = false and appProperties has { key='bhrExpense' and value='1' }`+
+  (id?` and appProperties has { key='expenseId' and value='${safeDriveId(id)}' }`:'');
+ let pageToken;
+ do{
+  const params=new URLSearchParams({q,fields:`files(${expenseFields}),nextPageToken`,pageSize:'100',...(pageToken?{pageToken}:{})});
+  const page=await(await api('files?'+params)).json();
+  check();
+  files.push(...page.files.filter(f=>f.appProperties?.bhrExpense==='1'&&(!id||f.appProperties.expenseId===id)));
+  pageToken=page.nextPageToken;
+ }while(pageToken);
+ return files;
+}
+async function expenseMetadata(id){
+ const check=expenseGuard();
+ const response=await api('files/'+safeDriveId(id)+'?fields='+expenseFields);
+ const file=await response.json();
+ check();
+ if(file.id!==id||file.trashed||file.appProperties?.bhrExpense!=='1'||!file.parents?.includes(workspaceFolder))throw Error('Report unavailable in this workspace.');
+ return {...file,etag:response.headers.get('etag')};
+}
+export async function readExpense(id){
+ const check=expenseGuard(),file=await expenseMetadata(id);
+ check();
+ const report=await(await api('files/'+safeDriveId(id)+'?alt=media')).json();
+ check();
+ if(report?.id!==file.appProperties.expenseId)throw Error('Report identity mismatch.');
+ return {file,report};
+}
+async function unchangedExpense(baseline){
+ const file=await expenseMetadata(baseline.id);
+ if(file.modifiedTime!==baseline.modifiedTime||file.appProperties.expenseId!==baseline.appProperties.expenseId)
+  throw Error('This report changed in Drive. Reopen it before making changes.');
+ return file;
+}
+export async function saveExpense(report,baseline){
+ const check=expenseGuard();
+ let file;
+ if(baseline){
+  file=await unchangedExpense(baseline);
+  if(file.appProperties.expenseId!==report.id)throw Error('Report identity mismatch.');
+ }else{
+  const matches=await listExpenses(report.id);
+  check();
+  if(matches.length){
+   if(matches.length===1){
+    const prior=await readExpense(matches[0].id);
+    check();
+    if(JSON.stringify(prior.report)===JSON.stringify(report))return prior.file;
+   }
+   throw Error('This report was already saved. Refresh the archive before continuing.');
+  }
+ }
+ check();
+ const metadata={name:`Expenses ${report.submitted} — ${report.author.slice(0,100)}.json`,mimeType:'application/json',
+  appProperties:{bhrExpense:'1',expenseId:report.id,submitted:report.submitted},...(!file?{parents:[workspaceFolder]}:{})};
+ const boundary='expense_'+crypto.randomUUID();
+ const body=[metadata,report].map(value=>`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(value)}\r\n`).join('')+`--${boundary}--`;
+ const url='https://www.googleapis.com/upload/drive/v3/files'+(file?'/'+safeDriveId(file.id):'')+'?uploadType=multipart&fields='+expenseFields;
+ const response=await driveFetch(url,{method:file?'PATCH':'POST',headers:{Authorization:'Bearer '+token,
+  'Content-Type':'multipart/related; boundary='+boundary,...(file?.etag?{'If-Match':file.etag}:{})},body});
+ check();
+ if(!response.ok)throw Error(response.status===412?'Report changed in Drive. Reopen it before editing.':'Could not save the expense report. Your draft is still open.');
+ const saved=await response.json();
+ check();
+ if(!saved.id||saved.appProperties?.expenseId!==report.id)throw Error('Drive did not confirm the saved report. Refresh to check.');
+ return saved;
+}
+export async function trashExpense(baseline){
+ const check=expenseGuard(),file=await unchangedExpense(baseline);
+ check();
+ await api('files/'+safeDriveId(file.id)+'?supportsAllDrives=true',{method:'PATCH',
+  headers:{'Content-Type':'application/json',...(file.etag?{'If-Match':file.etag}:{})},body:JSON.stringify({trashed:true})});
+ check();
+}

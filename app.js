@@ -1,3 +1,4 @@
+import {initExpenses,expenseSession,openExpenseFile} from './expenses.js?v=0.31.66';
 import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.60';
 import {noteLinks,sameLinks} from './note-links.js?v=0.31.57';
 const quickDrafts=new Map();
@@ -32,7 +33,7 @@ import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDem
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.65';
 import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.60';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
-import {closeAppMenu} from './app-menu.js?v=0.31.49';
+import {closeAppMenu} from './app-menu.js?v=0.31.66';
 import {recordChanges,createEvent,mergeEventLogs} from './events.js?v=0.31.1';
 import {initDesktopNotes,renderDesktopNotes,closeDesktopMenu,prepareStickyEditor,stickyDrawing,clearStickyState} from './sticky.js?v=0.31.32';
 import {makeTrashable,clearTrashSelection,finishEntryDrag} from './trash.js?v=0.31.1';
@@ -514,7 +515,7 @@ function fillSettings(){
   $('#use-drive-root').disabled=!connected;
   $('#sync').disabled=!connected||!driveConfig.folder||syncing;
   $('#manual-sync').disabled=syncing||!workspaceReady;
-  $('#preferences-open').disabled=!workspaceReady;$('#export').disabled=!workspaceReady;$('#event-log-icon').disabled=!workspaceReady;
+  $('#expense-open').disabled=$('#preferences-open').disabled=!workspaceReady;$('#export').disabled=!workspaceReady;$('#event-log-icon').disabled=!workspaceReady;
   $('#logout-power').disabled=!workspaceReady||loggingOut||personSaveBusy||uploading||fileBusy;
   updateAccountMenu(workspaceReady&&hasDriveAccess()?getCurrentUser():null);
   updateSessionPresence(workspaceReady&&hasDriveAccess()?(getCurrentUser()||{id:'current-session',name:'Connected Google account'}):null);
@@ -765,14 +766,14 @@ function lockWorkspace(){
   roster.clear();
   $('#event-log-text').textContent='';document.querySelector('#window-dock [data-window="event-log-dialog"]')?.remove();
   clearOrganization();  refillAlertsSession(false);  clearDesktopSelection();bulkTargets=[];
-  closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);faxSession(false);unsortedSession(false);clearViewer();icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
+  closeMainWindow();detachFolderTarget=null;  clearStickyState();stickyEditId=null;stickyBaseline=null;clearDemographics();vitalsSession(false);calendarSession(false);rundownSession(false);faxSession(false);expenseSession(false);unsortedSession(false);clearViewer();icdLookupSession(false);historySession(false);immunizationsSession(false);medicationsSession(false);documentsSession(false);
   if(!hasDriveAccess()){connected=false;clearPhotos();$('#current-user').textContent='';}
   workspaceReady=false;document.body.classList.add('drive-locked');$('.desktop').inert=true;closeDesktopMenu();closeAppMenu();
   for(const dialog of document.querySelectorAll('dialog'))if(dialog.id!=='drive-dialog'&&dialog.id!=='startup'&&dialog.open)dialog.close();
   $('#connection-required').hidden=false;$('#drive-dialog [data-close]').disabled=true;fillSettings();
   if(!$('#startup')&&!$('#drive-dialog').open&&!choosingFolder)$('#drive-dialog').showModal();
 }
-function unlockWorkspace(){const opening=!workspaceReady;workspaceReady=true;setOrganization(data.organization);document.body.classList.remove('drive-locked');$('.desktop').inert=storageFailed;$('#connection-required').hidden=true;$('#drive-dialog [data-close]').disabled=false;fillSettings();vitalsSession(true);documentsSession(true);medicationsSession(true);historySession(true);immunizationsSession(true);calendarSession(true);rundownSession(true);faxSession(true);unsortedSession(true);icdLookupSession(true);refillAlertsSession(true);if(opening)renderKeepingDraft();}
+function unlockWorkspace(){const opening=!workspaceReady;workspaceReady=true;setOrganization(data.organization);document.body.classList.remove('drive-locked');$('.desktop').inert=storageFailed;$('#connection-required').hidden=true;$('#drive-dialog [data-close]').disabled=false;fillSettings();vitalsSession(true);documentsSession(true);medicationsSession(true);historySession(true);immunizationsSession(true);calendarSession(true);rundownSession(true);faxSession(true);expenseSession(true);unsortedSession(true);icdLookupSession(true);refillAlertsSession(true);if(opening)renderKeepingDraft();}
 $('#drive-dialog').addEventListener('cancel',event=>{if(!workspaceReady)event.preventDefault();});
 $('#drive-dialog').addEventListener('close',()=>{if(!workspaceReady&&!choosingFolder)queueMicrotask(()=>{if(!$('#drive-dialog').open&&!choosingFolder)$('#drive-dialog').showModal();});});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&workspaceReady){if(!hasDriveAccess()){lockWorkspace();readyGoogle();}else void sharedPresence.refresh();}});
@@ -809,6 +810,7 @@ initFileViewer({
   if(!file.parents?.includes(getWorkspaceFolder()))return false;
   if(meta.bhrCalendar==='1')return openCalendarFile(file);
   if(meta.bhrRundown==='1')return openRundownFile(file);
+  if(meta.bhrExpense==='1')return openExpenseFile(file);
   if(meta.bhrFaxCover==='1')return openFaxFile(file);
   return false;
  },
@@ -836,6 +838,7 @@ initUnsorted({
   renderKeepingDraft();
  }
 });
+initExpenses(value=>externalBusy('expenses',value));
 initFax({organization:()=>data.organization,busy:value=>externalBusy('fax',value)});
 initRundown({people:()=>data.people,activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('rundown',value)});
 initCalendar({people:()=>data.people.map(person=>({name:personName(person)})),activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('calendar',value)});

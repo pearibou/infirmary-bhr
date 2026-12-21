@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.66
+
+- Group Drive, JSON export and the event log under Advanced. Add Expense Reports with keyboard entry, automatic totals, a shared Drive archive and organization-branded printing.
+
 ## 0.31.65
 
 - Show readable time zone names in medication schedules, refill estimates, vital signs and trend printouts.
