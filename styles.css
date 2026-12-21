@@ -865,7 +865,8 @@ html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-p
 #expense-dialog [hidden],#advanced-menu[hidden]{display:none}
 .expense-tools{display:flex;gap:6px;flex-wrap:wrap}
 #expense-close{margin-left:auto}
-#expense-actions{justify-content:flex-end}
+#expense-actions{justify-content:flex-end;align-items:center}
+#expense-signature-option{margin:0 auto 0 0;font-size:13px;cursor:pointer}
 #expense-status{font-size:13px}
 #expense-status:empty{display:none}
 .expense-workspace{flex:1;display:grid;grid-template-columns:165px minmax(0,1fr);gap:10px;min-height:0}
@@ -876,7 +877,7 @@ html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-p
 #expense-paper{container-type:inline-size;background:white;border:1px inset #999;padding:12px}
 #expense-form{background:#eee;padding:10px;border:1px solid #bbb}
 .expense-meta,#expense-line{display:grid;gap:6px;align-items:end;grid-template-columns:1fr 1fr 170px}
-#expense-line{margin-top:14px;grid-template-columns:146px 1fr 1.7fr 1fr 90px auto}
+#expense-line{border-top:1px solid #999;padding-top:12px;margin-top:12px;grid-template-columns:146px 1fr 1.7fr 1fr 90px auto}
 #expense-reset{margin-top:6px}
 #expense-paper label{min-width:0;font-size:12px;font-weight:bold}
 #expense-paper input,#expense-paper textarea{display:block;min-width:0;width:100%;font-size:14px;padding:6px;margin-top:4px}

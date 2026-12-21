@@ -23,7 +23,7 @@ function button(text,action){
 function controls(){
  for(const control of dialog.querySelectorAll('button,input,textarea'))control.disabled=busy;
  el('actions').hidden=!selected&&!draft;
- for(const id of ['edit','delete','print'])el(id).hidden=!!draft;
+ for(const id of ['signature-option','edit','delete','print'])el(id).hidden=!!draft;
  for(const id of ['discard','save'])el(id).hidden=!draft;
 }
 async function run(work){
@@ -187,13 +187,14 @@ export function initExpenses(setBusy){
   }
  };
  el('save').onclick=save;
- el('print').onclick=()=>run(()=>printDocument({title:'Expense Report',layout:'expenses',sections:expenseSections(selected.report)}));
+ el('print').onclick=()=>run(()=>printDocument({title:'Expense Report',layout:'expenses',signature:el('signature').checked,sections:expenseSections(selected.report)}));
  dialog.oncancel=event=>{if(busy)event.preventDefault();};
 }
 export function expenseSession(ready){
  if(active===ready)return;
  active=ready;epoch++;
  if(ready)return;
+ el('signature').checked=true;
  busy=false;notify(false);selected=null;archive=[];finish();
  el('confirm').close();el('confirm').querySelector('p').textContent='';el('yes').onclick=null;
  dialog.close();document.querySelector('#window-dock [data-window="expense-dialog"]')?.remove();

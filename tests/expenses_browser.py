@@ -54,14 +54,17 @@ with sync_playwright() as p:
     def field(name):return form.locator('[name='+name+']')
     assert field('submitted').input_value()
     field('author').fill('Synthetic Author');field('department').fill('Testing')
-    def add(date,amount):
-        for key,value in zip(['date','business','description','category','amount'],[date,'Example','Paper','Office',amount]):
+    categories=field('category').evaluate('input=>Array.from(input.list.options,o=>o.value)')
+    assert {'Travel','Medical expenses','Medical supplies','Hospitality'}<=set(categories)
+    def add(date,amount,category):
+        for key,value in zip(['date','business','description','category','amount'],[date,'Example','Paper',category,amount]):
             field(key).fill(value)
         field('amount').press('Enter')
         assert field('date').evaluate('e=>e===document.activeElement')
-    add('2026-07-02','10.10');add('2026-05-01','0.20')
+    add('2026-07-02','10.10','Medical supplies');add('2026-05-01','0.20','Custom category')
     assert loc('#expense-view tbody tr').first.inner_text().startswith('05/01/2026')
     assert '$10.30' in loc('.expense-total').inner_text()
+    assert loc('#expense-line').evaluate('el=>getComputedStyle(el).borderTopStyle')=='solid'
     assert loc('#expense-line input').evaluate_all('nodes=>new Set(nodes.map(n=>n.offsetTop)).size===1'),loc('#expense-line input').evaluate_all('nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON())')
     loc('#expense-save').click()
     loc('#expense-status').filter(has_text='draft is still open').wait_for()
@@ -76,15 +79,24 @@ with sync_playwright() as p:
     paper=page.frame_locator('#bhr-print-frame')
     text=paper.locator('body').inner_text()
     assert all(s in text for s in ['Synthetic Infirmary','Synthetic Author','Beginning date','Ending date','05/01/2026','07/02/2026','$10.30']) and 'Notes' not in text,text
+    assert 'Medical supplies' in text and 'Custom category' in text
+    assert paper.locator('.expense-signature').count()==1
+    assert paper.locator('.fields').evaluate('''dl=>{
+        const [author,department,submission,start,end]=[...dl.querySelectorAll('dt')].map(d=>d.getBoundingClientRect());
+        return start.x>submission.right && start.x===end.x && start.y===author.y && end.y===department.y;
+    }''')
     assert paper.locator('tbody tr').last.evaluate('el=>getComputedStyle(el).backgroundColor')=='rgb(238, 238, 238)'
     loc('#expense-edit').click()
     loc('#expense-view button').first.click()
+    assert field('category').input_value()=='Custom category'
     field('description').fill('Synthetic long purchase description '*12)
     field('amount').fill('1.21');loc('#expense-add').click()
     loc('#expense-notes').fill('Synthetic note');loc('#expense-save').click()
     loc('#expense-status').filter(has_text='Report saved').wait_for()
     assert '$11.31' in loc('.expense-total').inner_text()
+    loc('#expense-signature').uncheck()
     loc('#expense-print').click();page.wait_for_function('window.printed===2')
+    assert not paper.locator('.expense-signature').count()
     assert 'Synthetic note' in paper.locator('body').inner_text()
     check_mobile_view(page,'#expense-dialog','#expense-paper')
     loc('#expense-edit').click()

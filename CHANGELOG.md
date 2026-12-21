@@ -1,5 +1,13 @@
 # Version history
 
+## 0.31.68
+
+- Suggest common expense categories while accepting custom entries.
+
+## 0.31.67
+
+- Separate expense entry from report details, align the printed expense period on the right and offer an optional signature line.
+
 ## 0.31.66
 
 - Group Drive, JSON export and the event log under Advanced. Add Expense Reports with keyboard entry, automatic totals, a shared Drive archive and organization-branded printing.

@@ -24,7 +24,7 @@ export function printFilenameTitle(title,person,date=new Date()){
  return [`${month}-${day}-${year}`,identity,clean(title)||'Record'].filter(Boolean).join(' - ');
 }
 
-export async function printDocument({title,person,sections,retrievedAt,subtitle='',layout='standard',onLayout,appendPages}){
+export async function printDocument({title,person,sections,retrievedAt,subtitle='',layout='standard',signature=false,onLayout,appendPages}){
  clearPrint();const stamp=generation,branding=await organizationBranding();if(stamp!==generation)throw new Error('Printing cancelled.');frame=document.createElement('iframe');const target=frame;target.id='bhr-print-frame';target.title='Print document';target.setAttribute('aria-hidden','true');target.style.cssText='position:fixed;width:720px;height:960px;left:-10000px;border:0';document.body.append(target);
  const doc=target.contentDocument;doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><title>Infirmary document</title></head><body></body></html>');doc.close();doc.title=printFilenameTitle(title,person);
  const style=el(doc,'style');style.textContent=`
@@ -49,7 +49,20 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
  `;doc.head.append(style);
  if(layout==='expenses'){
   const style=el(doc,'style');
-  style.textContent='tbody tr:nth-child(even){background:#eee;print-color-adjust:exact}th:last-child,td:last-child{text-align:right}tr{break-inside:avoid}section:nth-child(3){text-align:right}section p{white-space:pre-wrap}';
+  style.textContent=`
+   .fields{grid-template-columns:max-content minmax(0,1fr) max-content max-content;break-inside:avoid}
+   .fields dt:nth-of-type(3){grid-row:3;grid-column:1}
+   .fields dd:nth-of-type(3){grid-row:3;grid-column:2}
+   .fields dt:nth-of-type(4){grid-row:1;grid-column:3}
+   .fields dd:nth-of-type(4){grid-row:1;grid-column:4}
+   .fields dt:nth-of-type(5){grid-row:2;grid-column:3}
+   .fields dd:nth-of-type(5){grid-row:2;grid-column:4}
+   tbody tr:nth-child(even){background:#eee;print-color-adjust:exact}
+   th:last-child,td:last-child,section:nth-child(3){text-align:right}
+   section p{white-space:pre-wrap}
+   .expense-signature{break-inside:avoid;padding-top:30pt;font-size:10pt}
+   .expense-signature::after{content:"";display:inline-block;width:55%;margin-left:8pt;border-bottom:1px solid #111}
+  `;
   doc.head.append(style);
  }
  if(layout==='fax'){
@@ -92,6 +105,11 @@ export async function printDocument({title,person,sections,retrievedAt,subtitle=
   if(!person?.photo?.fileId)return;
   try{const blob=await readPersonPhoto(person.photo.fileId);if(stamp!==generation)return;photoUrl=URL.createObjectURL(blob);const image=el(doc,'img');image.className='profile-photo';image.alt='Profile photo';image.src=photoUrl;await image.decode();if(stamp===generation)identity.append(image);}catch{/* An unavailable optional photo must not prevent printing. */}
  })();
+ if(layout==='expenses'&&signature){
+  const line=el(doc,'div','Signature');
+  line.className='expense-signature';
+  doc.body.append(line);
+ }
  doc.body.append(el(doc,'p','Printed: '+new Date().toLocaleString()+(retrievedAt?' · Last retrieved: '+new Date(retrievedAt).toLocaleString():'')));doc.body.lastChild.className='stamp';
  try{
   await Promise.all([logo.decode(),photoReady]);
