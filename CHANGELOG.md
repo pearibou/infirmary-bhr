@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.69
+
+- Resume Weekly Appointments and Community Rundown drafts after verifying the same Google account and workspace in the same tab. Warn before discarding edits on logout.
+
 ## 0.31.68
 
 - Suggest common expense categories while accepting custom entries.

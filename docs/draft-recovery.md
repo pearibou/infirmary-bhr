@@ -1,12 +1,12 @@
 # BHR connection resilience and automatic draft recovery
 
-Design for future implementation. This document alone changes no application behavior.
+Phase 1 covers Weekly Appointments and Community Rundown in the same tab. Phases 2 and 3 remain proposals.
 
 ## Goal
 
 A Google authorization timeout, ordinary sync or temporary network failure should never silently discard unfinished work. Preserve editing mode, field values, focus, selection and scroll position wherever the browser permits. Keep the existing explicit Save action for committing records. Drafts must never appear in the shared chart, archive, exports or printouts as saved data.
 
-The current workspace lock clears editing sessions. Start by reviewing the lock, disconnect, logout and sync paths in app.js, Drive session handling in drive.js and the session reset functions in rundown.js and calendar.js. Distinguish a transient lock from intentional logout, access revocation and an account or workspace change.
+The workspace lock clears editing sessions after preserving the two supported editors in memory. See the lock, disconnect, logout and sync paths in app.js, Drive session handling in drive.js and the session reset functions in rundown.js and calendar.js. Distinguish a transient lock from intentional logout, access revocation and an account or workspace change.
 
 ## Phase 1 — Preserve the active session
 
@@ -20,11 +20,24 @@ Start with Community Rundown and Weekly Appointments. Protect work while the sam
 - Restore the editor directly, including caret and scroll where possible. If the remote document changed or disappeared, keep the draft and offer review or saving a separate copy. Never silently overwrite, resurrect deleted documents or duplicate entries after an uncertain save.
 - Warn before intentional logout when drafts exist. Offer to return to editing or proceed with clearing them. Keep existing logout and final-sync protections. A failed logout must not destroy work.
 
+Implementation detail: the live form is the in-memory draft. At lock, BHR retains the actual editable row nodes privately, copies the other field values and selection state, then clears the visible workspace. Restoration requires a successful authenticated sync with the original account and folder. The existing Google Identity Services token client uses an interactive account chooser. Use the reconnect button rather than opening a background popup. No new OAuth scopes or silent refresh credentials are used.
+
 Phase 1 alone cannot guarantee recovery after the browser closes or the operating system ends the tab.
 
 ## Phase 2 — Recover after reload, crash or restart
 
 Use a shared asynchronous IndexedDB draft store. Modern browsers provide it without an installation. It is local to the site origin, device and browser profile. An installed web app may have separate storage. No Google API call is needed per draft write.
+
+### Preferred Phase 2 investigation — Google Drive private application data
+
+The preferred option to evaluate is a separate random encryption key for each Google account and workspace, recovered via Google's private Drive application data folder (`appDataFolder`). Minimizing changes to the existing OAuth setup is a priority. **Do not request new scopes during Phase 1.** Phase 2 requires a separate decision before changing production consent or credentials.
+
+- Use Web Crypto authenticated encryption (AES-256-GCM), unique nonces per encryption under a key and authenticated context binding each draft to its owner, workspace, type and version. Store ciphertext and minimal recovery metadata in IndexedDB on that browser. Never put a key in the shared Infirmary-BHR folder, localStorage, logs, URLs or the repository.
+- After Google identity, workspace membership and current permissions are verified, retrieve the key from the user's private app data and hold it in memory only while authorized. Encrypt subsequent checkpoints locally without additional Drive calls per keystroke. Clear the in-memory key when locked or signed out. Never derive it from an OAuth token or public account ID.
+- Evaluate the additional `https://www.googleapis.com/auth/drive.appdata` scope and any console configuration, consent, testing-user, administrator or verification requirements in an isolated test first. Do not assume the current Drive scope covers app data. Prefer optional, incremental consent on explicit opt-in. Keep existing sign-in and Phase 1 usable if declined or unavailable. Preserve the current client ID, scopes and redirect configuration unless changes are separately approved.
+- Test first-use races, key loss, revocation, key rotation, offline start, permission removal and shared devices. Never silently replace a missing key for existing drafts. A lost key or cleared browser storage can make recovery impossible. Drive holds the key, not the draft, so recovery remains specific to the device and browser profile.
+- This protects against casual inspection of stored ciphertext. A compromised Google account, malicious same-origin script or unlocked session is outside that protection. Review the security boundary before enabling sensitive drafts. No extra installation or separate passphrase is expected if this option proves suitable.
+- Alternatives are a memory-only key (no restart recovery) or a user-supplied passphrase (additional friction and key-loss risk). If the OAuth change is impractical, retain Phase 1 and discuss alternatives before persisting data.
 
 ### Privacy and storage
 
@@ -56,6 +69,6 @@ Use synthetic records only. Test desktop, mobile and installed-app behavior. At 
 
 For persistent storage also test reload, tab termination, multiple tabs, interrupted transactions, quota failures, missing keys, expiration, failed save, attachment recovery and cleanup. Inspect storage and logs for sensitive plaintext. Document limitations and provide a short user test list at each phase.
 
-## Prompt to begin
+## Prompt for the next investigation
 
-“Read docs/draft-recovery.md and implement Phase 1 for Community Rundown and Weekly Appointments. Preserve the workspace lock and existing saved data. Test with synthetic records and tell me what to verify before Phase 2.”
+“Read docs/draft-recovery.md and assess the proposed Phase 2 appDataFolder approach, especially OAuth requirements. Report findings before changing consent, permissions or production code.”
