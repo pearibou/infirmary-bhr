@@ -784,7 +784,7 @@ button.more-actions,#drive-list button.more-actions{display:none}
 .attachment-thumb canvas{width:100%;height:100%}
 .attachment-page{display:grid;place-items:center;width:29px;height:34px;background:linear-gradient(45deg,transparent 49%,#ddd 50%) top right/9px 9px no-repeat,#fff;border:1px solid #222;box-shadow:1px 1px #777;font:bold 10px monospace}
 .attachment-item .attachment-remove{padding:1px;width:24px;min-height:25px;font-size:16px}
-button.attachment-add{padding:3px 8px;font-size:12px;min-height:26px}
+button.attachment-add,button.clinical-add{padding:3px 8px;font-size:12px;min-height:26px}
 .quick-links{margin:4px 0 0}
 #quick-edit-links,#rich-links:not(:empty){margin:6px 0}
 .note-print-row label.attachment-check{margin:0 auto 0 0;font-size:13px;display:flex;align-items:center;gap:4px}
@@ -807,7 +807,7 @@ button.attachment-add{padding:3px 8px;font-size:12px;min-height:26px}
 .attachment-context{border-top:1px solid #999;padding:9px 0}
 .attachment-context>div{background:white;padding:8px;margin:6px 0}
 html[data-interface=mobile] .attachment-row .attachment-thumb{width:46px;height:46px}
-html[data-interface=mobile] :is(.attachment-add,.attachment-remove,.attachment-popup button){min-height:38px;min-width:34px}
+html[data-interface=mobile] :is(.attachment-add,.clinical-add,.attachment-remove,.attachment-popup button){min-height:38px;min-width:34px}
 
 /* Quick Note Archive */
 .quick-more{text-align:center}
@@ -913,3 +913,33 @@ html[data-interface=mobile]{
  & #expense-dialog:not(.archive-open) .expense-workspace aside{display:none}
 }
 #expense-line :is(input,button){height:36px}
+
+/* Clinical illustration editor */
+button.clinical-add{margin-left:5px}
+dialog.illustration[open]{display:flex;flex-direction:column;gap:7px;width:min(980px,96vw);height:min(850px,96dvh);max-width:98vw;max-height:98dvh;padding:10px;overflow:auto;font-size:14px}
+.illustration .dialog-title{margin:0;padding-bottom:6px}
+.illustration .ill-row,.illustration label,.ill-palette{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
+.illustration .ill-row>label:first-child,.illustration input,.illustration small{flex:1;min-width:0}
+.illustration select{width:auto;min-width:0;max-width:100%;margin:0;padding:4px}
+.illustration input{padding:4px;font-size:15px}
+.illustration button{min-width:0;padding:4px 9px;margin:0}
+.illustration button[aria-pressed=true]{background:#222;color:white;box-shadow:inset 1px 1px 2px black}
+.illustration .ill-palette button{width:32px;height:32px;min-height:32px;min-width:32px;border-radius:50%;border:1px solid black;padding:0}
+.ill-palette button[aria-pressed=true]{outline:2px solid black;outline-offset:1px}
+.ill-options output{min-width:45px;text-align:center}
+.ill-stage{display:flex;border:1px solid #555;background:#bdbdbd;overflow:auto;min-height:210px;flex:1}
+.ill-stage canvas{display:block;flex:none;touch-action:none;margin:auto;max-width:none;background:white}
+.ill-legend{overflow:auto;max-height:145px;flex-shrink:0}
+.ill-legend:empty{display:none}
+.ill-legend b{border-radius:50%;color:white;width:24px;text-align:center;line-height:24px}
+.ill-legend .ill-row{margin-bottom:3px}
+@media(max-width:640px){
+ dialog.illustration[open]{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;gap:5px;padding:7px}
+ .illustration .ill-row{gap:4px}
+ .illustration .ill-row label{font-size:12px}
+ .illustration .ill-row button{padding:3px 6px;font-size:13px;min-height:32px}
+ .illustration .ill-palette button{min-width:30px;min-height:30px;width:30px;height:30px}
+ .illustration .ill-stage{min-height:202px}
+ .ill-legend{max-height:82px}
+ .illustration .ill-row select{font-size:14px;max-width:100%}
+}

@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.73
+
+- Add clinical illustrations to new and existing quick notes and formal notes. Include anatomical templates, numbered legends and editable PNG copies.
+
 ## 0.31.72
 
 - Restore per-person quick-note drafts after a verified same-tab reconnect and warn before discarding them at logout.
