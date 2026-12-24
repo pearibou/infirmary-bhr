@@ -802,7 +802,7 @@ $('#trash-form').onsubmit=event=>{
 $('#trash-dialog').addEventListener('close',()=>{trashTarget=undefined;$('#trash-entry-label').textContent='';});
 
 // Optional browser trial. Set false to remove both launch points.
-const webEnabled=true;
+const webEnabled=false;
 let webModule;
 if(webEnabled){
  const icon=element('button',undefined,'desktop-icon');
