@@ -801,7 +801,32 @@ $('#trash-form').onsubmit=event=>{
 };
 $('#trash-dialog').addEventListener('close',()=>{trashTarget=undefined;$('#trash-entry-label').textContent='';});
 
+// Optional browser trial. Set false to remove both launch points.
+const webEnabled=true;
+let webModule;
+if(webEnabled){
+ const icon=element('button',undefined,'desktop-icon');
+ icon.id='web-icon';icon.type='button';icon.title='Double-click to open The Web';
+ const img=element('img');img.src='icons/the-web.svg';img.alt='';
+ icon.append(img,element('span','The Web'));$('#desktop-trash').before(icon);
+ const preferences=element('button','Web bookmarks…');
+ preferences.id='web-preferences';preferences.setAttribute('role','menuitem');preferences.tabIndex=-1;
+ $('#preferences-menu').append(preferences);
+ async function launch(settings=false){
+  if(!workspaceReady||!hasDriveAccess())return;
+  const stamp=sessionEpoch;
+  try{
+   webModule=await import('./web.js?v=0.31.70');
+   if(stamp!==sessionEpoch||!workspaceReady||!hasDriveAccess())return;
+   if(settings)webModule.preferences();else webModule.openWeb();
+  }catch{toast('The Web could not start. Reload BHR and try again.');}
+ }
+ preferences.onclick=()=>{closeAppMenu();launch(true);};
+ icon.ondblclick=()=>launch();
+ icon.onkeydown=event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();launch();}};
+}
 function lockWorkspace(){
+  webModule?.clearWeb();
   preserveEditors();
   verifiedOwner=null;
   if(workspaceReady&&!hasDriveAccess()&&!sessionCleared){

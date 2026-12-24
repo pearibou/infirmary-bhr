@@ -696,3 +696,33 @@ export async function trashExpense(baseline){
   headers:{'Content-Type':'application/json',...(file.etag?{'If-Match':file.etag}:{})},body:JSON.stringify({trashed:true})});
  check();
 }
+
+// Only explicitly shared public links belong here. No tab/session data.
+export async function readWebBookmarks(){
+ requireFilesAccess();
+ const root=getWorkspaceFolder(),epoch=storageEpoch;
+ if(!root)throw Error('Connect to the workspace first.');
+ const files=await storageListing(`'${safeDriveId(root)}' in parents and trashed = false and appProperties has { key='bhrWebBookmarks' and value='1' }`);
+ if(epoch!==storageEpoch)throw Error('Workspace changed.');
+ if(files.length>1)throw Error('Multiple shared bookmark files found. Resolve the duplicates in Drive.');
+ if(!files.length)return {root,items:[]};
+ const id=safeDriveId(files[0].id);
+ const response=await api('files/'+id+'?fields=id,modifiedTime,parents,appProperties,trashed');
+ const file=await response.json();
+ if(epoch!==storageEpoch||file.trashed||!file.parents?.includes(root)||file.appProperties?.bhrWebBookmarks!=='1')throw Error('Shared bookmarks unavailable.');
+ const data=await(await api('files/'+id+'?alt=media')).json();
+ if(epoch!==storageEpoch||data.version!==1||!Array.isArray(data.items))throw Error('Cannot read shared bookmarks.');
+ return {root,id,modifiedTime:file.modifiedTime,etag:response.headers.get('etag'),items:data.items};
+}
+export async function writeWebBookmarks(items,baseline){
+ const epoch=storageEpoch,current=await readWebBookmarks();
+ if(epoch!==storageEpoch||current.root!==baseline.root||current.id!==baseline.id||current.modifiedTime!==baseline.modifiedTime||
+    JSON.stringify(current.items)!==JSON.stringify(baseline.items))throw Error('Shared bookmarks changed. Reload before saving.');
+ const metadata={name:'BHR Web Bookmarks.json',mimeType:'application/json',appProperties:{bhrWebBookmarks:'1'},...(!current.id?{parents:[current.root]}:{})};
+ const boundary='bhr_web_'+crypto.randomUUID();
+ const body=[metadata,{version:1,items}].map(value=>`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(value)}\r\n`).join('')+`--${boundary}--`;
+ const url='https://www.googleapis.com/upload/drive/v3/files'+(current.id?'/'+safeDriveId(current.id):'')+'?uploadType=multipart&fields=id';
+ const result=await driveFetch(url,{method:current.id?'PATCH':'POST',headers:{Authorization:'Bearer '+token,
+  'Content-Type':'multipart/related; boundary='+boundary,...(current.etag?{'If-Match':current.etag}:{})},body});
+ if(epoch!==storageEpoch||!result.ok)throw Error('Could not save shared bookmarks. Reload and check your Drive access.');
+}

@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.70
+
+- Trial The Web, a tabbed viewer for embeddable HTTPS pages with session and shared bookmarks.
+
 ## 0.31.69
 
 - Resume Weekly Appointments and Community Rundown drafts after verifying the same Google account and workspace in the same tab. Warn before discarding edits on logout.
