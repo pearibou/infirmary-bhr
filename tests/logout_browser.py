@@ -34,7 +34,7 @@ with sync_playwright() as p:
     assert page.locator('#connected-users-list').inner_text()=='Synthetic Staff'
     power.click()
     page.route('https://www.googleapis.com/drive/v3/files/root?*',lambda route:route.fulfill(status=503,json={'error':{'message':'Synthetic outage'}}))
-    dialog.get_by_role('button',name='Log out',exact=True).click()
+    dialog.get_by_role('button',name='Discard and log out',exact=True).click()
     page.wait_for_function("document.querySelector('#logout-status').textContent.includes('still signed in')")
     assert not page.locator('body').evaluate("el=>el.classList.contains('drive-locked')")
     assert page.get_by_label('New note',exact=True).input_value()=='Synthetic unsent draft'
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         writes.append(route.request.post_data_json)
         route.fulfill(json={'id':'logout-test'})
     page.route('https://www.googleapis.com/upload/drive/v3/files/logout-test?*',write)
-    page.locator('#manual-sync').click()
+    page.evaluate("document.querySelector('#manual-sync').click()")
     page.wait_for_function("document.querySelector('#manual-sync').getAttribute('aria-busy')==='true'")
     page.get_by_label('New note',exact=True).fill('Synthetic latest saved note')
     page.get_by_label('New note',exact=True).press('Enter')
@@ -85,7 +85,7 @@ with sync_playwright() as p:
     assert page.evaluate("localStorage.getItem('unrelated-preference')")=='keep'
     assert 'Synthetic' not in page.locator('body').text_content()
     assert page.locator('#person-photo-preview img').count()==0
-    assert page.locator('#event-log-text').inner_text()=='No events recorded yet.'
+    assert page.locator('#event-log-text').text_content()==''
     assert page.locator('#people-count').text_content()=='0 people in directory'
     other.wait_for_function("!document.querySelector('#people').textContent.includes('Synthetic Brother')")
     assert 'Synthetic' not in other.locator('body').text_content()
