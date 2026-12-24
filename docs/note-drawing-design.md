@@ -1,8 +1,8 @@
 # Drawing tools in note editors
 
-## Current scope: shared desktop sticky notes
+## Shared desktop sticky notes
 
-Implemented for sticky notes only in 0.15.0. The existing clinical quick-note and rich-text clinical-note editors do not have drawing tools.
+Sticky drawing was introduced in 0.15.0.
 
 - A small pencil/palette button opens a compact floating tools pane and stays visibly depressed while drawing mode is active.
 - Basic ink colors: black, red, blue, green and purple. Fine, medium and broad brush sizes.
@@ -15,17 +15,12 @@ Implemented for sticky notes only in 0.15.0. The existing clinical quick-note an
 - Minimized stickies occupy a strip immediately below the menu bar. Restore them by clicking. Minimization is per browser session, not a change to the shared note; it does not hide the note for other staff.
 - Clear editor strokes, canvas pixels, context menus and minimized labels on logout/disconnection. Log edit metadata without copying message text or stroke data to the Event Log.
 
-## Future note-editing contexts — discussion only
+## Clinical illustrations (0.31.73)
 
-The same compact pencil/palette interaction could later be considered for other note editors. Do not add it to those editors as part of the sticky-note work.
+Quick notes and formal notes use their existing author-only editing and attachment flows. The editor and diagrams load on demand. No new record fields or migration are needed. Staged images are private in-memory File objects until the note is saved. Unattached formal notes follow the existing UNSORTED workflow.
 
-Before extending it, decide:
+The original PNG includes the rendered illustration, description and numbered legend. An uncompressed PNG iTXt chunk stores the template and drawing data for **Start from previous…**. The loader validates the chunk and drawing commands before drawing on canvas. Reuse generates an independent file and does not move or modify the source. External editing or conversion may strip this data.
 
-- Whether drawings appear in a separate area, inline with formatted text, or as annotations. The sticky implementation uses a separate area within its editor.
-- Placement and scaling in browser printouts, including legibility and page boundaries.
-- How selection, moving drawings, erasing, redo and keyboard-accessible alternatives should work.
-- Whether stylus pressure or additional brushes are useful; current drawing uses fixed widths.
-- How clinical note author-only editing/deletion and revision records apply to drawings.
-- Storage limits and whether larger drawings should become separate private Drive attachments.
+Treat the entire PNG as private clinical data. Erasing is visual and the editable data can contain strokes underneath. Never use this tool for redaction. Template drawings are schematic location guides only. Confirm laterality, legend entries and scale independently.
 
-Clinical note permissions must remain independent from shared sticky-note permissions. Extending the feature requires a separate implementation request.
+The standard attachment print option includes the rendered image. Closing the editor without attaching or losing the session discards work still on its canvas.

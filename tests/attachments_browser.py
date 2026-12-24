@@ -233,6 +233,82 @@ with sync_playwright() as p:
     assert saved['codeStatusDocument']['fileId']=='order' and rows['order']['parents']==['home']
     assert saved['policies'][0]['documents'][0]['fileId']=='other' and rows['other']['parents']==['extra']
     assert len(uploads)==4
+    # Add an illustration to an existing quick note without replacing its links.
+    box=loc('.illustration')
+    def tool(name):box.get_by_role('button',name=name,exact=True).click()
+    def chart_note():return page.evaluate("JSON.parse(localStorage.getItem('infirmary.directory.v1')).people[0].notes[0]")
+    prior=chart_note()
+    loc('.note-pencil').click()
+    loc('#quick-edit-links .clinical-add').click()
+    assert box.get_by_label('Template',exact=True).input_value()=='Blank (freehand)'
+    # Render every template, including both sides of the paired diagrams.
+    assert box.get_by_label('Template',exact=True).evaluate('''s=>{
+        for(const opt of s.options){
+            s.value=opt.value;s.dispatchEvent(new Event('change'))
+        }
+        return s.options.length
+    }''')>=30
+    box.get_by_label('Template',exact=True).select_option('Whole body')
+    canvas=box.locator('canvas')
+    canvas.click(position={'x':120,'y':110})
+    tool('Undo');tool('Redo')
+    tool('Marker')
+    canvas.click(position={'x':135,'y':175})
+    box.get_by_label('Marker 1',exact=True).fill('Synthetic finding')
+    tool('Attach illustration')
+    box.wait_for(state='hidden')
+    assert len(uploads)==4
+    loc('#note-edit-form button[type=submit]').click()
+    loc('#note-dialog').wait_for(state='hidden')
+    note=chart_note()
+    assert note['id']==prior['id'] and note['text']==prior['text']
+    assert note['edits'][:-1]==prior['edits']
+    assert note['edits'][-1]['attachments'][:-1]==prior['edits'][-1]['attachments']
+    assert uploads[-1]['parents']==['home'] and b'Synthetic finding' in contents['upload5']
+    # Printing uses the normal PNG path, including the legend.
+    loc('.note-pencil').click()
+    loc('#note-print').click()
+    page.wait_for_function('window.printed===4')
+    assert paper.locator('canvas').count()>=2
+    loc('#note-dialog [data-close]').click()
+    assert contents['upload5'].startswith(b'\x89PNG')
+    # Copy the original into an existing formal note, editing only the copy.
+    formal=json.loads(contents['formal'])
+    loc('.chart-documents button').filter(has_text='Formal test').first.click()
+    loc('#rich-note-edit').click()
+    loc('#rich-links .clinical-add').click()
+    tool('Start from previous…')
+    loc('.attachment-popup:not(.illustration) input[type=file]').set_input_files(
+        {'name':'original.png','mimeType':'image/png','buffer':contents['upload5']})
+    assert box.get_by_label('Marker 1',exact=True).input_value()=='Synthetic finding'
+    box.get_by_label('Marker 1',exact=True).fill('Changed observation')
+    tool('Attach illustration')
+    box.wait_for(state='hidden')
+    loc('#rich-note-save').click();loc('#rich-note-edit').wait_for()
+    edited=json.loads(contents['formal'])
+    assert edited['html']==formal['html'] and edited['noteAt']==formal['noteAt']
+    assert edited['attachments'][0]['id']=='upload6' and b'Changed observation' in contents['upload6']
+    assert b'Changed observation' not in contents['upload5']
+    loc('#rich-links .attachment-thumb').click()
+    loc('#viewer-stage img').wait_for();loc('#viewer [data-close]').click()
+    loc('#rich-note-dialog [data-close]').click()
+    page.set_viewport_size({'width':375,'height':812})
+    if loc('#people').is_visible():loc('#people [data-person-id=p]').tap()
+    field.fill('Mobile test')
+    loc('.quick-links .clinical-add').tap()
+    assert box.evaluate('e=>e.scrollWidth<=e.clientWidth')
+    tool('Start from previous…')
+    copy=loc('.attachment-popup:not(.illustration)')
+    copy.locator('[data-drive]').click()
+    copy.locator('.attachment-entry').filter(has_text='Whole body').first.locator('input').check()
+    copy.locator('[data-attach]').click()
+    assert box.get_by_label('Marker 1',exact=True).input_value()=='Synthetic finding'
+    tool('Clear')
+    box.get_by_label('Template',exact=True).select_option('Blank (freehand)')
+    canvas.tap()
+    tool('Attach illustration')
+    box.wait_for(state='hidden')
+    assert loc('.quick-links .attachment-thumb').count()==1 and len(uploads)==6
     assert not errors,errors
     browser.close()
-print('PASS: pending uploads, retries, selection, rehoming, viewer, both print choices, protection and detaching')
+print('PASS: pending uploads, retries, selection, rehoming, viewer, both print choices, protection, detaching, illustration copies and legacy edits')

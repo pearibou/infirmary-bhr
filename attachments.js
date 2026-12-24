@@ -106,7 +106,28 @@ export function attachmentControls(container,files,personId,change,printBox){
   if(change){
    const add=node('button','Add attachments','attachment-add');
    add.onclick=()=>pickAttachments(files,personId,items=>{files.push(...items);update();});
-   container.append(add);
+   const draw=node('button','Add clinical illustration','clinical-add');
+   draw.onclick=async()=>{
+    draw.disabled=true;
+    const epoch=getDriveSessionEpoch(),box=popup('Clinical illustration');
+    try{
+     const {illustrate}=await import('./illustration.js?v=0.31.73');
+     if(epoch!==getDriveSessionEpoch()||!box.isConnected||!container.isConnected){box.remove();return;}
+     illustrate(box,file=>{
+      if(epoch!==getDriveSessionEpoch())throw Error('Please reconnect.');
+      files.push({local:file,name:file.name,mimeType:file.type});
+      update();
+     },open=>pickAttachments([],personId,items=>open(async()=>{
+      if(items.length!==1)throw Error();
+      return items[0].local||(await readDriveDocument(items[0])).blob;
+     }),{copy:true}));
+    }catch{
+     if(!box.isConnected)return;
+     box.append(node('p','Unable to load the illustration editor. Check your connection and retry.'));
+     const close=node('button','Close');close.onclick=()=>box.close();box.append(close);box.showModal();
+    }finally{draw.disabled=false;}
+   };
+   container.append(add,draw);
   }
   if(printBox){
    printBox.parentElement.hidden=!files.some(printable);
@@ -115,8 +136,8 @@ export function attachmentControls(container,files,personId,change,printBox){
  }
  paint();
 }
-export function pickAttachments(files,personId,change,{care=false,record=false}={}){
- const box=popup(record?(care?'Add advance care documents':'Add insurance documents'):'Add attachments'),epoch=getDriveSessionEpoch();
+export function pickAttachments(files,personId,change,{care=false,record=false,copy=false}={}){
+ const box=popup(copy?'Copy a BHR illustration':record?(care?'Add advance care documents':'Add insurance documents'):'Add attachments'),epoch=getDriveSessionEpoch();
  box.innerHTML+=`
  <div class="attachment-choices"><button type="button" data-device>Upload from device…</button>
  <input hidden type="file" multiple><button type="button" data-drive>From BHR…</button></div>
@@ -128,6 +149,10 @@ export function pickAttachments(files,personId,change,{care=false,record=false}=
   input.accept='application/pdf,image/jpeg,image/png';
   find('.attachment-choices').after(node('small','Select PDFs, JPEGs or PNGs up to 25 MB each.'));
  }
+ if(copy){
+  input.accept='image/png';input.multiple=false;
+  find('[data-attach]').textContent='Use copy';
+ }
  const chosen=new Map();
  let request=0,inbox;
  function append(items){
@@ -136,13 +161,13 @@ export function pickAttachments(files,personId,change,{care=false,record=false}=
  }
  find('[data-device]').onclick=()=>input.click();
  input.onchange=()=>{
-  if(input.files.length)append([...chosen.values(),...Array.from(input.files,f=>({local:f,name:f.name,mimeType:f.type}))]);
+  if(input.files.length)append([...(copy?[]:chosen.values()),...Array.from(input.files,f=>({local:f,name:f.name,mimeType:f.type}))]);
  };
  find('[data-cancel]').onclick=()=>box.close();
  find('[data-attach]').onclick=()=>append([...chosen.values()]);
  function count(){
   find('[data-attach]').disabled=!chosen.size;
-  status.textContent=chosen.size+' selected'+((personId||record)&&[...chosen.values()].some(f=>f.inbox)?' · UNSORTED files move to the patient folder on save.':'');
+  status.textContent=chosen.size+' selected'+(!copy&&(personId||record)&&[...chosen.values()].some(f=>f.inbox)?' · UNSORTED files move to the patient folder on save.':'');
  }
  async function load(){
   const stamp=++request,id=picker.value;
@@ -151,6 +176,7 @@ export function pickAttachments(files,personId,change,{care=false,record=false}=
    const entries=await listDriveFiles(id);
    if(!box.open||stamp!==request||epoch!==getDriveSessionEpoch())return;
    for(const file of entries){
+    if(copy&&!/\.png$/i.test(file.name))continue;
     if(file.appProperties?.bhrDesktop||file.mimeType==='application/vnd.google-apps.shortcut')continue;
     const row=node('div',undefined,'attachment-entry'),label=node('label'),check=node('input');
     check.type='checkbox';check.checked=chosen.has(file.id)||files.some(item=>item.id===file.id);
@@ -160,6 +186,10 @@ export function pickAttachments(files,personId,change,{care=false,record=false}=
      catch(error){check.disabled=true;check.title=error.message;}
     }
     check.onchange=()=>{
+     if(copy&&check.checked){
+      chosen.clear();
+      for(const other of list.querySelectorAll('input:checked'))if(other!==check)other.checked=false;
+     }
      if(check.checked)chosen.set(file.id,{...reference(file),source:id,inbox:id===inbox});
      else chosen.delete(file.id);
      count();

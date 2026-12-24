@@ -1,4 +1,4 @@
-import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.60';
+import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.73';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';
@@ -356,7 +356,7 @@ async function saveEditor(){
   if(!time||!Number.isFinite(date.getTime())){$('#rich-note-error').textContent='Enter a valid date and time.';return;}
   const html=cleanNoteHtml($('#rich-note-body').innerHTML);if(html.length>200000){$('#rich-note-error').textContent='This note is too long. Use fewer than 200,000 characters of formatted content.';return;}
   if(!$('#rich-note-body').textContent.trim()){$('#rich-note-error').textContent='Enter note text before saving.';return;}
-  const entry=editor,name=$('#rich-note-name').value.trim()||genericName(date),content={...entry.document,html,noteAt:date.toISOString(),updatedAt:new Date().toISOString()};
+  const entry=editor,name=$('#rich-note-name').value.trim()||genericName(date),content={...entry.document,html,noteAt:localDate(date)===localDate(entry.document.noteAt)?entry.document.noteAt:date.toISOString(),updatedAt:new Date().toISOString()};
   setEditorBusy(true);$('#rich-note-error').textContent='Saving directly to Google Drive…';
   try{
     await operation(async epoch=>{

@@ -1,10 +1,10 @@
 import {initExpenses,expenseSession,openExpenseFile} from './expenses.js?v=0.31.67';
-import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.60';
+import {initAttachments,clearAttachments,attachmentRow,attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.73';
 import {noteLinks,sameLinks} from './note-links.js?v=0.31.57';
 const quickDrafts=new Map();
 let quickSaving=false;
-import {viewDocument,browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.60';
-import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.60';
+import {viewDocument,browseFolder,clearViewer,initFileViewer} from './viewer.js?v=0.31.73';
+import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.73';
 import {openFaxFile,previewFaxFile,initFax,faxSession} from './fax.js?v=0.31.58';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.58';
 import {initRoster} from './roster.js?v=0.31.58';
@@ -19,7 +19,7 @@ import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1'
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
 import {clearDesktopSelection} from './desktop-selection.js?v=0.31.31';
-import {trashDesktopBatch} from './documents.js?v=0.31.60';
+import {trashDesktopBatch} from './documents.js?v=0.31.73';
 import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} from './drive.js?v=0.31.58';
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.65';
 import {changeFolderLink} from './model.js?v=0.31.58';
@@ -29,9 +29,9 @@ import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.58';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
 import {printDocument} from './printing.js?v=0.31.58';
-import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.60';
+import {initDemographics,fillAdditional,readAdditional,openDemographics,clearDemographics} from './demographics.js?v=0.31.73';
 import {initMedications,medicationsSession,openMedications} from './medications.js?v=0.31.65';
-import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.60';
+import {openClinicalFile,previewClinicalFile,initDocuments,documentsSession,refreshFiles,chartDocuments} from './documents.js?v=0.31.73';
 import {updateSessionPresence,setPresenceProvider} from './presence.js?v=0.31.1';
 import {closeAppMenu} from './app-menu.js?v=0.31.66';
 import {recordChanges,createEvent,mergeEventLogs} from './events.js?v=0.31.1';
@@ -281,7 +281,12 @@ function renderDetail(){
   const track=()=>{draft.text=input.value;if(draft.text||draft.files.length)quickDrafts.set(person.id,draft);else quickDrafts.delete(person.id);};
   input.addEventListener('input',track);
   const links=element('div',undefined,'quick-links');
-  attachmentControls(links,draft.files,person.id,track);
+  attachmentControls(links,draft.files,person.id,()=>{
+    // A sync can replace the chart while a modal attachment editor is open.
+    if(!workspaceReady||!data.people.some(p=>p.id===person.id))return;
+    track();
+    if(!links.isConnected&&person.id===selected)renderDetail();
+  });
   panel.append(form,links,element('p',getCurrentUser()?'Each note records your Google account. Newest entries appear first.':'Connect Google Drive to attribute notes to your account and enable author-only editing. Signed-out notes remain unattributed.','hint'));
   const notes=element('ol',undefined,'notes');
   for(const note of [...person.notes].sort(newestFirst).slice(0,10))notes.append(quickNoteCard(person,note));
@@ -466,7 +471,8 @@ $('#note-edit-form').onsubmit=async event=>{
   function commit(refs){
    const next=structuredClone(data),person=next.people.find(p=>p.id===personId),index=person?.notes.findIndex(n=>n.id===noteId),note=person?.notes[index];
    if(target!==noteEditTarget||JSON.stringify(note)!==baseline)throw Error('This note changed. Reopen it before editing.');
-   const updated=editNote(note,getCurrentUser(),text,new Date().toISOString(),time);
+   const originalTime=currentNoteTime(note);
+   const updated=editNote(note,getCurrentUser(),text,new Date().toISOString(),localNoteDate(originalTime)===localNoteDate(time)?originalTime:time);
    if(!sameLinks(noteLinks(note),refs))updated.edits.at(-1).attachments=refs;
    person.notes[index]=updated;
    person.updatedAt=new Date().toISOString();
