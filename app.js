@@ -504,9 +504,34 @@ function selectLinkedWorkspace(){
 
 // This owner survives a Drive 401, which clears the access token and profile.
 let verifiedOwner=null,recovery=null;
+// Keep drafts outside the locked chart until resumeEditors verifies both IDs.
+function captureQuickDrafts(){
+ if(!quickDrafts.size)return null;
+ const pending=new Map(quickDrafts);
+ const id=selected,input=$('.note-form input');
+ const visible=pending.has(id)&&!$('#records-window').hidden&&(!mobileLayout()||workspace.hasAttribute('data-chart'));
+ const front=visible&&document.activeElement===input;
+ const caret=front?[input.selectionStart,input.selectionEnd,input.selectionDirection]:null;
+ return {front,restore(){
+  const present=new Set(data.people.map(person=>person.id));
+  for(const [key,draft] of pending)if(present.has(key))quickDrafts.set(key,draft);
+  if(quickDrafts.size<pending.size)toast('A chart is no longer available. Its quick note could not be restored.');
+  if(visible&&present.has(id)){
+   selected=id;
+   openMainWindow();
+   render();
+   showChart();
+   if(caret){
+    const field=$('.note-form input');
+    field.focus();
+    field.setSelectionRange(...caret);
+   }
+  }else if(quickDrafts.has(selected))render();
+ }};
+}
 function preserveEditors(){
  if(!workspaceReady||!verifiedOwner||sessionCleared)return;
- const drafts=[captureCalendar(),captureRundown()].filter(Boolean);
+ const drafts=[captureQuickDrafts(),captureCalendar(),captureRundown()].filter(Boolean);
  if(drafts.length)recovery={...verifiedOwner,drafts};
 }
 function verifyRecovery(folder){
@@ -636,7 +661,7 @@ function disconnectWorkspace(logout=false){
 $('#disconnect').onclick=async()=>{await sharedPresence.leave();disconnectWorkspace();};
 $('#logout-power').onclick=()=>{
   if(!workspaceReady)return;
-  const drafts=calendarDraftOpen()||rundownDraftOpen();
+  const drafts=quickDrafts.size>0||calendarDraftOpen()||rundownDraftOpen();
   $('#logout-draft-warning').hidden=!drafts;
   $('#confirm-logout').textContent=drafts?'Discard and log out':'Log out';
   $('#logout-dialog').showModal();$('#logout-dialog [data-close]').focus();
@@ -702,9 +727,9 @@ async function performSync(automatic=false){
     if(connected&&hasDriveAccess()){
       verifyRecovery(getWorkspaceFolder());
       unlockWorkspace();
+      if(changed){selected=selected||[...data.people].sort(compareDirectoryPeople)[0]?.id;renderKeepingDraft();}
       resumeEditors();
     }
-    if(changed){selected=selected||[...data.people].sort(compareDirectoryPeople)[0]?.id;renderKeepingDraft();}
     $('#connection').textContent='Last synced '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});$('#drive-status').textContent='Synced. '+syncDescription(autoSyncSeconds)+'.';
     void sharedPresence.refresh();refreshFiles();return true;
   }catch(error){if(epoch!==sessionEpoch)return;$('#drive-status').textContent=error.message;$('#connection').textContent='Sync failed · local notes retained';if(!automatic)toast(error.message);}

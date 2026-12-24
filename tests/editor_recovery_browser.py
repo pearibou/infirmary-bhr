@@ -1,4 +1,5 @@
 """Same-tab recovery with synthetic Google accounts, workspace and editor data."""
+import json
 from playwright.sync_api import sync_playwright
 from browser_helpers import prepare_test_page,unlock_test_drive
 
@@ -8,6 +9,9 @@ with sync_playwright() as p:
     prepare_test_page(page)
     page.set_default_timeout(7000)
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    people=[dict(id=k,name='Resident '+k,info='',updatedAt='2026-01-01T00:00:00Z',notes=[]) for k in ['A','B']]
+    seed=json.dumps(dict(version=1,people=people))
+    page.add_init_script("if(window===top)localStorage.setItem('infirmary.directory.v1',"+json.dumps(seed)+");")
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,open_records=False)
     loc=page.locator
@@ -29,6 +33,28 @@ with sync_playwright() as p:
         assert not loc('.calendar-appointment,.rundown-text').count()
         assert loc('#calendar-name').input_value()==loc('#rundown-name').input_value()==''
         assert 'Synthetic draft' not in page.evaluate('JSON.stringify(localStorage)+JSON.stringify(sessionStorage)')
+    loc('#bhr-icon').dblclick()
+    field=loc('.note-form input')
+    for key in ('A','B'):
+        loc('#people [data-person-id='+key+']').click()
+        field.fill('Synthetic draft '+key)
+    loc('.quick-links .attachment-add').click()
+    loc('.attachment-popup:visible input[type=file]').set_input_files({'name':'draft.txt','mimeType':'text/plain','buffer':b'Synthetic'})
+    field.focus()
+    field.evaluate('e=>e.setSelectionRange(3,7)')
+    expire(timeout=True)
+    assert field.input_value()==''
+    reconnect()
+    assert field.input_value()=='Synthetic draft B'
+    assert loc('.quick-links .attachment-thumb').count()==1
+    assert field.evaluate('e=>[e.selectionStart,e.selectionEnd]')==[3,7]
+    loc('#people [data-person-id=A]').click()
+    assert field.input_value()=='Synthetic draft A'
+    assert not loc('.quick-links .attachment-thumb').count()
+    loc('#logout-power').click()
+    assert loc('#logout-draft-warning').is_visible()
+    loc('#logout-dialog [data-close]').click()
+    loc('#close-main').click()
     loc('#calendar-maker-icon').dblclick()
     loc('#calendar-new').click()
     loc('#calendar-name').fill('Synthetic draft calendar')
@@ -67,6 +93,8 @@ with sync_playwright() as p:
     denied[0]=False
     loc('#disconnect').click()
     reconnect()
+    assert field.input_value()=='Synthetic draft A'
+    assert not loc('.quick-links .attachment-thumb').count()
     assert body.locator('b').inner_text()=='Synthetic draft'
     assert body.evaluate('e=>document.activeElement===e && getSelection().anchorOffset===5')
     assert loc('#rundown-person').input_value()=='Unfinished name'
@@ -111,4 +139,4 @@ with sync_playwright() as p:
     assert loc('#resume-message').is_hidden() and not loc('.calendar-appointment,.rundown-text').count()
     assert not errors,errors
     browser.close()
-print('PASS: account/workspace gates, two drafts, selections, rich text, minimized and logout')
+print('PASS: account/workspace gates, per-person quick notes, calendar and rundown drafts, selections, rich text, minimized and logout')

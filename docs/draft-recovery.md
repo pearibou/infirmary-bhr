@@ -1,12 +1,12 @@
 # BHR connection resilience and automatic draft recovery
 
-Phase 1 covers Weekly Appointments and Community Rundown in the same tab. Phases 2 and 3 remain proposals.
+Phase 1 covers Weekly Appointments, Community Rundown and the new quick-note box on each main chart in the same tab. Phases 2 and 3 remain proposals.
 
 ## Goal
 
 A Google authorization timeout, ordinary sync or temporary network failure should never silently discard unfinished work. Preserve editing mode, field values, focus, selection and scroll position wherever the browser permits. Keep the existing explicit Save action for committing records. Drafts must never appear in the shared chart, archive, exports or printouts as saved data.
 
-The workspace lock clears editing sessions after preserving the two supported editors in memory. See the lock, disconnect, logout and sync paths in app.js, Drive session handling in drive.js and the session reset functions in rundown.js and calendar.js. Distinguish a transient lock from intentional logout, access revocation and an account or workspace change.
+The workspace lock clears editing sessions after preserving the supported editors in memory. See the lock, disconnect, logout and sync paths in app.js, Drive session handling in drive.js and the session reset functions in rundown.js and calendar.js. Distinguish a transient lock from intentional logout, access revocation and an account or workspace change.
 
 ## Phase 1 — Preserve the active session
 
@@ -21,6 +21,8 @@ Start with Community Rundown and Weekly Appointments. Protect work while the sam
 - Warn before intentional logout when drafts exist. Offer to return to editing or proceed with clearing them. Keep existing logout and final-sync protections. A failed logout must not destroy work.
 
 Implementation detail: the live form is the in-memory draft. At lock, BHR retains the actual editable row nodes privately, copies the other field values and selection state, then clears the visible workspace. Restoration requires a successful authenticated sync with the original account and folder. The existing Google Identity Services token client uses an interactive account chooser. Use the reconnect button rather than opening a background popup. No new OAuth scopes or silent refresh credentials are used.
+
+Since 0.31.72, new quick-note drafts retain text and selected attachments in tab memory by stable person ID. Reconnection restores only drafts for charts still present. Editing previously saved notes is outside this coverage.
 
 Phase 1 alone cannot guarantee recovery after the browser closes or the operating system ends the tab.
 

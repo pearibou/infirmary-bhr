@@ -8,7 +8,7 @@ Implemented in **0.19.0**. All actual measurements are protected runtime informa
 - The patient's navigation row also has **Vital Signs**, with a small stethoscope icon, and opens the same window with that person selected.
 - Observations appear newest first by measurement time, with entry time/ID as a deterministic tie-breaker.
 - Any currently connected user with the workbook's Drive/Sheets permissions can add, edit or delete observations, consistent with medication/history maintenance. Original author and entry time are retained; edits identify their editor/time. Future staff roles still require backend authorization.
-- A standalone Medications desktop app was subsequently added in 0.22.0. Read-only printable trend charts were subsequently added in 0.30.0; see [trends](vital-signs-trends-design.md). No clinical severity alerts or tabular vital-sign print view are included.
+- A standalone Medications desktop app was subsequently added in 0.22.0. Read-only printable trend charts were subsequently added in 0.30.0; see [trends](#trends). No clinical severity alerts or tabular vital-sign print view are included.
 
 ## Observation fields
 
@@ -63,3 +63,11 @@ Descriptions use the adult eye/verbal/motor responses. A component that cannot b
 ## Fresh GCS forms (0.22.0)
 
 Hidden input values reflect back to their HTML value attributes, so `form.reset()` alone retains previously selected GCS values. Reset all three values/defaults explicitly when creating a new observation and on save/cancel/session cleanup. Populate GCS only from the specific observation opened for editing. Regression coverage creates fresh entries for both the same patient and a second patient after a GCS save, then reopens the original observation to verify its stored scores are intact.
+
+## Trends
+
+Plot trends sits at the far right of the Vital Signs controls. All listed measurement choices and browser printing are available. Date boundaries use local calendar days, including DST transitions. Closed/cleared graphs leave no persistent chart files or schema changes.
+
+Estimated MAP is also available in mmHg, calculated as (systolic + 2 × diastolic) / 3 and rounded to whole mmHg to match the observation display. Each point requires both pressures from the same observation; missing pairs are omitted. Point details retain the source BP, and printouts identify the calculation as an estimate. No stored MAP column or migration is needed.
+
+BMI uses the latest available height and weight at each observation recording either measurement. Both must be available.
