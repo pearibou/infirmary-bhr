@@ -1,6 +1,6 @@
 # Future BHR ideas
 
-Discussion inventory, updated 2026-11-10. These items are not implemented or approved implementation tasks. The project supports practical care coordination and recordkeeping for small community infirmaries; keep documentation burden low.
+Discussion inventory through 0.31.72. These items are not implemented or approved implementation tasks. The project supports practical care coordination and recordkeeping for small community infirmaries; keep documentation burden low.
 
 ## Practical additions suggested
 
@@ -16,10 +16,6 @@ Discussion inventory, updated 2026-11-10. These items are not implemented or app
 - **Portable offline edition/local storage:** one application with an intentional storage choice; a self-contained executable could embed SQLite and keep attachments in a local folder. Local accounts, backups and any LAN access would need deliberate design. No offline executable or SQLite storage adapter exists yet.
 - **Drawing in clinical note editors:** sticky drawing exists; extending it to clinical notes remains discussion only. See [note drawing](note-drawing-design.md).
 - **Optional medical-history status:** previously deferred; no active/resolved status field at present.
-
-## Already implemented, not pending
-
-Manually curated Community Rundown and default resident upload folders (0.31.0; no automatic chart aggregation), read-only printable vital-sign trends (0.30.0), shared Drive presence across browsers (0.29.0), individual Google sign-in, persistent staff display names, organization branding settings, medications/refill tracking and shared in-app refill alerts, medical history with local ICD-10-CM search, immunizations/master view, vital signs/GCS, weekly appointments, clinical-note viewing/editing, sticky drawing/editing and Event Log.
 
 ## Outside the current scope
 
