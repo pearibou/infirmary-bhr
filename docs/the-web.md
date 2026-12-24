@@ -6,6 +6,6 @@ The toolbar tracks addresses launched through BHR. Links followed inside an exte
 
 Stars last for the unlocked session. Preferences → Web bookmarks… saves shared public links in the workspace. Keep names, addresses and paths free of patient information and secrets. BHR clears viewer windows on lock. Your browser may retain site data and external tabs.
 
-## Disable
+## Disabled in 0.31.71
 
-Set `const webEnabled=false;` in app.js and release with the usual app script version and service worker cache update. This removes the desktop icon and preferences entry without deleting shared links.
+To restore the trial, set `const webEnabled=true;` in app.js, restore the viewer script, stylesheet and icon to the service worker assets and bump the release and cache versions.

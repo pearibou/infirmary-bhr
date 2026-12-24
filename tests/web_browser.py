@@ -19,6 +19,7 @@ with sync_playwright() as p:
         route.fulfill(content_type='text/html',body='<input id="sample"><p>Sample</p>')
     page.route('https://*.example.test/**',site)
     page.route('https://blocked.example.test/**',lambda route:route.fulfill(content_type='text/html',headers={'Content-Security-Policy':"frame-ancestors 'none'"},body='<p>Blocked</p>'))
+    page.route('**/app.js?v=*',lambda r:r.fulfill(content_type='application/javascript',body=Path('app.js').read_text().replace('const webEnabled=false;', 'const webEnabled=true;')))
     page.goto('http://127.0.0.1:8000')
     unlock_test_drive(page,open_records=False)
     loc=page.locator
@@ -96,7 +97,7 @@ with sync_playwright() as p:
     page.evaluate("async()=>{(await import('./drive.js?v=0.31.58')).disconnect()}")
     loc('body.drive-locked').wait_for()
     assert not loc('.web-window,.web-prefs,[data-window^=web-window]').count() and not errors,errors
-    page.route('**/app.js?v=*',lambda r:r.fulfill(content_type='application/javascript',body=Path('app.js').read_text().replace('const webEnabled=true;', 'const webEnabled=false;')))
+    page.unroute('**/app.js?v=*')
     page.reload()
     loc('#drive-dialog').wait_for()
     assert not loc('#web-icon,#web-preferences').count() and not errors,errors

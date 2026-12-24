@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.71
+
+- Disable The Web and stop precaching its assets. Shared bookmarks remain intact.
+
 ## 0.31.70
 
 - Trial The Web, a tabbed viewer for embeddable HTTPS pages with session and shared bookmarks.
