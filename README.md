@@ -161,7 +161,7 @@ Both New person and Edit record accept JPEG, PNG, WebP, or GIF profile photos up
 
 Click the profile photo on the patient record (or focus it and press Enter) to view the original image in a simple window. The entire image fits proportionally without the avatar’s square crop. Close or Escape dismisses it. The viewer reuses the authenticated in-memory image and clears its image/title on close or sign-out. Missing Drive access is reported without changing sharing permissions.
 
-Choose **Add clinical illustration** beside **Add attachments** when writing a quick note or formal clinical note. Authors can also edit an earlier note. Start with **Blank (freehand)** or choose an anatomical template before drawing. Select **Marker**, tap a location and enter its observation in the legend. Use **+** and **Pan** for small areas. Choose **Attach illustration**, then save the note with its required text. Repeat for additional drawings.
+Choose **Add drawing** beside **Add attachments** when writing a quick note or formal clinical note. Authors can also edit an earlier note. Start with **Blank (freehand)** or choose an anatomical template before drawing. Select **Marker**, tap a location and enter its observation in the legend. Use **+** and **Pan** for small areas. Choose **Attach illustration**, then save the note with its required text. Repeat for additional drawings.
 
 **Start from previous…** opens an editable copy of an original BHR illustration PNG from Drive or your device. Confirm the patient and side before saving. The PNG includes private drawing data, including strokes hidden by the eraser. Never use the eraser to redact information. See [drawing and storage details](docs/note-drawing-design.md).
 

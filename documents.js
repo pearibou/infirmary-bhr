@@ -1,4 +1,4 @@
-import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.73';
+import {attachmentControls,attachmentPages,withAttachments} from './attachments.js?v=0.31.74';
 import {touchMenu} from './touch-actions.js?v=0.31.32';
 import {registerDesktopItem} from './desktop-selection.js?v=0.31.31';
 import {smallIcon} from './icons-ui.js?v=0.31.1';

@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.74
+
+- Add paperclip and crayon icons to clinical note buttons and shorten the illustration label to “Add drawing”.
+
 ## 0.31.73
 
 - Add clinical illustrations to new and existing quick notes and formal notes. Include anatomical templates, numbered legends and editable PNG copies.

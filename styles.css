@@ -784,7 +784,10 @@ button.more-actions,#drive-list button.more-actions{display:none}
 .attachment-thumb canvas{width:100%;height:100%}
 .attachment-page{display:grid;place-items:center;width:29px;height:34px;background:linear-gradient(45deg,transparent 49%,#ddd 50%) top right/9px 9px no-repeat,#fff;border:1px solid #222;box-shadow:1px 1px #777;font:bold 10px monospace}
 .attachment-item .attachment-remove{padding:1px;width:24px;min-height:25px;font-size:16px}
-button.attachment-add,button.clinical-add{padding:3px 8px;font-size:12px;min-height:26px}
+button.attachment-add,button.clinical-add{padding:3px 6px;font-size:12px;min-height:26px;white-space:nowrap}
+button.attachment-add::before,button.clinical-add::before{content:"";display:inline-block;width:17px;height:16px;vertical-align:middle;margin:-2px 4px 0 0;background:center/contain no-repeat}
+button.attachment-add::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'><path d='M15 8l-7 7a4 4 0 0 1-5.7-5.7l7-7a3 3 0 0 1 4.3 4.3L7 13.2a1.6 1.6 0 0 1-2.3-2.3l6-6' fill='none' stroke='%23232830' stroke-width='1.6' stroke-linecap='round'/></svg>")}
+button.clinical-add::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'><path d='M2 14q9-3 4 0t2 1l5-2q3-1 0 2t6-1' stroke='%23ae2024' stroke-width='1.5' fill='none'/><g stroke='%23111' stroke-width='1.3' stroke-linejoin='round' transform='rotate(-45 9 8)'><path fill='%23ec4545' d='M0 8l4-3h12v6H4z'/><path fill='%23ffbd76' d='M6 5h7v6H6z'/><path d='M8 5v6m3-6v6' stroke='%23b12428'/><path stroke='white' d='M4 6.4h9' stroke-width='.8'/></g></svg>")}
 .quick-links{margin:4px 0 0}
 #quick-edit-links,#rich-links:not(:empty){margin:6px 0}
 .note-print-row label.attachment-check{margin:0 auto 0 0;font-size:13px;display:flex;align-items:center;gap:4px}
