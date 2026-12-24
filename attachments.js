@@ -106,7 +106,7 @@ export function attachmentControls(container,files,personId,change,printBox){
   if(change){
    const add=node('button','Add attachments','attachment-add');
    add.onclick=()=>pickAttachments(files,personId,items=>{files.push(...items);update();});
-   const draw=node('button','Add clinical illustration','clinical-add');
+   const draw=node('button','Add drawing','clinical-add');
    draw.onclick=async()=>{
     draw.disabled=true;
     const epoch=getDriveSessionEpoch(),box=popup('Clinical illustration');
