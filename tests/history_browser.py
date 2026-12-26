@@ -136,36 +136,37 @@ with sync_playwright() as p:
     assert 'FY2027' in page.locator('#history-catalog-status').inner_text()
     assert 'Review the full description' in page.locator('#history-results').inner_text()
     page.locator('#history-results button').filter(has_text='I10 — Essential (primary) hypertension').click()
-    form=page.locator('#history-form');form.locator('[name=displayName]').fill('Synthetic short label');form.locator('[name=notes]').fill('Synthetic private history note')
+    form=page.locator('#history-form');form.locator('[name=displayName]').fill('Synthetic short label');form.locator('[name=onset]').fill('02-29-2024');form.locator('[name=notes]').fill('Synthetic private history note')
     lost_add[0]=True;page.locator('#history-form-save').click();page.wait_for_function("document.querySelector('#history-form-error').textContent.includes('lost')")
     assert len(entry_rows(sid))==1 and form.locator('[name=displayName]').input_value()=='Synthetic short label'
     page.locator('#history-form-save').click();page.wait_for_function("!document.querySelector('#history-form-dialog').open && !document.querySelector('#history-add').disabled")
-    row=entry_rows(sid)[0];assert row[1]=='I10' and row[2]=='Essential (primary) hypertension' and row[3]=='Synthetic short label' and row[4]=='' and 'FY2027' in row[6]
+    row=entry_rows(sid)[0];assert row[1]=='I10' and row[2]=='Essential (primary) hypertension' and row[3]=='Synthetic short label' and row[4]=='2024-02-29' and 'FY2027' in row[6]
     assert len(entry_rows(sid))==1
     assert 'Synthetic private history note' not in page.evaluate("localStorage.getItem('infirmary.directory.v1')")
     assert not any('hypertension' in url.lower() or 'Synthetic%20short' in url for url in traffic)
     card=page.locator('.history-entry').filter(has_text='Synthetic short label')
     check_mobile_card(page,card,'I10')
+    assert '02-29-2024' in card.inner_text()
     assert card.locator('h3').inner_text()=='I10 — Synthetic short label'
     assert 'Courier' in card.locator('.diagnosis-code').evaluate('el=>getComputedStyle(el).fontFamily')
     assert card.locator('small').count()==0 and 'FY2026' not in card.inner_text()
     assert page.locator('#history-add .diagnosis-plus').inner_text()=='+' and page.locator('#history-print svg').count()==1
-    print_routes=[];release_logo=[False]
-    def logo(route):
-        if release_logo[0]:route.fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
-        else:print_routes.append(route)
-    page.route('**/icons/icon-512.png',logo);page.locator('#history-print').click()
-    page.wait_for_function("document.querySelector('#bhr-print-frame')?.contentDocument?.body?.textContent.includes('Synthetic short label')")
-    page.evaluate("window.printCalls=0;document.querySelector('#bhr-print-frame').contentWindow.print=()=>window.printCalls++")
-    page.wait_for_timeout(100);release_logo[0]=True
-    while print_routes:print_routes.pop().fulfill(content_type='image/png',body=Path('icons/icon-512.png').read_bytes())
+    # Install the print spy before the frame loads, even with a cached logo.
+    page.evaluate("""()=>{const append=Element.prototype.append;window.printCalls=0;
+        Element.prototype.append=function(...nodes){
+            append.apply(this,nodes);
+            for(const node of nodes)if(node.id==='bhr-print-frame')node.contentWindow.print=()=>window.printCalls++;
+        };
+    }""")
+    page.locator('#history-print').click()
     page.wait_for_function('window.printCalls===1')
     assert page.frame_locator('#bhr-print-frame').locator('thead tr').count()==1
     assert 'Courier' in page.frame_locator('#bhr-print-frame').locator('tbody td').first.evaluate('el=>getComputedStyle(el).fontFamily')
+    assert '02-29-2024' in page.frame_locator('#bhr-print-frame').locator('body').inner_text()
     assert 'FY2026' not in page.frame_locator('#bhr-print-frame').locator('body').inner_text()
-    page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))");page.unroute('**/icons/icon-512.png');page.wait_for_function("!document.querySelector('#history-print').disabled")
+    page.evaluate("document.querySelector('#bhr-print-frame').contentWindow.dispatchEvent(new Event('afterprint'))");page.wait_for_function("!document.querySelector('#history-print').disabled")
     disabled_api[0]=True;page.locator('#history-print').click();page.wait_for_function("document.querySelector('#history-status').textContent.startsWith('Could not print:')");assert page.locator('#bhr-print-frame').count()==0;disabled_api[0]=False
-    card=page.locator('.history-entry').filter(has_text='Synthetic short label');card.get_by_role('button',name='Edit…',exact=True).click();form.locator('[name=onset]').fill('2020-02-30');page.locator('#history-form-save').click();assert 'Onset must' in page.locator('#history-form-error').inner_text()
+    card=page.locator('.history-entry').filter(has_text='Synthetic short label');card.get_by_role('button',name='Edit…',exact=True).click();assert form.locator('[name=onset]').input_value()=='02-29-2024';form.locator('[name=onset]').fill('02-30-2020');page.locator('#history-form-save').click();assert 'Onset must' in page.locator('#history-form-error').inner_text()
     form.locator('[name=onset]').fill('2020-02');entry_rows(sid)[0][5]='Externally changed synthetic note';page.locator('#history-form-save').click();page.wait_for_function("document.querySelector('#history-form-error').textContent.includes('changed')")
     assert form.locator('[name=onset]').input_value()=='2020-02'
     page.locator('#history-form-cancel').click();page.locator('#history-refresh').click();page.wait_for_function("!document.querySelector('#history-add').disabled")

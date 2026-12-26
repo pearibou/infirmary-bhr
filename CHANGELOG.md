@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.75
+
+- Label both arm diagrams, number permanent teeth using the Universal system and show complete medical history onset dates as MM-DD-YYYY.
+
 ## 0.31.74
 
 - Add paperclip and crayon icons to clinical note buttons and shorten the illustration label to “Add drawing”.

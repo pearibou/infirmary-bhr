@@ -111,7 +111,7 @@ export function attachmentControls(container,files,personId,change,printBox){
     draw.disabled=true;
     const epoch=getDriveSessionEpoch(),box=popup('Clinical illustration');
     try{
-     const {illustrate}=await import('./illustration.js?v=0.31.73');
+     const {illustrate}=await import('./illustration.js?v=0.31.75');
      if(epoch!==getDriveSessionEpoch()||!box.isConnected||!container.isConnected){box.remove();return;}
      illustrate(box,file=>{
       if(epoch!==getDriveSessionEpoch())throw Error('Please reconnect.');
