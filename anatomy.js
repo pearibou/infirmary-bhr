@@ -118,8 +118,17 @@ function figure(c,name,view,panelWidth){
   oval(100,220,90,64);oval(100,220,75,48);path('M34 196Q100 218 166 196 M39 248Q100 202 161 248');
  }else{
   fit(10,125,180,190);
-  if(view==='Lower arch'){c.translate(0,440);c.scale(1,-1);}
-  both(()=>{for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/16;oval(100-74*Math.sin(a),293-150*Math.cos(a),7+i*.5,8+i*.65);}});
+  // Universal permanent dentition, patient right on viewer left.
+  // Keep the original oval positions so copied annotations stay aligned.
+  const upper=view==='Upper arch';
+  c.fillStyle='#65727a';c.font='7px sans-serif';c.textBaseline='middle';
+  for(const right of [true,false])for(let i=0;i<8;i++){
+   const a=(i+.5)*Math.PI/16,dx=(right?-1:1)*Math.sin(a),dy=Math.cos(a);
+   const y=upper?293:147,sign=upper?-1:1;
+   oval(100+74*dx,y+sign*150*dy,7+i*.5,8+i*.65);
+   const number=upper?(right?8-i:9+i):(right?25+i:24-i);
+   c.fillText(String(number),100+92*dx,y+sign*168*dy);
+  }
  }
 }
 export function anatomy(c,name){
@@ -127,7 +136,9 @@ export function anatomy(c,name){
  panels.forEach((view,i)=>{
   c.save();c.translate(width*i,0);
   c.fillStyle='#526069';c.font='bold 19px sans-serif';c.textAlign='center';
-  c.fillText(name==='Whole body'?['LEFT','FRONT','BACK','RIGHT'][i]:view,width/2,581);
+  const armLabel=['Ventral (Anterior)','Dorsal (Posterior)'][i];
+  const label=name==='Whole body'?['LEFT','FRONT','BACK','RIGHT'][i]:name.endsWith(' arm')&&armLabel?armLabel:view;
+  c.fillText(label,width/2,581);
   const paired=/^(Left|Right) /.test(name);
   if(paired)c.fillText(name.split(' ')[0],width/2,33);
   else if(!view.includes('profile')){

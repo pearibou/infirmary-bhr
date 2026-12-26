@@ -1,4 +1,4 @@
-import {templates,views,anatomy} from './anatomy.js?v=0.31.73';
+import {templates,views,anatomy} from './anatomy.js?v=0.31.75';
 
 const W=960,H=600,tools=['Pencil','Shade','Ellipse','Arrow','Text','Marker','Eraser','Pan'];
 const colors={Red:'#b52331',Blue:'#1455aa',Green:'#167144',Purple:'#74339b',Orange:'#c15502',Black:'#161616'};
