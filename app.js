@@ -7,14 +7,14 @@ import {viewDocument,browseFolder,clearViewer,initFileViewer} from './viewer.js?
 import {initUnsorted,unsortedSession} from './unsorted.js?v=0.31.75';
 import {openFaxFile,previewFaxFile,initFax,faxSession} from './fax.js?v=0.31.58';
 import {validateCodeStatusFile} from './code-status-print.js?v=0.31.58';
-import {initRoster} from './roster.js?v=0.31.58';
+import {initRoster} from './roster.js?v=0.31.76';
 import {icdLookupSession} from './icd-lookup.js?v=0.31.49';
-import {openRundownFile,previewRundownFile,initRundown,captureRundown,rundownDraftOpen,rundownSession} from './rundown.js?v=0.31.69';
+import {openRundownFile,previewRundownFile,initRundown,captureRundown,rundownDraftOpen,rundownSession} from './rundown.js?v=0.31.76';
 import {createSharedPresence} from './shared-presence.js?v=0.31.58';
 import {initImmunizations,immunizationsSession,openImmunizations} from './immunizations.js?v=0.31.58';
 import {initOrganization,setOrganization,clearOrganization} from './organization.js?v=0.31.58';
 import {loadSyncInterval,validSyncInterval,syncDescription,SYNC_PREFERENCE_KEY} from './sync-preferences.js?v=0.31.1';
-import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.65';
+import {initRefillAlerts,refillAlertsSession,refillAlertsDirectoryChanged,refreshRefillAlerts} from './refill-alerts.js?v=0.31.76';
 import {mergeAlertEvents,alertSettings} from './refill-alerts-model.js?v=0.31.1';
 import {initAccountMenu,updateAccountMenu} from './account-menu.js?v=0.31.1';
 import {calendarSymbol} from './calendar-symbols.js?v=0.31.1';
@@ -24,7 +24,7 @@ import {hasStaffProfile,loadStaffProfile,saveStaffProfile,useSharedWorkspace} fr
 import {initVitals,vitalsSession,openVitals,chartVitalSummary} from './vitals.js?v=0.31.65';
 import {changeFolderLink} from './model.js?v=0.31.58';
 import {openMainWindow,closeMainWindow,showWindow,updateWindowTitle} from './windows.js?v=0.31.31';
-import {openCalendarFile,previewCalendarFile,initCalendar,captureCalendar,calendarDraftOpen,calendarSession} from './calendar.js?v=0.31.69';
+import {openCalendarFile,previewCalendarFile,initCalendar,captureCalendar,calendarDraftOpen,calendarSession} from './calendar.js?v=0.31.76';
 import {initBackground} from './background.js?v=0.31.1';
 import {initHistory,historySession,openHistory} from './history.js?v=0.31.75';
 import {smallIcon,decoratePrintButtons} from './icons-ui.js?v=0.31.1';
@@ -44,8 +44,8 @@ import {prepareGoogle,authorize,syncDirectory,ensureWorkspaceFolder,getWorkspace
 const $=s=>document.querySelector(s),KEY='infirmary.directory.v1',LOGOUT_KEY='infirmary.logout';
 const sharedPresence=createSharedPresence();setPresenceProvider(sharedPresence);
 let bulkTargets=[],bulkBusy=false;
-let data=emptyDirectory(),selected,storageFailed=false,editPersonId=null,personSaveBusy=false,photoPreviewUrl,noteEditTarget,workspaceReady=false,choosingFolder=false,deceasedCollapsed=false,sessionEpoch=0,sessionCleared=false;
-try{deceasedCollapsed=localStorage.getItem('infirmary.deceasedCollapsed')==='true';}catch{}
+let data=emptyDirectory(),selected,storageFailed=false,editPersonId=null,personSaveBusy=false,photoPreviewUrl,noteEditTarget,workspaceReady=false,choosingFolder=false,deceasedCollapsed=false,prospectiveCollapsed=false,sessionEpoch=0,sessionCleared=false;
+try{prospectiveCollapsed=localStorage.getItem('infirmary.prospectiveCollapsed')==='true';deceasedCollapsed=localStorage.getItem('infirmary.deceasedCollapsed')==='true';}catch{}
 const photoUrls=new Map();let photoGeneration=0,photoViewerRequest=0;
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').hidden=true,6000);}
 try{const stored=localStorage.getItem(KEY);if(stored)data=validateDirectory(JSON.parse(stored));}catch{storageFailed=true;toast('Stored data could not be read. Existing storage has been preserved; reload after resolving the problem.');}
@@ -84,14 +84,26 @@ function renderDirectory(){
   const offset=directoryList.scrollTop;
   const query=$('#search').value.toLowerCase();const people=data.people.filter(p=>[personName(p),p.firstName,p.middleName,p.lastName,p.preferredName,p.name].filter(Boolean).join(' ').toLowerCase().includes(query)).sort(compareDirectoryPeople);
   $('#people').replaceChildren();
-  let deceasedSection=false;const deceasedCount=people.filter(person=>person.deceased).length;
+  let previousGroup='';
   for(const p of people){
-    if(p.deceased&&!deceasedSection){
-      deceasedSection=true;const divider=element('button',`${deceasedCollapsed?'▸':'▾'} Deceased (${deceasedCount})`,'directory-divider');divider.type='button';divider.setAttribute('aria-expanded',String(!deceasedCollapsed));divider.setAttribute('aria-label',deceasedCollapsed?'Show deceased people':'Hide deceased people');
-      divider.onclick=()=>{deceasedCollapsed=!deceasedCollapsed;try{localStorage.setItem('infirmary.deceasedCollapsed',String(deceasedCollapsed));}catch{}renderKeepingDraft();$('#people .directory-divider')?.focus();};$('#people').append(divider);
+    const group=p.deceased?'deceased':p.prospective?'prospective':'';
+    const collapsed=group==='deceased'?deceasedCollapsed:prospectiveCollapsed;
+    if(group&&group!==previousGroup){
+      previousGroup=group;
+      const deceased=group==='deceased';
+      const count=people.filter(person=>deceased?person.deceased:person.prospective&&!person.deceased).length;
+      const divider=element('button',(collapsed?'▸ ':'▾ ')+(deceased?'Deceased':'Prospective')+' ('+count+')','directory-divider '+group+'-divider');
+      divider.type='button';divider.setAttribute('aria-expanded',String(!collapsed));
+      divider.setAttribute('aria-label',(collapsed?'Show ':'Hide ')+group+' people');
+      divider.onclick=()=>{
+        if(deceased)deceasedCollapsed=!collapsed;else prospectiveCollapsed=!collapsed;
+        try{localStorage.setItem('infirmary.'+group+'Collapsed',String(!collapsed));}catch{}
+        renderKeepingDraft();$('#people .'+group+'-divider')?.focus();
+      };
+      $('#people').append(divider);
     }
-    if(p.deceased&&deceasedCollapsed)continue;
-    const button=element('button',undefined,'person'+(selected===p.id?' selected':''));button.type='button';button.dataset.personId=p.id;button.setAttribute('aria-pressed',String(selected===p.id));button.append(element('strong',personName(p)));const fullName=[p.firstName,p.middleName,p.lastName].filter(Boolean).join(' ');if(fullName && fullName!==personName(p))button.append(element('span',fullName));button.onclick=()=>selectPerson(p.id);makeTrashable(button,{personId:p.id});const row=element('div',undefined,'person-row'+(p.deceased?' deceased-row':'')),edit=element('button','✎','record-pencil');edit.type='button';edit.title='Edit record';edit.setAttribute('aria-label','Edit record for '+personName(p));edit.onclick=()=>openPerson(p.id);row.append(button,edit);$('#people').append(row);
+    if(group&&collapsed)continue;
+    const button=element('button',undefined,'person'+(selected===p.id?' selected':''));button.type='button';button.dataset.personId=p.id;button.setAttribute('aria-pressed',String(selected===p.id));button.append(element('strong',personName(p)));const fullName=[p.firstName,p.middleName,p.lastName].filter(Boolean).join(' ');if(fullName && fullName!==personName(p))button.append(element('span',fullName));button.onclick=()=>selectPerson(p.id);makeTrashable(button,{personId:p.id});const row=element('div',undefined,'person-row'+(group?' '+group+'-row':'')),edit=element('button','✎','record-pencil');edit.type='button';edit.title='Edit record';edit.setAttribute('aria-label','Edit record for '+personName(p));edit.onclick=()=>openPerson(p.id);row.append(button,edit);$('#people').append(row);
   }
   if(!people.length)$('#people').append(element('p',query?'No matching people.':'Your directory is empty.','empty'));
   $('#people-count').textContent=`${data.people.length} ${data.people.length===1?'person':'people'} in directory`;
@@ -243,6 +255,7 @@ function renderDetail(){
   if(!person){const blank=element('div',undefined,'empty');blank.append(element('div','▤','empty-icon'),element('h2','A place for everyday care'),element('p','Add a person to begin, or connect Google Drive to pull an existing directory.'));panel.append(blank);return;}
   const header=element('div',undefined,'person-header'),title=element('div'),avatar=makeAvatar(person);
   title.append(element('div','PERSON RECORD','eyebrow'),element('h2',personName(person)));
+  if(person.prospective&&!person.deceased)title.append(element('div','Prospective resident','prospective-label'));
   const editRecord=element('button','✎','record-pencil');editRecord.type='button';editRecord.title='Edit record';editRecord.setAttribute('aria-label','Edit this record');editRecord.onclick=()=>openPerson(person.id);
   const avatarGroup=element('div',undefined,'avatar-group');avatarGroup.append(avatar);if(person.deceased)avatarGroup.append(makeCrucifix());
   const recordActions=element('div',undefined,'record-actions'),upload=element('button','Upload file…');upload.type='button';upload.onclick=()=>openUpload(person.id);recordActions.append(editRecord,upload);header.append(avatarGroup,title,recordActions);panel.append(header);
@@ -327,7 +340,7 @@ $('#search').oninput=()=>{
 };
 $('#add-person').onclick=()=>openPerson();
 let recordBaseline,draftPersonId;
-const recordFields=person=>JSON.stringify(Object.fromEntries(['firstName','middleName','lastName','preferredName','name','birthDate','info','allergies','noKnownAllergies','deceased','deathDate','photo','demographics'].map(key=>[key,person[key]])));
+const recordFields=person=>JSON.stringify(Object.fromEntries(['firstName','middleName','lastName','preferredName','name','birthDate','info','allergies','noKnownAllergies','prospective','deceased','deathDate','photo','demographics'].map(key=>[key,person[key]])));
 function openPerson(id=null){
   if(personSaveBusy){if(!$('#person-dialog').open)$('#person-dialog').showModal();return;}
   editPersonId=id;draftPersonId=id||crypto.randomUUID();const person=data.people.find(p=>p.id===id),form=$('#person-form');form.reset();clearPhotoPreview();
@@ -338,13 +351,14 @@ function openPerson(id=null){
   for(const part of ['Month','Day','Year'])form.elements.namedItem('birth'+part).value=person?.birthDate?.[part.toLowerCase()]||'';
   const death=deathDateParts(person?.deathDate);for(const part of ['Month','Day','Year'])form.elements.namedItem('death'+part).value=death[part.toLowerCase()];
   $('#person-no-known-allergies').checked=Boolean(person?.noKnownAllergies);updateAllergyFields();
+  form.elements.residentStatus.value=person?.prospective?'prospective':'current';
   $('#person-deceased').checked=Boolean(person?.deceased);updateDeathFields();
   showPhotoPreview(person);
   if(!$('#person-dialog').open)$('#person-dialog').showModal();form.elements.namedItem('lastName').focus();
 }
 function updateAllergyFields(){const checked=$('#person-no-known-allergies').checked;$('#allergy-fields').disabled=checked;}
 $('#person-no-known-allergies').onchange=updateAllergyFields;
-function updateDeathFields(){const enabled=$('#person-deceased').checked;$('#death-fields').disabled=!enabled;$('#death-fields').classList.toggle('enabled',enabled);}
+function updateDeathFields(){const enabled=$('#person-deceased').checked;$('#resident-status').disabled=enabled;$('#death-fields').disabled=!enabled;$('#death-fields').classList.toggle('enabled',enabled);}
 $('#person-deceased').onchange=updateDeathFields;
 function clearPhotoPreview(){if(photoPreviewUrl)URL.revokeObjectURL(photoPreviewUrl);photoPreviewUrl=undefined;delete $('#person-photo-preview').dataset.photoFile;$('#person-photo-preview').replaceChildren();}
 function showPhotoPreview(person){const preview=$('#person-photo-preview');preview.textContent=person?initials(person):'＋';if(person?.photo)displayPhoto(preview,person);}
@@ -355,6 +369,7 @@ $('#person-form').onsubmit=async event=>{
   event.preventDefault();if(personSaveBusy)return;
   const form=new FormData(event.target),firstName=form.get('firstName').trim(),middleName=form.get('middleName').trim(),lastName=form.get('lastName').trim(),preferredName=form.get('preferredName').trim();
   const birthDate={month:form.get('birthMonth'),day:form.get('birthDay'),year:form.get('birthYear')},deceased=form.get('deceased')==='on',deathDate=deceased?{month:form.get('deathMonth'),day:form.get('deathDay'),year:form.get('deathYear')}:'';
+  const prospective=$('#person-form').elements.residentStatus.value==='prospective';
   const uploads=[];
   let demographics;try{demographics=readAdditional(uploads);for(const {entry,care} of uploads)if(care&&entry.file)validateCodeStatusFile(entry.file);}catch(error){$('#person-error').textContent=error.message;return;}
   const fields={demographics,firstName,middleName,lastName,preferredName,birthDate,deceased,deathDate,info:form.get('info').trim(),allergies:(form.get('allergies')||'').trim(),noKnownAllergies:form.get('noKnownAllergies')==='on'};
@@ -406,7 +421,9 @@ $('#person-form').onsubmit=async event=>{
       const next=structuredClone(data);person=next.people.find(p=>p.id===id);
       if(editPersonId&&!person)throw new Error('This record was deleted during the upload. Uploaded files remain in Drive.');
       if(person&&recordFields(person)!==recordBaseline)throw new Error('This record changed during the upload. Uploaded files remain in Drive. Reopen the record before saving details.');
-      const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};updated.name=personName({...updated,name:''});if(managedFolder)linkResidentFolder(updated,managedFolder);
+      const updated={...(person||{id,notes:[],driveFolders:[]}),...fields,updatedAt:new Date().toISOString(),...(photo?{photo}:{})};
+      if(prospective)updated.prospective=true;else delete updated.prospective;
+      updated.name=personName({...updated,name:''});if(managedFolder)linkResidentFolder(updated,managedFolder);
       if(person)next.people[next.people.findIndex(p=>p.id===id)]=updated;else next.people.push(updated);
       if(!save(next))throw Error('Could not save this record.');
       const editingSame=selected===id;
@@ -950,9 +967,9 @@ initUnsorted({
 initExpenses(value=>externalBusy('expenses',value));
 initFax({organization:()=>data.organization,busy:value=>externalBusy('fax',value)});
 initRundown({people:()=>data.people,activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('rundown',value)});
-initCalendar({people:()=>data.people.map(person=>({name:personName(person)})),activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('calendar',value)});
+initCalendar({people:()=>data.people.map(person=>({name:personName(person),prospective:person.prospective&&!person.deceased})),activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('calendar',value)});
 initBackground();decoratePrintButtons();
-initDocuments({closeDesktopMenu,person:id=>data.people.find(person=>person.id===id),people:()=>[...data.people].sort(compareDirectoryPeople).map(person=>({id:person.id,name:personName(person),deceased:Boolean(person.deceased)})),activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('documents',value),chartChanged:()=>renderKeepingDraft()});
+initDocuments({closeDesktopMenu,person:id=>data.people.find(person=>person.id===id),people:()=>[...data.people].sort(compareDirectoryPeople).map(person=>({id:person.id,name:personName(person)+(person.prospective&&!person.deceased?' (Prospective)':''),deceased:Boolean(person.deceased)})),activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('documents',value),chartChanged:()=>renderKeepingDraft()});
 initDemographics({person:id=>workspaceReady?data.people.find(person=>person.id===id):null,personName,activity:(...args)=>{appendActivity(...args);runSync();}});
 initVitals({people:()=>data.people,personName,activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('vitals',value),link:(id,link)=>{const next=structuredClone(data),p=next.people.find(p=>p.id===id);if(!p)throw new Error('This person was removed.');p.vitalsSheet=link;p.updatedAt=new Date(Math.max(Date.now(),Date.parse(p.updatedAt)+1)).toISOString();if(!save(next))throw new Error('The vital signs sheet exists, but its directory link could not be saved. Retry after resolving storage.');renderKeepingDraft();runSync();}});
 initHistory({people:()=>data.people,personName,activity:(...args)=>{appendActivity(...args);runSync();},busy:value=>externalBusy('history',value),notice:toast,link:(id,link)=>{const next=structuredClone(data),person=next.people.find(person=>person.id===id);if(!person)throw new Error('This person was removed.');person.historySheet=link;person.updatedAt=new Date(Math.max(Date.now(),Date.parse(person.updatedAt)+1)).toISOString();if(!save(next))throw new Error('The history sheet exists, but its directory link could not be saved. Retry after resolving storage.');renderKeepingDraft();runSync();}});

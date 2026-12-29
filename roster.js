@@ -28,7 +28,7 @@ export function initRoster(getPeople,canOpen){
   let order=Object.keys(labels),sort='name',direction=1,dragged,printing=false;
   function rows(){
     const today=new Date();
-    return getPeople().filter(person=>!person.deceased).map(person=>rosterRow(person,today)).sort((a,b)=>{
+    return getPeople().filter(person=>!person.deceased&&!person.prospective).map(person=>rosterRow(person,today)).sort((a,b)=>{
       const key=sort==='dob'?'birthKey':sort;
       const left=a[key],right=b[key];
       const missing=value=>value===null||value==='';
@@ -99,7 +99,7 @@ export function initRoster(getPeople,canOpen){
     if(!list.length){
       const empty=body.insertRow().insertCell();
       empty.colSpan=order.length;
-      empty.textContent='No living patients in the roster.';
+      empty.textContent='No current residents in the roster.';
     }
     dialog.querySelector('#roster-print').disabled=!list.length;
   }
