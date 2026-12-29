@@ -25,6 +25,7 @@ export function validateDirectory(data) {
   for(const p of data.people){
     if(!p || typeof p.id!=='string' || !p.id || ids.has(p.id) || typeof p.name!=='string' || !p.name.trim() || (p.room!==undefined && typeof p.room!=='string') || typeof p.info!=='string' || !Array.isArray(p.notes) || !validDate(p.updatedAt)) throw new Error('Invalid person in directory.');
     for(const field of ['firstName','middleName','lastName','preferredName'])if(p[field]!==undefined && typeof p[field]!=='string')throw new Error('Invalid name field.');
+    if(p.prospective!==undefined&&typeof p.prospective!=='boolean')throw new Error('Invalid prospective status.');
     if(p.allergies!==undefined&&(typeof p.allergies!=='string'||p.allergies.length>2000))throw new Error('Invalid allergies field.');
     if(p.noKnownAllergies!==undefined&&typeof p.noKnownAllergies!=='boolean')throw new Error('Invalid no-known-allergies field.');
     if(p.demographics!==undefined)validateDemographics(p.demographics);
@@ -100,7 +101,7 @@ export function personSelectionLabel(person){
  const compact=value=>String(value||'').replace(/\s+/g,' ').trim();
  const preferred=compact(personName(person)),full=compact([person.firstName,person.middleName,person.lastName].filter(Boolean).join(' '))||compact(person.name);
  const birth=person.birthDate||{},dob=[birth.month?String(birth.month).padStart(2,'0'):'—',birth.day?String(birth.day).padStart(2,'0'):'—',birth.year?String(birth.year).padStart(4,'0'):'—'].join('/');
- return preferred+(full&&full!==preferred?' — '+full:'')+' · DOB: '+dob+(person.deceased?' (Deceased)':'');
+ return preferred+(full&&full!==preferred?' — '+full:'')+' · DOB: '+dob+(person.deceased?' (Deceased)':person.prospective?' (Prospective)':'');
 }
 export function birthDateError(birth={}){
   const {month='',day='',year=''}=birth;
@@ -222,8 +223,9 @@ export function deleteDirectoryEntry(directory,target,user=null){
 }
 
 const directoryCollator=new Intl.Collator(undefined,{sensitivity:'base'});
+const directoryRank=p=>p.deceased?2:p.prospective?1:0;
 export function compareDirectoryPeople(a,b){
-  return Number(Boolean(a.deceased))-Number(Boolean(b.deceased))
+  return directoryRank(a)-directoryRank(b)
     ||directoryCollator.compare(a.lastName?.trim()||personName(a),b.lastName?.trim()||personName(b))
     ||directoryCollator.compare(a.firstName?.trim()||personName(a),b.firstName?.trim()||personName(b))
     ||a.id.localeCompare(b.id);

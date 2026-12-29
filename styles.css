@@ -946,3 +946,12 @@ dialog.illustration[open]{display:flex;flex-direction:column;gap:7px;width:min(9
  .ill-legend{max-height:82px}
  .illustration .ill-row select{font-size:14px;max-width:100%}
 }
+
+#resident-status{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:6px 10px 9px;margin:8px 0;min-width:0}
+#resident-status .check-label{margin:0;font-weight:normal}
+#resident-status:disabled{color:#666}
+.directory-divider.prospective-divider{background:#d6e6fa;color:#173e70;border-top-color:#315f94}
+.prospective-row{background:#edf5ff;border-bottom-color:#b9cde5}
+.prospective-row .person,.prospective-row .record-pencil,.prospective-label{color:#164d89}
+.prospective-row .person.selected{color:white;background:#285a92}
+.prospective-label{font-size:13px;font-weight:bold;margin-top:3px}

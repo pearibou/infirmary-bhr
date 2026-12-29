@@ -8,6 +8,7 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
     people=[{'id':key,'name':'Brother Synthetic John','preferredName':'Brother Synthetic John','firstName':'John','lastName':surname,'birthDate':{'month':'1','day':day,'year':'1940'},'info':'','notes':[],'updatedAt':'2026-01-01T00:00:00Z'} for key,surname,day in [('synthetic-a','Example A','2'),('synthetic-b','Example B','3')]]
     people.append({'id':'synthetic-deceased','name':'Synthetic Departed','deceased':True,'info':'','notes':[],'updatedAt':'2026-01-01T00:00:00Z'})
+    people.append({**people[0],'id':'pending','prospective':True})
     seed={'version':1,'people':people}
     page.add_init_script("localStorage.setItem('infirmary.directory.v1',"+json.dumps(json.dumps(seed))+");")
     page.route('https://www.googleapis.com/drive/v3/files?*',lambda route:route.fulfill(json={'files':[]}))
@@ -19,6 +20,7 @@ with sync_playwright() as p:
         assert picker.locator('option[value=synthetic-a]').text_content()=='Brother Synthetic John — John Example A · DOB: 01/02/1940'
         assert picker.locator('option[value=synthetic-b]').text_content()=='Brother Synthetic John — John Example B · DOB: 01/03/1940'
         assert picker.locator('optgroup[label=Deceased] option').text_content()=='Synthetic Departed · DOB: —/—/— (Deceased)'
+        assert picker.locator('option[value=pending]').text_content().endswith(' (Prospective)')
         assert all('\n' not in text for text in picker.locator('option').all_text_contents())
         picker.select_option('synthetic-b');page.wait_for_function('(id)=>!document.getElementById(id).disabled',arg=select)
         assert picker.input_value()=='synthetic-b'

@@ -11,7 +11,7 @@ function fingerprint(value){let hash=14695981039346656037n;for(const char of JSO
 const day=date=>Date.parse(date+'T12:00:00Z')/86400000;
 export function buildRefillAlerts(people,lists,events=[],now=new Date()){
  events=mergeAlertEvents(events);const settings=alertSettings(events),alerts=[];
- for(const person of people){if(person.deceased)continue;const list=lists.find(l=>l.personId===person.id);if(!list||list.error)continue;const today=localMedicationTime(now,list.timezone).slice(0,10);
+ for(const person of people){if(person.deceased||person.prospective)continue;const list=lists.find(l=>l.personId===person.id);if(!list||list.error)continue;const today=localMedicationTime(now,list.timezone).slice(0,10);
  for(const med of list.medications.filter(m=>m.status==='Active')){const refill=list.refills.filter(r=>r.medicationId===med.id).sort(compareRefills)[0];if(!refill)continue;const estimate=refillEstimate(refill,list.timezone,now),reasons=[];
  if(estimate.days!==null&&estimate.days<=settings.lowDays)reasons.push([estimate.days<0?'supply-overdue':estimate.days===0?'supply-exhausted':'supply-low',estimate.days<0?'Estimated supply overdue':estimate.days===0?'Estimated supply exhausted':'Low estimated supply',[refill.lastFilled,refill.daysSupply,refill.adjustmentDays,settings.lowDays]]);
  if(refill.expires){const remaining=day(refill.expires)-day(today);if(remaining<=settings.expiryDays)reasons.push([remaining<0?'rx-expired':'rx-expiring',remaining<0?'Prescription expired':'Prescription expires '+refill.expires,[refill.expires,settings.expiryDays]]);}

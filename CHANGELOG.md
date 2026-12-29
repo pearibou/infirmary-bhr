@@ -1,5 +1,9 @@
 # Version history
 
+## 0.31.76
+
+- Add Current and Prospective resident status. Group prospective charts separately and omit them from Current Roster and medication refill alerts until promoted.
+
 ## 0.31.75
 
 - Label both arm diagrams, number permanent teeth using the Universal system and show complete medical history onset dates as MM-DD-YYYY.

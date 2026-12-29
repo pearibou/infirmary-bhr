@@ -188,3 +188,15 @@ test('person selector labels distinguish preferred names using full names and DO
  assert.equal(label({firstName:'John',lastName:'Example'}),'John Example · DOB: —/—/—');
  assert.ok(!label({preferredName:'Brother\nSynthetic',firstName:'John\nM',lastName:'Example'}).includes('\n'));
 });
+
+test('promotion and sync retain the chart, independent notes and folder links',()=>{
+ const old={...person([note('a')]),prospective:true,driveFolders:[{id:'folder',name:'Test folder'}]};
+ const current={...person([note('b')]),updatedAt:'2026-11-07T01:00:00Z'};
+ const dir=p=>({version:1,people:[p]});
+ const [merged]=mergeDirectories(dir(old),dir(current)).people;
+ assert.equal(merged.id,old.id);
+ assert.equal(merged.prospective,undefined);
+ assert.deepEqual(merged.driveFolders,old.driveFolders);
+ assert.deepEqual(merged.notes.map(n=>n.id).sort(),['a','b']);
+ assert.throws(()=>validateDirectory(dir({...old,prospective:'false'})),/prospective/);
+});
